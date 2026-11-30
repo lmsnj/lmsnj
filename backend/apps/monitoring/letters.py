@@ -73,18 +73,24 @@ def can_issue(user, school):
 
 def letterhead_data(school):
     """Isi kop yang dipakai saat ini (Identitas Sekolah + Kop Surat)."""
-    head = Letterhead.objects.filter(school=school).first()
+    head = Letterhead.objects.filter(school=school).first() or Letterhead(school=school)
     return {
         "school_name": school.name,
+        "official_name": head.official_name or school.name,
         "slogan": school.slogan,
         "logo_url": school_logo_url(school),
-        "foundation": head.foundation if head else "",
-        "address": head.address if head else "",
-        "phone": head.phone if head else "",
-        "email": head.email if head else "",
-        "website": head.website if head else "",
-        "npsn": head.npsn if head else "",
-        "city": head.city if head else "",
+        "foundation": head.foundation,
+        "tagline": head.tagline,
+        "region": head.region,
+        "address": head.address,
+        "phone": head.phone,
+        "fax": head.fax,
+        "email": head.email,
+        "website": head.website,
+        "npsn": head.npsn,
+        "city": head.city,
+        "greeting_open": head.greeting_open,
+        "greeting_close": head.greeting_close,
     }
 
 
@@ -183,7 +189,16 @@ def draft_letter(school, teacher, period):
     points = findings(row, len(meetings["missing"]))
     previous = previous_letters(school, teacher).order_by("-issued_on").first()
 
-    lines = [
+    head = Letterhead.objects.filter(school=school).first() or Letterhead(school=school)
+    lines = []
+    if head.greeting_open:
+        # Pembuka khas pesantren, menyertai salam pembuka di kop surat.
+        lines += [
+            "Salam silaturahim kami sampaikan, semoga Bapak/Ibu senantiasa dalam lindungan Allah SWT, "
+            "sehingga dapat melaksanakan aktivitas dengan baik.",
+            "",
+        ]
+    lines += [
         f"Berdasarkan hasil monitoring pelaksanaan pembelajaran pada periode "
         f"{indonesian_date(period['date_from'])} sampai dengan {indonesian_date(period['date_to'])}, "
         "kami mencatat hal-hal berikut terkait pelaksanaan tugas Bapak/Ibu:",

@@ -273,6 +273,10 @@ Pola yang wajib dipakai ulang:
   `components/monitoring/LetterDocument.jsx` (surat ber-kop, dipakai pratinjau/Surat Saya/cetak), `LetterFormModal`,
   `LetterShare`, `LettersTab` (tab Surat Teguran), halaman guru `/surat` (`MyLettersPage`, menu "Surat Saya" + badge
   `letters`), cetak `/cetak/surat/:id`, fungsi murni `utils/letters.js`.
+  Format surat (Tahap 8c) mengikuti surat dinas sekolah: `components/monitoring/LetterheadHeader.jsx` (logo kiri, baris
+  serif tebal abu-abu: yayasan, `official_name`, “`tagline`”, `region`; satu baris alamat/telp/fax/email/web huruf ramping
+  di antara dua garis — dipakai juga cetak laporan Monitoring), isi Arial, Nomor/Lampiran/Perihal sejajar, salam
+  `greeting_open`/`greeting_close` dari Kop Surat (kosong = "Dengan hormat,"; pembuka silaturahim di draf hanya jika ada salam).
   Aturan fitur Mapel Umum: hanya MENAMBAH (tabel/endpoint/halaman baru), fitur lama tidak diubah, fitur baru dibungkus
   feature flag, migrasi bisa rollback, satu tahap per branch.
 - **TeachingAssignment** (pengampu): `teacher` + `subject` + `classroom` (semua PROTECT, kombinasi unik) → unit utama tempat materi & tugas ditempelkan. `weekly_hours` = JP resmi per minggu (opsional, dari distribusi JP).

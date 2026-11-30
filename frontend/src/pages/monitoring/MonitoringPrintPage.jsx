@@ -1,32 +1,31 @@
 import { ArrowLeft, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { monitoringApi } from '../../api/monitoring'
+import { letterheadApi, monitoringApi } from '../../api/monitoring'
 import Alert from '../../components/Alert'
-import SchoolLogo from '../../components/brand/SchoolLogo'
+import LetterheadHeader from '../../components/monitoring/LetterheadHeader'
 import Button from '../../components/Button'
 import Spinner from '../../components/Spinner'
-import useBranding from '../../hooks/useBranding'
 import useFetch from '../../hooks/useFetch'
 import { formatDateTime, formatPercent, periodLabel } from '../../utils/monitoring'
 
 const load = async (params) => {
-  const [summary, progress] = await Promise.all([
+  const [summary, progress, letterhead] = await Promise.all([
     monitoringApi.summary(params),
     monitoringApi.teachers(params),
+    letterheadApi.get(),
   ])
-  return { summary, progress }
+  return { summary, progress, head: letterhead.preview }
 }
 
 const today = () => new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date())
 
-// Laporan bulanan untuk supervisi (cetak / simpan PDF dari dialog cetak browser): kop dari
-// Identitas Sekolah, ringkasan, tabel progres guru, dan blok tanda tangan Kepala Sekolah.
+// Laporan bulanan untuk supervisi (cetak / simpan PDF dari dialog cetak browser): kop surat resmi
+// (Pengaturan Pembelajaran -> Monitoring -> Kop Surat), ringkasan, tabel progres guru, dan blok tanda tangan Kepala Sekolah.
 export default function MonitoringPrintPage() {
   const [searchParams] = useSearchParams()
   const params = Object.fromEntries(searchParams)
   const { data, error } = useFetch(load, params)
-  const { branding } = useBranding()
   const [signer, setSigner] = useState({ title: 'Kepala Sekolah', name: '', nip: '' })
 
   return (
@@ -63,14 +62,7 @@ export default function MonitoringPrintPage() {
         )}
         {data && (
           <article className="mx-auto w-full max-w-[190mm] bg-white p-6 text-sm text-slate-900 shadow-md print:max-w-none print:p-0 print:shadow-none">
-            <header className="flex items-center gap-4 border-b-2 border-slate-900 pb-3">
-              <SchoolLogo className="size-16" />
-              <div className="flex-1 text-center">
-                <p className="text-lg font-bold uppercase">{branding.school_name}</p>
-                {branding.slogan && <p className="text-xs text-slate-600">{branding.slogan}</p>}
-              </div>
-              <span className="size-16" aria-hidden="true" />
-            </header>
+            <LetterheadHeader head={data.head} />
 
             <h2 className="mt-4 text-center text-base font-bold uppercase">
               Laporan Monitoring Progres Guru

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import {
   letterBlocks,
   letterDate,
-  letterheadLines,
+  letterheadContact,
   letterMessage,
   letterStatus,
 } from './letters.js'
@@ -23,13 +23,12 @@ test('letterBlocks memisahkan paragraf dan daftar bernomor', () => {
   ])
 })
 
-test('letterheadLines melewati isian kosong', () => {
-  assert.deepEqual(letterheadLines({ address: 'Jl. A', phone: '0335', email: '', npsn: '123' }), [
-    'Jl. A',
-    'Telp. 0335',
-    'NPSN: 123',
-  ])
-  assert.deepEqual(letterheadLines(null), [])
+test('letterheadContact menyusun satu baris & melewati isian kosong', () => {
+  assert.equal(
+    letterheadContact({ address: 'Jl. A', phone: '0335', fax: '', email: 'a@b.id' }),
+    'Alamat : Jl. A  Telp : 0335  Email : a@b.id',
+  )
+  assert.equal(letterheadContact(null), '')
 })
 
 test('letterMessage berisi nomor, perihal, dan tautan', () => {

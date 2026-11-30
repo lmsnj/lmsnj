@@ -46,15 +46,22 @@ export function letterBlocks(body) {
   return blocks.filter(Boolean)
 }
 
-/** Baris alamat & kontak di bawah nama sekolah pada kop. */
-export function letterheadLines(head) {
-  if (!head) return []
-  const contact = [
-    head.phone && `Telp. ${head.phone}`,
-    head.email && `Email: ${head.email}`,
-    head.website,
-  ].filter(Boolean)
-  return [head.address, contact.join(' · '), head.npsn && `NPSN: ${head.npsn}`].filter(Boolean)
+/**
+ * Satu baris alamat & kontak di bawah kop, mis.
+ * "Alamat : Jl. A, Telp : 0335 Fax : 0336 Email : a@b.id Website: b.id". Isian kosong dilewati.
+ */
+export function letterheadContact(head) {
+  if (!head) return ''
+  return [
+    head.address && `Alamat : ${head.address}`,
+    head.phone && `Telp : ${head.phone}`,
+    head.fax && `Fax : ${head.fax}`,
+    head.email && `Email : ${head.email}`,
+    head.website && `Website: ${head.website}`,
+    head.npsn && `NPSN: ${head.npsn}`,
+  ]
+    .filter(Boolean)
+    .join('  ')
 }
 
 /** Pesan WhatsApp untuk surat: ringkas + tautan untuk membuka surat ber-kop di LMS. */

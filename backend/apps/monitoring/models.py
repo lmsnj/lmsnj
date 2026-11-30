@@ -105,6 +105,8 @@ class ActivityLog(models.Model):
 # --- Surat teguran (Tahap 8b) ---
 
 DEFAULT_NUMBER_FORMAT = "{no}/ST/{bulan}/{tahun}"
+DEFAULT_GREETING_OPEN = "Assalamu'alaikum War. Wab."
+DEFAULT_GREETING_CLOSE = "Wassalamu'alaikum War. Wab."
 
 
 class Letterhead(models.Model):
@@ -115,8 +117,21 @@ class Letterhead(models.Model):
         "schools.School", verbose_name="sekolah", on_delete=models.CASCADE, related_name="letterhead"
     )
     foundation = models.CharField("nama yayasan / instansi induk", max_length=150, blank=True)
+    official_name = models.CharField(
+        "nama lengkap sekolah di kop",
+        max_length=150,
+        blank=True,
+        help_text="Kosong = nama di Identitas Sekolah.",
+    )
+    tagline = models.CharField(
+        "keterangan di kop", max_length=100, blank=True, help_text="Mis. Terakreditasi A."
+    )
+    region = models.CharField(
+        "wilayah di kop", max_length=100, blank=True, help_text="Mis. Paiton Probolinggo."
+    )
     address = models.CharField("alamat", max_length=255, blank=True)
     phone = models.CharField("telepon", max_length=50, blank=True)
+    fax = models.CharField("fax", max_length=50, blank=True)
     email = models.EmailField("email", blank=True)
     website = models.CharField("website", max_length=100, blank=True)
     npsn = models.CharField("NPSN", max_length=20, blank=True)
@@ -126,6 +141,12 @@ class Letterhead(models.Model):
         max_length=80,
         default=DEFAULT_NUMBER_FORMAT,
         help_text="{no} = nomor urut per tahun (3 digit), {bulan} = bulan romawi, {tahun} = tahun, {kode} = kode sekolah.",
+    )
+    greeting_open = models.CharField(
+        "salam pembuka", max_length=100, blank=True, default=DEFAULT_GREETING_OPEN
+    )
+    greeting_close = models.CharField(
+        "salam penutup", max_length=100, blank=True, default=DEFAULT_GREETING_CLOSE
     )
     updated_at = models.DateTimeField("diubah", auto_now=True)
 

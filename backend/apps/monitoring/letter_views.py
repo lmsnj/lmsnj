@@ -22,7 +22,22 @@ from .periods import period_from_request
 class LetterheadSerializer(serializers.ModelSerializer):
     class Meta:
         model = Letterhead
-        fields = ["foundation", "address", "phone", "email", "website", "npsn", "city", "number_format"]
+        fields = [
+            "foundation",
+            "official_name",
+            "tagline",
+            "region",
+            "address",
+            "phone",
+            "fax",
+            "email",
+            "website",
+            "npsn",
+            "city",
+            "number_format",
+            "greeting_open",
+            "greeting_close",
+        ]
 
     def validate_number_format(self, value):
         value = (value or "").strip()

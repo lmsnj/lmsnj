@@ -7,21 +7,28 @@ import Spinner from '../../components/Spinner'
 import { inputClass } from '../../components/TextField'
 import useFetch from '../../hooks/useFetch'
 import { getErrorMessage } from '../../utils/errors'
-import { letterheadLines } from '../../utils/letters'
+import LetterheadHeader from '../../components/monitoring/LetterheadHeader'
 
 // Kop surat resmi (surat teguran Monitoring) di tab Monitoring Pengaturan Pembelajaran.
 // Nama, slogan, dan logo diambil dari Identitas Sekolah; di sini hanya pelengkapnya.
 
 const fieldClass = `${inputClass} ring-slate-300`
+// [kunci, label, contoh]. Baris kop (urut atas ke bawah): yayasan, nama lengkap, keterangan, wilayah.
 const FIELDS = [
-  ['foundation', 'Yayasan / instansi induk', 'Yayasan Nurul Jadid'],
-  ['address', 'Alamat lengkap', 'Jl. KH. Zaini Mun’im, Paiton, Probolinggo 67291'],
-  ['phone', 'Telepon', '(0335) 771732'],
-  ['email', 'Email', 'smk@contoh.sch.id'],
-  ['website', 'Website', 'smk.contoh.sch.id'],
-  ['npsn', 'NPSN', '20500000'],
-  ['city', 'Kota (tempat surat)', 'Probolinggo'],
-  ['number_format', 'Format nomor surat', '{no}/ST/{bulan}/{tahun}'],
+  ['foundation', 'Baris 1 — Yayasan / instansi induk', 'YAYASAN NURUL JADID'],
+  ['official_name', 'Baris 2 — Nama lengkap sekolah', 'SEKOLAH MENENGAH KEJURUAN NURUL JADID'],
+  ['tagline', 'Baris 3 — Keterangan (tanpa tanda petik)', 'Terakreditasi'],
+  ['region', 'Baris 4 — Wilayah', 'PAITON PROBOLINGGO'],
+  ['address', 'Alamat', 'Jln. KH. Zaini Mun’im Karanganyar'],
+  ['phone', 'Telepon', '0335 – 774585'],
+  ['fax', 'Fax', '0335 – 774121'],
+  ['email', 'Email', 'smknurja.paiton@gmail.com'],
+  ['website', 'Website', 'smknj.sch.id'],
+  ['npsn', 'NPSN (kosongkan jika tidak ditampilkan)', ''],
+  ['city', 'Kota (tempat & tanggal surat)', 'Probolinggo'],
+  ['number_format', 'Format nomor surat', 'NJ-H/18/{no}/A.IX/{bulan}.{tahun}'],
+  ['greeting_open', 'Salam pembuka (kosong = "Dengan hormat,")', "Assalamu'alaikum War. Wab."],
+  ['greeting_close', 'Salam penutup (boleh kosong)', "Wassalamu'alaikum War. Wab."],
 ]
 
 export default function LetterheadPanel({ onChanged }) {
@@ -66,9 +73,9 @@ function LetterheadForm({ data, error, loading, onChanged }) {
         <FileSignature className="size-5 text-brand-600" aria-hidden="true" /> Kop Surat Resmi
       </h3>
       <p className="mb-3 text-sm text-slate-500">
-        Dipakai pada surat teguran. Nama sekolah, slogan, dan logo diambil dari menu Identitas
-        Sekolah. Format nomor: {'{no}'} nomor urut per tahun, {'{bulan}'} bulan romawi, {'{tahun}'},{' '}
-        {'{kode}'} kode sekolah.
+        Dipakai pada surat teguran dan cetak laporan Monitoring. Logo diambil dari menu Identitas
+        Sekolah; baris 2 kosong = nama di Identitas Sekolah. Format nomor: {'{no}'} nomor urut per
+        tahun, {'{bulan}'} bulan romawi, {'{tahun}'}, {'{kode}'} kode sekolah.
       </p>
       {error && <Alert type="error">{error}</Alert>}
       {(loading || !form) && !error && <Spinner className="size-5 text-brand-600" />}
@@ -87,19 +94,26 @@ function LetterheadForm({ data, error, loading, onChanged }) {
               </label>
             ))}
           </div>
+          {/* Pratinjau langsung dari isian (sebelum disimpan). */}
+          {preview && (
+            <div className="mt-4 overflow-x-auto rounded-lg bg-white p-4 ring-1 ring-slate-200">
+              <LetterheadHeader
+                head={{
+                  ...preview.preview,
+                  ...form,
+                  official_name: form.official_name || preview.preview.school_name,
+                }}
+              />
+            </div>
+          )}
           <Alert type="error" className="mt-3">
             {saveError}
           </Alert>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             {preview && (
-              <div className="text-xs text-slate-500">
-                <p className="font-semibold text-slate-700">
-                  {preview.preview.school_name} — nomor berikutnya: {preview.next_number}
-                </p>
-                {letterheadLines(preview.preview).map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </div>
+              <p className="text-xs text-slate-500">
+                Nomor surat berikutnya: <b>{preview.next_number}</b>
+              </p>
             )}
             <Button onClick={save} loading={saving}>
               <Save className="size-4" aria-hidden="true" /> Simpan kop surat
