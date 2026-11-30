@@ -1,0 +1,73 @@
+{{ grafik|json_script:"data-grafik" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById('data-grafik').textContent);
+  const BIRU = '#257de0', ORANYE = '#f47230', GRID = '#eeeeee', TEKS = '#4b5563';
+  Chart.defaults.font.family = '"Plus Jakarta Sans", Inter, sans-serif';
+  Chart.defaults.color = TEKS;
+  {% if animasi_mati %}Chart.defaults.animation = false;{% endif %}
+
+  // Label langsung hanya pada titik aktual terakhir (selektif, bukan di setiap titik)
+  const labelTerakhir = {
+    id: 'labelTerakhir',
+    afterDatasetsDraw(chart) {
+      const ds = chart.data.datasets[0], meta = chart.getDatasetMeta(0);
+      let i = ds.data.length - 1;
+      while (i >= 0 && ds.data[i] === null) i--;
+      if (i < 0) return;
+      const p = meta.data[i], ctx = chart.ctx;
+      ctx.save();
+      ctx.font = '600 12px ' + Chart.defaults.font.family;
+      ctx.fillStyle = '#111827';
+      ctx.textAlign = 'center';
+      ctx.fillText(ds.data[i], p.x, p.y - 10);
+      ctx.restore();
+    }
+  };
+
+  function garis(id, aktual, target) {
+    const el = document.getElementById(id);
+    if (!el || !d.bulan.length) return;
+    new Chart(el, {
+      type: 'line',
+      data: { labels: d.bulan, datasets: [
+        { label: 'Aktual', data: aktual, borderColor: BIRU, backgroundColor: BIRU, borderWidth: 2,
+          pointRadius: 4, pointHoverRadius: 6, spanGaps: false, tension: 0 },
+        { label: 'Target', data: target, borderColor: ORANYE, backgroundColor: ORANYE, borderWidth: 2,
+          borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 5, tension: 0 },
+      ]},
+      options: {
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'top', align: 'end', labels: { boxWidth: 14, boxHeight: 2 } },
+          tooltip: { callbacks: { label: (c) => ' ' + c.dataset.label + ': ' + (c.parsed.y === null ? '—' : c.parsed.y) } },
+        },
+        scales: {
+          y: { beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { precision: 0 } },
+          x: { grid: { display: false } },
+        },
+      },
+      plugins: [labelTerakhir],
+    });
+  }
+  garis('grafik-calon', d.aktual_calon, d.target_calon);
+  garis('grafik-pendaftar', d.aktual_pendaftar, d.target_pendaftar);
+
+  const sa = document.getElementById('grafik-sekolah-asal');
+  if (sa && d.sekolah_asal.label.length) {
+    new Chart(sa, {
+      type: 'bar',
+      data: { labels: d.sekolah_asal.label, datasets: [{ label: 'Calon', data: d.sekolah_asal.calon,
+              backgroundColor: BIRU, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 18 }] },
+      options: {
+        indexAxis: 'y', maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { precision: 0 } },
+                  y: { grid: { display: false } } },
+      },
+    });
+  }
+})();
+</script>

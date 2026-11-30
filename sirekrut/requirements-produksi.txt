@@ -1,0 +1,3 @@
+# Paket untuk server produksi (cPanel). Di server: pip install -r requirements-produksi.txt
+-r requirements.txt
+PyMySQL>=1.1  # driver MySQL/MariaDB tanpa kompilasi

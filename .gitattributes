@@ -1,2 +1,4 @@
 # File batch Windows wajib CRLF agar dibaca benar oleh cmd.exe
 *.bat text eol=crlf
+# Skrip shell dijalankan di server Linux (cPanel): wajib LF
+*.sh text eol=lf

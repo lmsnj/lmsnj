@@ -1,0 +1,62 @@
+{% extends "base_admin.html" %}
+{% block title %}WhatsApp{% endblock %}
+{% block judul_halaman %}WhatsApp &amp; Template Pesan{% endblock %}
+{% block content %}
+{% include "notifikasi/_tab.html" with aktif="pengaturan" %}
+<div class="grid gap-6 lg:grid-cols-3">
+  <form method="post" novalidate class="space-y-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 lg:col-span-2" x-data="{ mode: '{{ form.wa_mode.value }}', penyedia: '{{ form.wa_gateway.value }}' }">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div>
+      <p class="mb-2 text-sm font-semibold">Mode pengiriman</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="cursor-pointer rounded-xl p-4 ring-1 has-[:checked]:bg-utama/5 has-[:checked]:ring-2 has-[:checked]:ring-utama ring-gray-200">
+          <input type="radio" name="wa_mode" value="link" x-model="mode" class="mr-2 text-utama">
+          <span class="font-semibold">Link wa.me (manual)</span>
+          <p class="mt-1 text-xs text-gray-500">Petugas klik tombol → WhatsApp terbuka dengan pesan terisi → tekan kirim. Gratis, tanpa risiko blokir.</p>
+        </label>
+        <label class="cursor-pointer rounded-xl p-4 ring-1 has-[:checked]:bg-utama/5 has-[:checked]:ring-2 has-[:checked]:ring-utama ring-gray-200">
+          <input type="radio" name="wa_mode" value="gateway" x-model="mode" class="mr-2 text-utama">
+          <span class="font-semibold">Gateway (otomatis)</span>
+          <p class="mt-1 text-xs text-gray-500">Pesan dikirim otomatis lewat Fonnte/Wablas dengan antrian &amp; jeda. Juga mengaktifkan sambutan otomatis, konfirmasi pendaftaran, dan pengingat harian.</p>
+        </label>
+      </div>
+    </div>
+    <div x-show="mode === 'gateway'" x-cloak class="grid gap-4 rounded-xl bg-gray-50 p-4 sm:grid-cols-2">
+      {% include "calon/_field.html" with field=form.wa_gateway %}
+      <div x-show="penyedia === 'wablas'">{% include "calon/_field.html" with field=form.wa_gateway_url %}</div>
+      <div class="sm:col-span-2">
+        {% include "calon/_field.html" with field=form.wa_token %}
+        <p class="mt-1 text-xs {% if sekolah.wa_token %}text-emerald-700{% else %}text-amber-700{% endif %}">{% if sekolah.wa_token %}✓ Token tersimpan (tidak ditampilkan demi keamanan).{% else %}Belum ada token tersimpan.{% endif %}</p>
+        {% if sekolah.wa_token %}<label class="mt-2 flex items-center gap-2 text-xs">{{ form.hapus_token }} {{ form.hapus_token.label }}</label>{% endif %}
+      </div>
+      {% include "calon/_field.html" with field=form.wa_jeda_detik %}
+      {% include "calon/_field.html" with field=form.wa_batas_harian %}
+    </div>
+    <button type="submit" class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Simpan pengaturan</button>
+  </form>
+
+  <div class="space-y-5">
+    <section class="rounded-2xl bg-white p-5 text-sm shadow-sm ring-1 ring-gray-100">
+      <h3 class="font-bold">Status</h3>
+      <p class="mt-2">Mode aktif: <strong>{% if sekolah.is_gateway_wa %}Gateway ({{ sekolah.get_wa_gateway_display }}){% else %}Link wa.me{% endif %}</strong></p>
+      {% if sekolah.wa_mode == 'gateway' and not sekolah.is_gateway_wa %}<p class="mt-1 text-xs text-amber-700">Gateway dipilih tetapi belum aktif (token kosong atau langganan tidak aktif).</p>{% endif %}
+      <p class="mt-1">Antrian: <strong>{{ antri }}</strong> pesan · terkirim hari ini: <strong>{{ terkirim_hari_ini }}</strong>/{{ sekolah.wa_batas_harian }}</p>
+    </section>
+    {% if sekolah.wa_mode == 'gateway' and sekolah.wa_token %}
+    <form method="post" class="space-y-2 rounded-2xl bg-white p-5 text-sm shadow-sm ring-1 ring-gray-100">
+      {% csrf_token %}
+      <h3 class="font-bold">Kirim pesan uji</h3>
+      <input type="text" name="no_uji" inputmode="tel" placeholder="0812…" class="block w-full rounded-lg border border-gray-300 px-3 py-2">
+      <button name="uji" value="1" class="w-full rounded-lg bg-gray-800 px-4 py-2 font-semibold text-white">Kirim uji sekarang</button>
+    </form>
+    {% endif %}
+    <section class="rounded-2xl bg-sky-50 p-5 text-xs text-sky-900 ring-1 ring-sky-200">
+      <p class="font-semibold">Untuk mode gateway, server perlu menjalankan (cron):</p>
+      <pre class="mt-2 overflow-x-auto rounded bg-white/70 p-2">* * * * *  python manage.py kirim_wa
+0 7 * * *  python manage.py buat_pengingat</pre>
+      <p class="mt-2">Gunakan nomor WhatsApp khusus sekolah, bukan nomor pribadi. Jeda ≥ 15 detik dan batas harian membantu mencegah nomor diblokir.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

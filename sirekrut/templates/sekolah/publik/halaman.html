@@ -1,0 +1,268 @@
+{% extends "base_public.html" %}
+{% load sirekrut %}
+{% block title %}{{ meta_judul }}{% endblock %}
+{% block meta_deskripsi %}{{ meta_deskripsi }}{% endblock %}
+{% block og_title %}{{ meta_judul }}{% endblock %}
+{% block og_deskripsi %}{{ meta_deskripsi }}{% endblock %}
+{% block og_extra %}
+  <meta property="og:url" content="{{ meta_url }}">
+  <link rel="canonical" href="{{ meta_url }}">
+  {% if meta_gambar %}<meta property="og:image" content="{{ meta_gambar }}"><meta name="twitter:image" content="{{ meta_gambar }}">{% endif %}
+{% endblock %}
+
+{% block content %}
+{% url 'publik:minat' sekolah.slug as url_minat %}
+
+<!-- HERO -->
+<section class="relative overflow-hidden bg-utama text-white">
+  <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10"></div>
+  <div class="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-white/5"></div>
+  <div class="pointer-events-none absolute right-1/3 top-10 h-6 w-6 rounded-full bg-aksen/70"></div>
+  <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:py-20 lg:grid-cols-2">
+    <div>
+      {% if periode %}<p class="mb-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold"><span class="h-2 w-2 rounded-full bg-aksen"></span>{{ periode.nama }}{% if gelombang_dibuka %} · {{ gelombang_dibuka.nama }} dibuka{% endif %}</p>{% endif %}
+      <h1 class="text-3xl font-extrabold leading-tight sm:text-5xl">
+        {% if konten.hero_judul %}{{ konten.hero_judul|sorot }}{% else %}Bergabung bersama <span class="text-aksen">{{ sekolah.nama }}</span>{% endif %}
+      </h1>
+      {% if konten.hero_subjudul or sekolah.deskripsi_singkat %}
+        <p class="mt-4 max-w-xl text-lg text-white/85">{{ konten.hero_subjudul|default:sekolah.deskripsi_singkat }}</p>
+      {% endif %}
+      <div class="mt-8 flex flex-wrap gap-3">
+        {% if periode %}
+          <a href="{{ url_minat }}" class="inline-flex items-center gap-2 rounded-xl bg-aksen px-6 py-3.5 font-bold text-gray-900 shadow-lg hover:brightness-105">Saya Tertarik</a>
+          {% if gelombang_dibuka %}<a href="{% url 'publik:daftar' sekolah.slug %}" class="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 font-bold text-utama shadow-lg hover:bg-gray-50">Daftar Sekarang</a>{% endif %}
+        {% endif %}
+        {% if sekolah.no_wa_humas %}
+          <a href="https://wa.me/{{ sekolah.no_wa_humas|nomor_wa }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl px-5 py-3.5 font-semibold text-white ring-1 ring-white/40 hover:bg-white/10">{% include "partials/_ikon.html" with n="wa" %} Tanya Humas</a>
+        {% endif %}
+      </div>
+      <dl class="mt-10 grid max-w-md grid-cols-3 gap-4 text-center">
+        <div class="rounded-2xl bg-white/10 p-3"><dt class="text-xs text-white/70">Jurusan</dt><dd class="text-2xl font-extrabold">{{ jurusan_list|length }}</dd></div>
+        {% if total_kuota %}<div class="rounded-2xl bg-white/10 p-3"><dt class="text-xs text-white/70">Kuota</dt><dd class="text-2xl font-extrabold">{{ total_kuota }}</dd></div>{% endif %}
+        <div class="rounded-2xl bg-white/10 p-3"><dt class="text-xs text-white/70">Jenjang</dt><dd class="text-2xl font-extrabold">{{ sekolah.jenjang }}</dd></div>
+      </dl>
+    </div>
+    {% if konten.hero_gambar %}
+      <div class="relative hidden lg:block">
+        <div class="absolute -inset-3 rotate-3 rounded-[2rem] bg-aksen/80"></div>
+        <img src="{{ konten.hero_gambar.url }}" alt="{{ sekolah.nama }}" class="relative aspect-[4/3] w-full rounded-[2rem] object-cover shadow-2xl">
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- KEUNGGULAN -->
+{% if konten.daftar_keunggulan %}
+<section id="keunggulan" class="mx-auto max-w-6xl px-4 py-16">
+  <p class="text-sm font-bold uppercase tracking-wider text-utama">Mengapa memilih kami</p>
+  <h2 class="mt-1 text-2xl font-extrabold text-gray-900 sm:text-3xl">Keunggulan {{ sekolah.nama }}</h2>
+  <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {% for k in konten.daftar_keunggulan %}
+      <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100 transition hover:-translate-y-0.5 hover:shadow-md">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-utama/10 text-utama">{% include "partials/_ikon_fitur.html" with n=k.ikon %}</div>
+        <h3 class="mt-4 font-bold">{{ k.judul }}</h3>
+        {% if k.deskripsi %}<p class="mt-1 text-sm text-gray-600">{{ k.deskripsi }}</p>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- TENTANG & VIDEO -->
+{% if konten.tentang or konten.video_url %}
+<section class="bg-gray-50">
+  <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 {% if konten.video_url and konten.tentang %}lg:grid-cols-2{% endif %}">
+    {% if konten.tentang %}
+      <div>
+        <p class="text-sm font-bold uppercase tracking-wider text-utama">Tentang kami</p>
+        <h2 class="mt-1 text-2xl font-extrabold text-gray-900 sm:text-3xl">Mengenal {{ sekolah.nama }}</h2>
+        <p class="mt-4 whitespace-pre-line text-gray-700">{{ konten.tentang }}</p>
+      </div>
+    {% endif %}
+    {% with embed=konten.video_url|youtube %}{% if embed %}
+      <div class="aspect-video overflow-hidden rounded-2xl shadow-lg ring-1 ring-gray-200">
+        <iframe src="{{ embed }}" title="Video profil {{ sekolah.nama }}" class="h-full w-full" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    {% endif %}{% endwith %}
+  </div>
+</section>
+{% endif %}
+
+<!-- JURUSAN -->
+<section id="jurusan" class="mx-auto max-w-6xl px-4 py-16">
+  <p class="text-sm font-bold uppercase tracking-wider text-utama">Program keahlian</p>
+  <h2 class="mt-1 text-2xl font-extrabold text-gray-900 sm:text-3xl">Pilihan Jurusan</h2>
+  <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {% for j in jurusan_list %}
+      <article class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+        {% if j.foto %}<img src="{{ j.foto.url }}" alt="{{ j.nama }}" class="h-44 w-full object-cover" loading="lazy">
+        {% else %}<div class="flex h-24 items-center bg-gradient-to-br from-utama to-utama/70 px-5"><span class="text-3xl font-extrabold text-white/90">{{ j.kode }}</span></div>{% endif %}
+        <div class="flex flex-1 flex-col p-5">
+          <div class="flex items-start justify-between gap-2">
+            <div><p class="text-xs font-bold uppercase tracking-wider text-utama">{{ j.kode }}</p><h3 class="mt-0.5 text-lg font-bold leading-snug">{{ j.nama }}</h3></div>
+            {% if j.kuota_periode %}<span class="shrink-0 rounded-full bg-aksen/30 px-2 py-0.5 text-xs font-semibold text-gray-800">Kuota {{ j.kuota_periode }}</span>{% endif %}
+          </div>
+          {% if j.deskripsi %}<p class="mt-2 text-sm text-gray-600">{{ j.deskripsi }}</p>{% endif %}
+          {% if j.daftar_keunggulan %}
+            <ul class="mt-3 space-y-1 text-sm text-gray-700">{% for k in j.daftar_keunggulan %}<li class="flex gap-2"><span class="text-utama">✓</span>{{ k }}</li>{% endfor %}</ul>
+          {% endif %}
+          {% if j.daftar_prospek %}
+            <p class="mt-4 text-xs font-semibold uppercase tracking-wider text-gray-400">Prospek kerja</p>
+            <div class="mt-1 flex flex-wrap gap-1.5">{% for p in j.daftar_prospek %}<span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">{{ p }}</span>{% endfor %}</div>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <p class="text-gray-500">Informasi jurusan segera hadir.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- PESANTREN -->
+{% if sekolah.is_pesantren %}{% if konten.pesantren_asrama or konten.pesantren_keagamaan %}
+<section id="pesantren" class="bg-utama/5">
+  <div class="mx-auto max-w-6xl px-4 py-16">
+    <p class="text-sm font-bold uppercase tracking-wider text-utama">Lingkungan pesantren</p>
+    <h2 class="mt-1 text-2xl font-extrabold text-gray-900 sm:text-3xl">Belajar ilmu dunia &amp; akhirat</h2>
+    <div class="mt-8 grid gap-5 md:grid-cols-2">
+      {% if konten.pesantren_asrama %}
+        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-utama text-white">{% include "partials/_ikon_fitur.html" with n="asrama" %}</div>
+          <h3 class="mt-4 text-lg font-bold">Kehidupan asrama</h3>
+          <p class="mt-2 whitespace-pre-line text-gray-700">{{ konten.pesantren_asrama }}</p>
+        </div>
+      {% endif %}
+      {% if konten.pesantren_keagamaan %}
+        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-utama text-white">{% include "partials/_ikon_fitur.html" with n="masjid" %}</div>
+          <h3 class="mt-4 text-lg font-bold">Program keagamaan</h3>
+          <p class="mt-2 whitespace-pre-line text-gray-700">{{ konten.pesantren_keagamaan }}</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}{% endif %}
+
+<!-- GALERI -->
+{% if galeri %}
+<section class="mx-auto max-w-6xl px-4 py-16" x-data="{ foto: null, ket: '' }">
+  <p class="text-sm font-bold uppercase tracking-wider text-utama">Galeri</p>
+  <h2 class="mt-1 text-2xl font-extrabold text-gray-900 sm:text-3xl">Kegiatan siswa</h2>
+  <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    {% for f in galeri %}
+      <button type="button" @click="foto = '{{ f.gambar.url|escapejs }}'; ket = '{{ f.keterangan|escapejs }}'" class="group overflow-hidden rounded-xl {% if forloop.first %}col-span-2 row-span-2{% endif %}">
+        <img src="{{ f.gambar.url }}" alt="{{ f.keterangan|default:'Kegiatan siswa' }}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105 {% if forloop.first %}aspect-square{% else %}aspect-[4/3]{% endif %}">
+      </button>
+    {% endfor %}
+  </div>
+  <div x-show="foto" x-cloak @click="foto = null" @keydown.escape.window="foto = null" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/85 p-4">
+    <img :src="foto" alt="" class="max-h-[80vh] max-w-full rounded-xl">
+    <p x-text="ket" class="mt-3 text-sm text-white/90"></p>
+  </div>
+</section>
+{% endif %}
+
+<!-- TESTIMONI -->
+{% if testimoni_list %}
+<section class="bg-gray-50">
+  <div class="mx-auto max-w-6xl px-4 py-16">
+    <p class="text-sm font-bold uppercase tracking-wider text-utama">Kata mereka</p>
+    <h2 class="mt-1 text-2xl font-extrabold text-gray-900 sm:text-3xl">Cerita alumni &amp; wali murid</h2>
+    <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {% for t in testimoni_list %}
+        <figure class="flex flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+          <span class="text-4xl leading-none text-aksen">“</span>
+          <blockquote class="flex-1 text-gray-700">{{ t.isi }}</blockquote>
+          <figcaption class="mt-5 flex items-center gap-3">
+            {% if t.foto %}<img src="{{ t.foto.url }}" alt="" class="h-11 w-11 rounded-full object-cover" loading="lazy">{% else %}<span class="flex h-11 w-11 items-center justify-center rounded-full bg-utama font-bold text-white">{{ t.nama|slice:":1" }}</span>{% endif %}
+            <div><p class="font-semibold">{{ t.nama }}</p>{% if t.keterangan %}<p class="text-xs text-gray-500">{{ t.keterangan }}</p>{% endif %}</div>
+          </figcaption>
+        </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ACARA -->
+{% if acara_list %}
+<section id="acara" class="mx-auto max-w-6xl px-4 py-16">
+  <div class="flex items-end justify-between gap-3">
+    <div><p class="text-sm font-bold uppercase tracking-wider text-utama">Gratis untuk siswa MTs/SMP</p><h2 class="mt-1 text-2xl font-extrabold text-gray-900 sm:text-3xl">Acara mendatang</h2></div>
+    <a href="{% url 'publik:acara_list' sekolah.slug %}" class="text-sm font-semibold text-utama hover:underline">Semua acara →</a>
+  </div>
+  <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {% for a in acara_list %}
+      <a href="{% url 'publik:acara_daftar' sekolah.slug a.pk %}" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100 hover:ring-utama">
+        {% if a.poster %}<img src="{{ a.poster.url }}" alt="" class="h-40 w-full object-cover" loading="lazy">{% endif %}
+        <div class="p-5">
+          <p class="text-xs font-bold uppercase tracking-wider text-utama">{{ a.get_jenis_display }}</p>
+          <h3 class="mt-1 font-bold">{{ a.nama }}</h3>
+          <p class="mt-2 text-sm text-gray-600">📅 {{ a.tanggal }}{% if a.jam_mulai %}, {{ a.jam_mulai|time:"H:i" }}{% endif %}{% if a.lokasi %}<br>📍 {{ a.lokasi }}{% endif %}</p>
+          <p class="mt-3 text-sm font-semibold text-utama">Daftar gratis →</p>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- PENDAFTARAN -->
+<section id="pendaftaran" class="bg-gray-50">
+  <div class="mx-auto max-w-6xl px-4 py-16">
+    <p class="text-sm font-bold uppercase tracking-wider text-utama">Penerimaan murid baru</p>
+    <h2 class="mt-1 text-2xl font-extrabold text-gray-900 sm:text-3xl">Jadwal &amp; biaya pendaftaran</h2>
+    <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {% for g in gelombang_list %}
+        <div class="relative rounded-2xl bg-white p-6 shadow-sm ring-1 {% if g.status_buka == 'dibuka' %}ring-2 ring-utama{% else %}ring-gray-100{% endif %} {% if g.status_buka == 'selesai' %}opacity-60{% endif %}">
+          {% if g.status_buka == 'dibuka' %}<span class="absolute -top-3 left-6 rounded-full bg-aksen px-3 py-0.5 text-xs font-bold text-gray-900">Sedang dibuka</span>
+          {% elif g.status_buka == 'selesai' %}<span class="absolute -top-3 left-6 rounded-full bg-gray-200 px-3 py-0.5 text-xs font-bold text-gray-600">Sudah ditutup</span>{% endif %}
+          <p class="text-lg font-bold">{{ g.nama }}</p>
+          <p class="mt-1 text-sm text-gray-600">{{ g.tgl_buka }} – {{ g.tgl_tutup }}</p>
+          <p class="mt-4 text-3xl font-extrabold text-utama">{% if g.biaya_pendaftaran %}{{ g.biaya_pendaftaran|rupiah }}{% else %}Gratis{% endif %}</p>
+          <p class="text-xs text-gray-500">biaya pendaftaran</p>
+          {% if g.keterangan %}<p class="mt-3 whitespace-pre-line text-sm text-gray-600">{{ g.keterangan }}</p>{% endif %}
+        </div>
+      {% empty %}
+        <p class="text-gray-500">Jadwal pendaftaran akan segera diumumkan.</p>
+      {% endfor %}
+    </div>
+    <div class="mt-8 flex flex-wrap items-center gap-4">
+      {% if gelombang_dibuka %}<a href="{% url 'publik:daftar' sekolah.slug %}" class="rounded-xl bg-utama px-6 py-3 font-bold text-white shadow hover:brightness-110">Daftar Online Sekarang</a>{% endif %}
+      {% if periode %}<a href="{% url 'publik:cek_status' sekolah.slug %}" class="font-semibold text-utama hover:underline">Cek status pendaftaran</a>{% endif %}
+      {% if sekolah.brosur_pdf %}<a href="{{ sekolah.brosur_pdf.url }}" target="_blank" rel="noopener" class="font-semibold text-utama hover:underline">⬇ Unduh brosur (PDF)</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+{% if faq_list %}
+<section id="faq" class="mx-auto max-w-3xl px-4 py-16">
+  <p class="text-center text-sm font-bold uppercase tracking-wider text-utama">FAQ</p>
+  <h2 class="mt-1 text-center text-2xl font-extrabold text-gray-900 sm:text-3xl">Pertanyaan yang sering diajukan</h2>
+  <div class="mt-8 space-y-3">
+    {% for f in faq_list %}
+      <div x-data="{ buka: {% if forloop.first %}true{% else %}false{% endif %} }" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+        <button type="button" @click="buka = !buka" class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold" :aria-expanded="buka">
+          <span>{{ f.pertanyaan }}</span><span class="text-xl text-utama transition" :class="buka && 'rotate-45'">+</span>
+        </button>
+        <div x-show="buka" class="whitespace-pre-line px-5 pb-5 text-gray-600">{{ f.jawaban }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% else %}<div id="faq"></div>{% endif %}
+
+<!-- CTA AKHIR -->
+{% if periode %}
+<section class="px-4 pb-16 {% if not faq_list %}pt-16{% endif %}">
+  <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-utama px-6 py-12 text-center text-white sm:px-12">
+    <div class="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10"></div>
+    <h2 class="text-2xl font-extrabold sm:text-3xl">Siap bergabung di <span class="text-aksen">{{ sekolah.nama }}</span>?</h2>
+    <p class="mx-auto mt-2 max-w-xl text-white/85">Isi form singkat — tim kami akan menghubungi orang tua/wali dengan info lengkap pendaftaran {{ periode.nama }}.</p>
+    <a href="{{ url_minat }}" class="mt-6 inline-block rounded-xl bg-aksen px-8 py-3.5 font-bold text-gray-900 shadow-lg hover:brightness-105">Saya Tertarik</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

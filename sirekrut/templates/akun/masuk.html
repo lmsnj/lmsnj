@@ -1,0 +1,36 @@
+{% extends "base_auth.html" %}
+{% block title %}Masuk{% endblock %}
+{% block content %}
+<div class="w-full max-w-sm">
+  <div class="mb-6 text-center">
+    <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-utama text-2xl font-extrabold text-white shadow-lg shadow-utama/30">S</div>
+    <h1 class="text-2xl font-extrabold tracking-tight text-gray-900">SIREKRUT</h1>
+    <p class="text-sm text-gray-500">Sistem Promosi &amp; Rekrutmen Murid Baru</p>
+  </div>
+
+  <div class="rounded-2xl bg-white p-6 shadow-xl shadow-gray-200/60 ring-1 ring-gray-100">
+    <h2 class="mb-4 text-base font-bold">Masuk ke akun Anda</h2>
+    {% if form.non_field_errors %}
+      <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        {% for e in form.non_field_errors %}{{ e }}{% endfor %}
+      </div>
+    {% endif %}
+    <form method="post" class="space-y-4" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div>
+        <label for="{{ form.username.id_for_label }}" class="mb-1 block text-sm font-medium">{{ form.username.label }}</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+      <div>
+        <label for="{{ form.password.id_for_label }}" class="mb-1 block text-sm font-medium">{{ form.password.label }}</label>
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+      <button type="submit" class="w-full rounded-lg bg-utama px-4 py-2.5 text-sm font-semibold text-white shadow hover:brightness-110">Masuk</button>
+    </form>
+    <p class="mt-4 text-center text-xs text-gray-500">Lupa kata sandi? Hubungi admin sekolah.</p>
+  </div>
+</div>
+{% endblock %}

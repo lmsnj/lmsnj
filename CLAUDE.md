@@ -9,6 +9,10 @@ pembelajaran bagi siswa. Identitas aplikasi bawaan: "Sigma Teknologi" / "LMS Sig
 
 **Bahasa komunikasi:** selalu jawab dan jelaskan dalam Bahasa Indonesia.
 
+> **Folder `sirekrut/`** adalah aplikasi TERPISAH (SIREKRUT – promosi & rekrutmen murid baru; Django 5.2,
+> template server, database sendiri). Spesifikasi & aturannya ada di `sirekrut/SPEC.md` dan `sirekrut/README.md`;
+> jangan mencampur kode/model-nya dengan `backend/`.
+
 ## Tujuan MVP
 
 - Login dengan JWT untuk tiga peran: **admin**, **guru**, **siswa**.

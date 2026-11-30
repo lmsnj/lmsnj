@@ -1,0 +1,27 @@
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Target</p>
+    <p class="mt-1 text-3xl font-extrabold">{{ st.kartu.target }}</p>
+    <p class="text-xs text-gray-500">murid baru</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Calon terdata</p>
+    <p class="mt-1 text-3xl font-extrabold">{{ st.kartu.calon }}</p>
+    <p class="text-xs text-gray-500">kebutuhan {{ st.kartu.kebutuhan_calon }}{% if st.kartu.persen_calon is not None %} · {{ st.kartu.persen_calon|floatformat:0 }}%{% endif %}</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Pendaftar</p>
+    <p class="mt-1 text-3xl font-extrabold">{{ st.kartu.pendaftar }}</p>
+    <p class="text-xs text-gray-500">mendaftar + daftar ulang</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Daftar ulang</p>
+    <p class="mt-1 text-3xl font-extrabold">{{ st.kartu.daftar_ulang }}</p>
+    <p class="text-xs text-gray-500">murid pasti</p>
+  </div>
+  <div class="col-span-2 rounded-2xl bg-utama p-4 text-white shadow-sm lg:col-span-1">
+    <p class="text-xs font-semibold uppercase tracking-wider text-white/70">Target tercapai</p>
+    <p class="mt-1 text-3xl font-extrabold">{% if st.kartu.persen_tercapai is not None %}{{ st.kartu.persen_tercapai|floatformat:0 }}%{% else %}—{% endif %}</p>
+    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/25"><div class="h-full rounded-full bg-aksen" style="width: {{ st.kartu.persen_tercapai|default:0|floatformat:0 }}%; max-width: 100%"></div></div>
+  </div>
+</div>

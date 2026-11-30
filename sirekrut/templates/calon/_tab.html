@@ -1,0 +1,10 @@
+<nav class="mb-5 flex flex-wrap items-center gap-2">
+  <div class="flex gap-1 overflow-x-auto rounded-xl bg-white p-1 text-sm font-medium shadow-sm ring-1 ring-gray-100">
+    <a href="{% url 'calon:list' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'list' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Tabel</a>
+    <a href="{% url 'calon:pipeline' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'pipeline' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Pipeline</a>
+    {% if perms.calon.import_calon %}<a href="{% url 'calon:import' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'import' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Import Excel</a>{% endif %}
+  </div>
+  {% if perms.calon.add_calon %}
+    <a href="{% url 'calon:tambah' %}" class="ml-auto inline-flex items-center gap-1 rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white shadow">{% include "partials/_ikon.html" with n="tambah" kelas="h-4 w-4" %} Input Calon</a>
+  {% endif %}
+</nav>

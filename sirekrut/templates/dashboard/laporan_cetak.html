@@ -1,0 +1,84 @@
+{% load sirekrut %}<!doctype html>
+<html lang="id">
+<head>
+  {% include "partials/_head.html" with warna_utama_rgb=sekolah.warna_utama|rgb %}
+  <title>Laporan {{ bulan|date:"F Y" }} – {{ sekolah.nama }}</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    @media print { .jangan-cetak { display: none !important; } body { background: white !important; } .lembar { box-shadow: none !important; margin: 0 !important; padding: 0 !important; } section { break-inside: avoid; } }
+  </style>
+</head>
+<body class="bg-gray-200 font-sans text-gray-900">
+  <div class="jangan-cetak sticky top-0 z-10 flex items-center justify-center gap-3 bg-gray-900 px-4 py-3 text-sm text-white">
+    <span>Laporan bulanan untuk rapat</span>
+    <button onclick="window.print()" class="rounded-lg bg-white px-4 py-1.5 font-semibold text-gray-900">🖨️ Cetak / Simpan PDF</button>
+  </div>
+  <div class="lembar mx-auto my-6 max-w-[210mm] space-y-5 bg-white p-8 shadow-xl">
+    <header class="flex items-center gap-4 border-b-4 border-utama pb-4">
+      {% if sekolah.logo %}<img src="{{ sekolah.logo.url }}" alt="" class="h-16 w-16 object-contain">{% endif %}
+      <div>
+        <p class="text-xl font-extrabold">{{ sekolah.nama }}</p>
+        <p class="text-sm text-gray-600">Laporan Rekrutmen Murid Baru · {{ st.periode.nama }}</p>
+        <p class="text-sm font-semibold">Bulan {{ bulan|date:"F Y" }} · dicetak {{ st.hari_ini }}</p>
+      </div>
+    </header>
+
+    <section>
+      <h2 class="mb-2 font-bold">1. Ringkasan posisi saat ini</h2>
+      {% include "dashboard/_kartu.html" %}
+    </section>
+
+    <section>
+      <h2 class="mb-2 font-bold">2. Status terhadap target</h2>
+      {% include "dashboard/_indikator.html" %}
+    </section>
+
+    {% if st.aktivitas_bulan %}
+    <section>
+      <h2 class="mb-2 font-bold">3. Aktivitas bulan {{ bulan|date:"F Y" }}</h2>
+      <table class="w-full text-sm">
+        <tbody class="divide-y divide-gray-100">
+          <tr><td class="py-1.5">Calon baru terdata</td><td class="py-1.5 text-right font-semibold">{{ st.aktivitas_bulan.calon_baru }}</td></tr>
+          <tr><td class="py-1.5">Pendaftar baru</td><td class="py-1.5 text-right font-semibold">{{ st.aktivitas_bulan.pendaftar_baru }}</td></tr>
+          <tr><td class="py-1.5">Follow-up dilakukan</td><td class="py-1.5 text-right font-semibold">{{ st.aktivitas_bulan.followup }}</td></tr>
+          <tr><td class="py-1.5">Tugas rencana kerja bulan ini</td><td class="py-1.5 text-right font-semibold">{{ st.aktivitas_bulan.tugas_selesai }} / {{ st.aktivitas_bulan.tugas }} selesai</td></tr>
+          <tr><td class="py-1.5">Acara terlaksana/terjadwal</td><td class="py-1.5 text-right font-semibold">{{ st.aktivitas_bulan.acara }}</td></tr>
+          {% if baris_bulan %}<tr><td class="py-1.5">Target kumulatif s.d. akhir bulan (calon / pendaftar)</td><td class="py-1.5 text-right font-semibold">{{ baris_bulan.target_calon }} / {{ baris_bulan.target_pendaftar }}</td></tr>
+          <tr><td class="py-1.5">Aktual kumulatif (calon / pendaftar)</td><td class="py-1.5 text-right font-semibold">{{ baris_bulan.aktual_calon|default_if_none:"—" }} / {{ baris_bulan.aktual_pendaftar|default_if_none:"—" }}</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    <section>
+      <h2 class="mb-2 font-bold">4. Progres vs target</h2>
+      {% if st.bulanan %}{% include "dashboard/_grafik_progres.html" with buka_tabel=True %}{% endif %}
+    </section>
+
+    <section class="grid grid-cols-2 gap-6">
+      <div><h2 class="mb-2 font-bold">5. Funnel</h2>{% include "dashboard/_funnel.html" %}</div>
+      <div><h2 class="mb-2 font-bold">6. Per jurusan</h2>{% include "dashboard/_jurusan.html" %}</div>
+    </section>
+
+    <section>
+      <h2 class="mb-2 font-bold">7. Efektivitas sumber</h2>
+      {% include "dashboard/_tabel_jenis_sumber.html" %}
+    </section>
+
+    <section>
+      <h2 class="mb-2 font-bold">8. Sekolah asal penyumbang terbanyak</h2>
+      <table class="w-full text-sm"><tbody class="divide-y divide-gray-100">
+        {% for d in st.per_sekolah_asal %}<tr><td class="py-1">{{ forloop.counter }}. {{ d.nama }}</td><td class="py-1 text-right font-semibold">{{ d.calon }} calon ({{ d.porsi|floatformat:0 }}%)</td><td class="py-1 text-right">{{ d.pendaftar }} daftar</td></tr>{% empty %}<tr><td class="py-1 text-gray-500">Belum ada data.</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+
+    <section>
+      <h2 class="mb-2 font-bold">9. Rekomendasi tindak lanjut</h2>
+      {% include "dashboard/_rekomendasi.html" %}
+    </section>
+
+    <footer class="border-t border-gray-200 pt-3 text-center text-xs text-gray-400">Dibuat otomatis oleh SIREKRUT</footer>
+  </div>
+  {% include "dashboard/_chart_js.html" with animasi_mati=True %}
+</body>
+</html>

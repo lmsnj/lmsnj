@@ -1,0 +1,48 @@
+{% load sirekrut l10n %}<!doctype html>
+<html lang="id">
+<head>
+  {% include "partials/_head.html" with warna_utama_rgb=sekolah.warna_utama|rgb %}
+  <title>Kartu Pendaftaran {{ p.no_pendaftaran }}</title>
+  <meta name="robots" content="noindex">
+  <style>@page { size: A5 landscape; margin: 8mm; } @media print { .jangan-cetak { display: none !important; } body { background: white !important; } .kartu { box-shadow: none !important; } }</style>
+</head>
+<body class="bg-gray-200 font-sans text-gray-900">
+  <div class="jangan-cetak flex items-center justify-center gap-3 bg-gray-900 px-4 py-3 text-sm text-white">
+    <span>Kartu pendaftaran</span>
+    <button onclick="window.print()" class="rounded-lg bg-white px-4 py-1.5 font-semibold text-gray-900">🖨️ Cetak / Simpan PDF</button>
+  </div>
+  <div class="kartu mx-auto my-6 max-w-2xl overflow-hidden rounded-2xl bg-white shadow-xl print:my-0">
+    <div class="flex items-center gap-4 bg-utama px-6 py-4 text-white">
+      {% if sekolah.logo %}<img src="{{ sekolah.logo.url }}" alt="" class="h-14 w-14 rounded-xl bg-white object-contain p-1">{% endif %}
+      <div>
+        <p class="text-lg font-extrabold leading-tight">{{ sekolah.nama }}</p>
+        <p class="text-sm text-white/85">Kartu Pendaftaran · {{ p.periode.nama }}</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-[1fr_auto] gap-6 p-6">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-gray-500">Nomor pendaftaran</p>
+        <p class="font-mono text-2xl font-extrabold tracking-wider text-utama">{{ p.no_pendaftaran }}</p>
+        <table class="mt-4 text-sm">
+          <tr><td class="pr-4 text-gray-500">Nama</td><td class="font-semibold">{{ p.nama_lengkap }}</td></tr>
+          <tr><td class="pr-4 text-gray-500">TTL</td><td>{{ p.tempat_lahir }}, {{ p.tanggal_lahir }}</td></tr>
+          <tr><td class="pr-4 text-gray-500">NISN</td><td>{{ p.nisn|default:"—" }}</td></tr>
+          <tr><td class="pr-4 text-gray-500">Asal sekolah</td><td>{{ p.asal_sekolah }}</td></tr>
+          <tr><td class="pr-4 text-gray-500">Pilihan</td><td>1. {{ p.jurusan_pilihan_1 }}{% if p.jurusan_pilihan_2 %}<br>2. {{ p.jurusan_pilihan_2 }}{% endif %}</td></tr>
+          <tr><td class="pr-4 text-gray-500">Gelombang</td><td>{{ p.gelombang|default:"—" }}</td></tr>
+          <tr><td class="pr-4 text-gray-500">Status</td><td class="font-semibold">{{ p.get_status_display }}</td></tr>
+        </table>
+      </div>
+      <div class="text-center">
+        {% if foto_uri %}<img src="{{ foto_uri }}" alt="Pas foto" class="mx-auto h-36 w-28 rounded-lg border border-gray-300 object-cover">
+        {% else %}<div class="mx-auto flex h-36 w-28 items-center justify-center overflow-hidden rounded-lg border border-gray-300 bg-gray-50 text-xs text-gray-400">Pas foto<br>3×4</div>{% endif %}
+        <img src="{{ qr_uri }}" alt="QR verifikasi" class="mx-auto mt-3 w-28">
+        <p class="text-[10px] text-gray-400">Scan untuk verifikasi panitia</p>
+      </div>
+    </div>
+    <div class="border-t border-dashed border-gray-300 px-6 py-3 text-xs text-gray-500">
+      Dikirim {{ p.diajukan_pada|date:"j F Y H:i" }}. Bawa kartu ini saat verifikasi/daftar ulang. Cek status: {{ request.get_host }}{% url 'publik:cek_status' sekolah.slug %}
+    </div>
+  </div>
+</body>
+</html>

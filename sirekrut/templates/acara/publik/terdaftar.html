@@ -1,0 +1,15 @@
+{% extends "base_public.html" %}
+{% block title %}Terdaftar – {{ acara.nama }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg px-4 py-16 text-center">
+  <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-utama/10 text-3xl text-utama">✓</div>
+  <h1 class="mt-5 text-2xl font-extrabold">Pendaftaran berhasil{% if nama %}, {{ nama }}{% endif %}!</h1>
+  <p class="mt-2 text-gray-600">Sampai jumpa di <strong>{{ acara.nama }}</strong>.</p>
+  <div class="mx-auto mt-6 max-w-sm rounded-2xl bg-gray-50 p-5 text-left text-sm ring-1 ring-gray-200">
+    <p>📅 {{ acara.tanggal|date:"l, j F Y" }}{% if acara.jam_mulai %} · {{ acara.jam_mulai|time:"H:i" }} WIB{% endif %}</p>
+    {% if acara.lokasi %}<p class="mt-1">📍 {{ acara.lokasi }}</p>{% endif %}
+    <p class="mt-3 text-xs text-gray-500">Saat tiba, scan QR absensi di meja registrasi dan masukkan no. WhatsApp orang tua/wali yang tadi diisi. Simpan halaman ini (screenshot) sebagai pengingat.</p>
+  </div>
+  <a href="{% url 'publik:halaman_sekolah' sekolah.slug %}" class="mt-6 inline-block text-sm font-medium text-utama hover:underline">Lihat info sekolah</a>
+</div>
+{% endblock %}

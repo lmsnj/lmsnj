@@ -1,0 +1,8 @@
+<ol class="mb-6 grid grid-cols-3 gap-2 text-xs font-semibold sm:text-sm">
+  {% for no, label in langkah_list %}
+  <li class="flex items-center gap-2 rounded-xl px-3 py-2.5 {% if no == langkah %}bg-utama text-white shadow{% elif no < langkah %}bg-utama/10 text-utama{% else %}bg-white text-gray-400 ring-1 ring-gray-200{% endif %}">
+    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full {% if no == langkah %}bg-white text-utama{% elif no < langkah %}bg-utama text-white{% else %}bg-gray-100{% endif %}">{% if no < langkah %}✓{% else %}{{ no }}{% endif %}</span>
+    <span class="truncate">{{ label }}</span>
+  </li>
+  {% endfor %}
+</ol>

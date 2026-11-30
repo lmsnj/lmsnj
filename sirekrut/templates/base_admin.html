@@ -1,0 +1,177 @@
+{% load l10n %}<!doctype html>
+<html lang="id">
+<head>
+  {% include "partials/_head.html" %}
+  <title>{% block title %}Panel{% endblock %} · SIREKRUT</title>
+</head>
+<body class="min-h-screen bg-gray-100 font-sans text-gray-800 antialiased" x-data="{ menu: false }"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% url 'core:beranda' as url_beranda %}
+{% url 'sekolah:periode_list' as url_periode %}
+{% url 'sekolah:jurusan_list' as url_jurusan %}
+{% url 'sekolah:sekolah_list' as url_sekolah %}
+{% url 'rencana:papan' as url_rencana %}
+{% url 'calon:list' as url_calon %}
+{% url 'promosi:sumber_list' as url_promosi %}
+{% url 'referensi:list' as url_perekrut %}
+{% url 'acara:list' as url_acara %}
+{% url 'pendaftaran:list' as url_pendaftaran %}
+{% url 'dashboard:laporan' as url_laporan %}
+
+<!-- Lapisan gelap saat menu HP terbuka -->
+<div x-show="menu" x-cloak @click="menu=false" class="fixed inset-0 z-30 bg-black/40 lg:hidden"></div>
+
+<!-- Sidebar -->
+<aside class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-white shadow-lg transition-transform lg:translate-x-0 lg:shadow-none lg:border-r lg:border-gray-200"
+       :class="menu ? 'translate-x-0' : '-translate-x-full'">
+  <div class="flex items-center gap-3 border-b border-gray-100 px-5 py-4">
+    {% if sekolah_aktif.logo %}
+      <img src="{{ sekolah_aktif.logo.url }}" alt="" class="h-10 w-10 rounded-lg object-contain">
+    {% else %}
+      <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-utama font-bold text-white">S</div>
+    {% endif %}
+    <div class="min-w-0">
+      <p class="text-sm font-extrabold tracking-wide text-utama">SIREKRUT</p>
+      <p class="truncate text-xs text-gray-500">{{ sekolah_aktif.nama|default:"Belum memilih sekolah" }}</p>
+    </div>
+  </div>
+
+  {% if is_super_admin %}
+  <form method="post" action="{% url 'sekolah:sekolah_pilih' %}" class="border-b border-gray-100 px-4 py-3">
+    {% csrf_token %}
+    <label for="pilih-sekolah" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Sekolah yang dikelola</label>
+    <select id="pilih-sekolah" name="sekolah_id" onchange="this.form.submit()"
+            class="w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm">
+      <option value="">— Pilih sekolah —</option>
+      {% for s in daftar_sekolah %}
+        <option value="{{ s.pk|unlocalize }}" {% if sekolah_aktif and s.pk == sekolah_aktif.pk %}selected{% endif %}>{{ s.nama }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% endif %}
+
+  <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-4 text-sm">
+    {% with p=request.path %}
+    <a href="{{ url_beranda }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if p == url_beranda %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="beranda" %} Dashboard
+    </a>
+    <a href="{{ url_rencana }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_rencana in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="rencana" %} Rencana Kerja
+    </a>
+    <a href="{{ url_calon }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_calon in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="calon" %} Calon Murid
+    </a>
+    <a href="{{ url_promosi }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if '/panel/promosi/' in p and '/konten/' not in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="qr" %} Sumber &amp; QR
+    </a>
+    <a href="{{ url_perekrut }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_perekrut in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="perekrut" %} Perekrut
+    </a>
+    <a href="{{ url_acara }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_acara in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="acara" %} Acara
+    </a>
+    <a href="{{ url_pendaftaran }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_pendaftaran in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="pendaftaran" %} Pendaftaran
+    </a>
+    {% if perms.calon.lihat_laporan %}
+    <a href="{{ url_laporan }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_laporan in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="laporan" %} Laporan
+    </a>
+    {% endif %}
+
+    <p class="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Pengaturan</p>
+    <a href="{{ url_periode }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_periode in p or '/gelombang/' in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="pengaturan" %} Periode, Kuota & Gelombang
+    </a>
+    <a href="{{ url_jurusan }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_jurusan in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="pendaftaran" %} Jurusan
+    </a>
+    {% if perms.akun.view_profil and sekolah_aktif %}
+    <a href="{% url 'tim:list' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if '/panel/tim/' in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="calon" %} Tim
+    </a>
+    {% endif %}
+    {% if perms.notifikasi.atur_wa %}
+    <a href="{% url 'notifikasi:pengaturan' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if '/panel/whatsapp/' in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="wa" %} WhatsApp &amp; Template
+    </a>
+    {% endif %}
+    {% if perms.promosi.change_kontenpromosi %}
+    <a href="{% url 'promosi:konten_utama' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if '/panel/promosi/konten/' in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="sekolah" %} Konten Halaman Promosi
+    </a>
+    {% endif %}
+    {% if is_super_admin %}
+    <p class="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Super Admin</p>
+    <a href="{{ url_sekolah }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_sekolah in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="sekolah" %} Kelola Sekolah
+    </a>
+    <a href="{% url 'langganan:daftar' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if '/panel/langganan/' in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="laporan" %} Langganan
+    </a>
+    <a href="{% url 'admin:index' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-gray-600 hover:bg-gray-50">
+      {% include "partials/_ikon.html" with n="pengaturan" %} Admin Django
+    </a>
+    {% endif %}
+    {% endwith %}
+  </nav>
+
+  <div class="border-t border-gray-100 px-4 py-3">
+    <p class="truncate text-sm font-semibold">{{ user.get_full_name|default:user.username }}</p>
+    <p class="mb-2 truncate text-xs text-gray-500">{{ user.profil.get_peran_display }}</p>
+    <form method="post" action="{% url 'akun:keluar' %}">
+      {% csrf_token %}
+      <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-600 hover:bg-red-50 hover:text-red-600">
+        {% include "partials/_ikon.html" with n="keluar" kelas="h-4 w-4" %} Keluar
+      </button>
+    </form>
+  </div>
+</aside>
+
+<!-- Konten -->
+<div class="lg:pl-64">
+  <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-gray-200 bg-white/90 px-4 py-3 backdrop-blur lg:px-8">
+    <button type="button" @click="menu=true" class="rounded-lg p-1.5 text-gray-600 hover:bg-gray-100 lg:hidden" aria-label="Buka menu">
+      {% include "partials/_ikon.html" with n="menu" kelas="h-6 w-6" %}
+    </button>
+    <div class="min-w-0 flex-1">
+      <h1 class="truncate text-lg font-bold">{% block judul_halaman %}{% endblock %}</h1>
+    </div>
+    {% if periode_aktif %}
+      <span class="hidden rounded-full bg-utama/10 px-3 py-1 text-xs font-semibold text-utama sm:inline">{{ periode_aktif.nama }}</span>
+    {% elif sekolah_aktif %}
+      <a href="{{ url_periode }}" class="hidden rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 sm:inline">Belum ada periode aktif</a>
+    {% endif %}
+  </header>
+
+  {% if sekolah_aktif %}{% with st=sekolah_aktif.status_efektif sisa=sekolah_aktif.sisa_hari_langganan %}
+    {% if st == 'habis' or st == 'nonaktif' %}
+      <div class="bg-red-600 px-4 py-2 text-center text-sm font-semibold text-white">🔒 Langganan {% if st == 'habis' %}sudah habis{% else %}dinonaktifkan{% endif %} — panel dalam mode hanya-baca. Hubungi penyedia SIREKRUT untuk memperpanjang.</div>
+    {% elif st == 'trial' and sisa is not None %}
+      <div class="bg-sky-600 px-4 py-2 text-center text-sm text-white">Masa trial: sisa <strong>{{ sisa }} hari</strong>.</div>
+    {% elif sisa is not None and sisa <= 14 %}
+      <div class="bg-amber-500 px-4 py-2 text-center text-sm font-medium text-gray-900">Langganan berakhir dalam {{ sisa }} hari ({{ sekolah_aktif.tgl_berakhir_langganan }}).</div>
+    {% endif %}
+  {% endwith %}{% endif %}
+  <main class="mx-auto max-w-6xl px-4 py-6 lg:px-8">
+    {% if messages %}
+      <div class="mb-5 space-y-2">
+        {% for m in messages %}
+          <div x-data="{ buka: true }" x-show="buka"
+               class="flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm
+               {% if m.tags == 'success' %}border-emerald-200 bg-emerald-50 text-emerald-800
+               {% elif m.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-800
+               {% elif m.tags == 'error' %}border-red-200 bg-red-50 text-red-800
+               {% else %}border-sky-200 bg-sky-50 text-sky-800{% endif %}">
+            <span>{{ m }}</span>
+            <button type="button" @click="buka=false" class="opacity-60 hover:opacity-100" aria-label="Tutup">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% block skrip %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,59 @@
+{% extends "base_admin.html" %}
+{% block title %}{{ object.nama }}{% endblock %}
+{% block judul_halaman %}{{ object.nama }}{% endblock %}
+{% block content %}
+<a href="{% url 'acara:list' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">&larr; Semua acara</a>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-4">
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      {% if object.poster %}<img src="{{ object.poster.url }}" alt="" class="mb-4 w-full rounded-xl object-cover">{% endif %}
+      <p class="text-xs font-bold uppercase tracking-wider text-utama">{{ object.get_jenis_display }}</p>
+      <p class="mt-2 text-sm">📅 {{ object.tanggal }}{% if object.jam_mulai %}, {{ object.jam_mulai|time:"H:i" }}{% endif %}</p>
+      {% if object.lokasi %}<p class="text-sm">📍 {{ object.lokasi }}</p>{% endif %}
+      <p class="text-sm">👥 {{ jml_peserta }}{% if object.kuota_peserta %}/{{ object.kuota_peserta }}{% endif %} peserta · <strong class="text-utama">{{ jml_hadir }} hadir</strong></p>
+      <p class="mt-2 text-xs text-gray-500">{% if object.is_publik %}Pendaftaran publik {% if object.pendaftaran_dibuka %}<span class="font-semibold text-emerald-700">dibuka</span>{% elif object.is_penuh %}<span class="font-semibold text-red-600">penuh</span>{% else %}<span class="font-semibold">ditutup</span>{% endif %}{% else %}Tidak tampil publik{% endif %}</p>
+      {% if object.deskripsi %}<p class="mt-3 whitespace-pre-line text-sm text-gray-600">{{ object.deskripsi }}</p>{% endif %}
+      <div class="mt-4 flex gap-3 text-sm">
+        {% if perms.acara.change_acara %}<a href="{% url 'acara:ubah' object.pk %}" class="font-medium text-gray-600 hover:underline">Ubah</a>{% endif %}
+        {% if perms.acara.delete_acara %}<a href="{% url 'acara:hapus' object.pk %}" class="font-medium text-red-600 hover:underline">Hapus</a>{% endif %}
+        {% if object.sumber %}<a href="{% url 'promosi:sumber_detail' object.sumber.pk %}" class="ml-auto text-xs font-medium text-utama hover:underline">Sumber promosi →</a>{% endif %}
+      </div>
+    </section>
+
+    <section class="space-y-3 rounded-2xl bg-white p-5 text-sm shadow-sm ring-1 ring-gray-100">
+      <div>
+        <p class="font-semibold">1. Pendaftaran peserta</p>
+        <p class="break-all text-xs text-gray-500">{{ url_daftar }}</p>
+        <div class="mt-1 flex gap-3 text-xs"><a href="{% url 'acara:qr' object.pk 'daftar' %}" class="font-medium text-utama hover:underline">Unduh QR</a><a href="{% url 'acara:cetak' object.pk 'daftar' %}" target="_blank" class="font-medium text-gray-600 hover:underline">Cetak poster QR</a><a href="{{ url_daftar }}" target="_blank" class="font-medium text-gray-600 hover:underline">Buka</a></div>
+      </div>
+      <div class="border-t border-gray-100 pt-3">
+        <p class="font-semibold">2. Absensi di lokasi (hari H)</p>
+        <p class="text-xs text-gray-500">Pasang QR ini di meja registrasi. Peserta scan → masukkan no. WA wali → tercatat hadir. Yang belum daftar bisa langsung daftar.</p>
+        <div class="mt-1 flex gap-3 text-xs"><a href="{% url 'acara:cetak' object.pk 'hadir' %}" target="_blank" class="font-medium text-utama hover:underline">Cetak QR absensi</a><a href="{% url 'acara:qr' object.pk 'hadir' %}" class="font-medium text-gray-600 hover:underline">Unduh</a></div>
+      </div>
+      <div class="border-t border-gray-100 pt-3">
+        <p class="font-semibold">3. Setelah acara</p>
+        {% if perms.acara.change_pesertaacara and perms.calon.add_riwayatfollowup %}
+          <a href="{% url 'notifikasi:massal_pk' 'terima_kasih_acara' object.pk %}" class="mt-1 inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">{% include "partials/_ikon.html" with n="wa" kelas="h-4 w-4" %} Kirim WA terima kasih + ajakan daftar ({{ jml_hadir }})</a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <section class="rounded-2xl bg-white shadow-sm ring-1 ring-gray-100 lg:col-span-2">
+    <div class="flex flex-wrap items-center gap-3 border-b border-gray-100 p-4">
+      <h2 class="font-bold">Peserta</h2>
+      <form method="get" class="ml-auto flex gap-2"><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Cari nama peserta/wali…" class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"></form>
+    </div>
+    <table class="w-full text-sm">
+      <tbody class="divide-y divide-gray-100">
+        {% for p in peserta_list %}{% include "acara/_baris_peserta.html" %}{% empty %}
+          <tr><td class="px-4 py-8 text-center text-gray-500">{% if request.GET.q %}Tidak ditemukan.{% else %}Belum ada peserta. Bagikan link/QR pendaftaran.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="border-t border-gray-100 px-4 py-3 text-xs text-gray-500">Peserta yang hadir otomatis berstatus minimal <strong>Tertarik</strong>.</p>
+  </section>
+</div>
+{% endblock %}

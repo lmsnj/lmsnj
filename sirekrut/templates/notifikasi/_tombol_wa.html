@@ -1,0 +1,6 @@
+{% load l10n %}{% if tampil %}{% if not ada %}<span class="text-xs text-gray-400">No. WA belum ada</span>
+{% elif gateway %}<span id="wa-{{ jenis }}-{{ pk|unlocalize }}"><button type="button" hx-post="{% url 'notifikasi:kirim' jenis pk %}" hx-target="#wa-{{ jenis }}-{{ pk|unlocalize }}" title="{{ pratinjau }}"
+   class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 font-semibold text-white hover:bg-emerald-700 {% if kecil %}px-2.5 py-1 text-xs{% else %}px-4 py-2 text-sm{% endif %}">{% include "partials/_ikon.html" with n="wa" kelas="h-4 w-4" %} {{ label }} <span class="font-normal opacity-80">(otomatis)</span></button></span>
+{% else %}<a href="{% url 'notifikasi:buka' jenis pk %}" target="_blank" rel="noopener" title="{{ pratinjau }}"
+   class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 font-semibold text-white hover:bg-emerald-700 {% if kecil %}px-2.5 py-1 text-xs{% else %}px-4 py-2 text-sm{% endif %}">{% include "partials/_ikon.html" with n="wa" kelas="h-4 w-4" %} {{ label }}</a>
+{% endif %}{% endif %}

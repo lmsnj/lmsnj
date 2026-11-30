@@ -1,0 +1,17 @@
+{% extends "base_public.html" %}
+{% block title %}Pendaftaran terkirim – {{ sekolah.nama }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg px-4 py-14 text-center">
+  <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-utama/10 text-3xl text-utama">✓</div>
+  <h1 class="mt-5 text-2xl font-extrabold">Pendaftaran terkirim!</h1>
+  <p class="mt-2 text-gray-600">Simpan nomor pendaftaran berikut untuk cek status:</p>
+  <p class="mt-4 rounded-2xl bg-utama px-4 py-5 font-mono text-3xl font-extrabold tracking-wider text-white">{{ p.no_pendaftaran }}</p>
+  <p class="mt-3 text-sm text-gray-600">Panitia akan memeriksa berkas dan mengabari lewat WhatsApp. Cek status dengan nomor ini + tanggal lahir.</p>
+  <div class="mt-6 flex flex-col gap-3">
+    <a href="{% url 'publik:kartu' sekolah.slug p.no_pendaftaran %}" target="_blank" class="rounded-xl bg-gray-800 px-5 py-3 font-bold text-white">🖨️ Cetak / simpan kartu pendaftaran</a>
+    {% if link_wa_humas %}<a href="{{ link_wa_humas }}" target="_blank" rel="noopener" class="rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white">Hubungi Humas via WA</a>{% endif %}
+    <a href="{% url 'publik:cek_status' sekolah.slug %}" class="text-sm font-semibold text-utama hover:underline">Cek status</a>
+  </div>
+</div>
+{% endblock %}

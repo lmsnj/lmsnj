@@ -1,0 +1,63 @@
+{
+  "_catatan": "Data DEMO untuk `python manage.py seed_demo` (SPEC bag. 11). Semua data calon/siswa FIKTIF. Sesuaikan nama jurusan sebelum dipakai.",
+  "sekolah": {
+    "nama": "SMKS Nurul Jadid",
+    "slug": "smknj",
+    "jenjang": "SMK",
+    "alamat": "Paiton",
+    "kabupaten": "Probolinggo",
+    "no_wa_humas": "081200001000",
+    "is_pesantren": true,
+    "warna_utama": "#059669",
+    "deskripsi_singkat": "SMK di lingkungan pondok pesantren: terampil teknologi, kuat akhlak dan ilmu agama."
+  },
+  "periode": {
+    "nama": "SPMB 2027/2028",
+    "tgl_mulai": "2026-12-01",
+    "tgl_selesai": "2027-07-31",
+    "target_total": 200,
+    "rasio_daftar": "0.35",
+    "rasio_daftar_ulang": "0.85",
+    "target_calon": 700
+  },
+  "jurusan": [
+    ["RPL", "Rekayasa Perangkat Lunak", 34, "Web Developer, Mobile Developer, Programmer"],
+    ["DKV", "Desain Komunikasi Visual", 34, "Desainer Grafis, Ilustrator, Editor Video"],
+    ["TKJ", "Teknik Komputer dan Jaringan", 33, "Teknisi Jaringan, Admin Server, Teknisi Komputer"],
+    ["DPB", "Desain dan Produksi Busana", 33, "Perancang Busana, Penjahit Profesional, Wirausaha Butik"],
+    ["JUR5", "Jurusan ke-5 (lengkapi)", 33, ""],
+    ["JUR6", "Jurusan ke-6 (lengkapi)", 33, ""]
+  ],
+  "gelombang": [
+    ["Gelombang 1", "2027-01-02", "2027-03-31", 100000],
+    ["Gelombang 2", "2027-04-01", "2027-05-31", 150000],
+    ["Gelombang 3", "2027-06-01", "2027-07-15", 200000]
+  ],
+  "kecamatan": ["Paiton", "Kraksaan", "Pajarakan", "Besuk", "Gending", "Kotaanyar"],
+  "konten": {
+    "hero_judul": "Sekolah *Unggul* di Lingkungan Pesantren",
+    "hero_subjudul": "Belajar teknologi terkini sambil menguatkan akhlak dan ilmu agama.",
+    "keunggulan": [
+      {"ikon": "industri", "judul": "Mitra industri", "deskripsi": "Praktik kerja di perusahaan mitra."},
+      {"ikon": "laptop", "judul": "Lab lengkap", "deskripsi": "Laboratorium komputer & desain modern."},
+      {"ikon": "masjid", "judul": "Program keagamaan", "deskripsi": "Kajian kitab, tahfidz, dan pembinaan akhlak."},
+      {"ikon": "sertifikat", "judul": "Sertifikasi kompetensi", "deskripsi": "Uji kompetensi untuk bekal kerja."},
+      {"ikon": "beasiswa", "judul": "Beasiswa", "deskripsi": "Beasiswa prestasi & keringanan biaya."},
+      {"ikon": "asrama", "judul": "Asrama nyaman", "deskripsi": "Pendampingan 24 jam oleh pengasuh."}
+    ],
+    "pesantren_asrama": "Santri tinggal di asrama dengan pendampingan pengasuh, jadwal belajar malam, dan kegiatan ekstrakurikuler.",
+    "pesantren_keagamaan": "Kajian kitab kuning, tahfidz Al-Qur'an, shalat berjamaah, dan pembiasaan akhlak.",
+    "faq": [
+      ["Apakah wajib tinggal di asrama?", "Ya, seluruh siswa tinggal di asrama agar pembinaan berjalan optimal."],
+      ["Berapa biaya pendaftaran?", "Biaya mengikuti gelombang. Lihat bagian Jadwal & biaya di halaman ini."],
+      ["Apakah ada beasiswa?", "Ada beasiswa prestasi dan keringanan bagi keluarga kurang mampu."]
+    ],
+    "testimoni": [
+      ["Alumni Demo A", "Alumni RPL, kini web developer", "Ilmu di sekolah langsung terpakai saat bekerja. Terima kasih para guru!"],
+      ["Wali Murid Demo", "Orang tua siswa DKV", "Anak kami jadi lebih mandiri dan disiplin selama di asrama."]
+    ]
+  },
+  "nama_depan_l": ["Ahmad", "Muhammad", "Rizki", "Fajar", "Bagus", "Dimas", "Hasan", "Ilham", "Fikri", "Yusuf", "Rafi", "Hafidz"],
+  "nama_depan_p": ["Siti", "Nur", "Aisyah", "Fatimah", "Dewi", "Laila", "Zahra", "Putri", "Salsabila", "Nabila", "Rina", "Ulfa"],
+  "nama_belakang": ["Hidayat", "Rahman", "Maulana", "Saputra", "Wulandari", "Lestari", "Fauzi", "Ramadhan", "Azizah", "Kurniawan"]
+}

@@ -1,0 +1,88 @@
+{% extends "base_admin.html" %}
+{% load notifikasi %}
+{% load sirekrut %}
+{% block title %}{{ object.nama }}{% endblock %}
+{% block judul_halaman %}{{ object.nama }}{% endblock %}
+{% block content %}
+<a href="{% url 'calon:list' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">&larr; Daftar calon</a>
+
+<div class="grid gap-6 lg:grid-cols-5">
+  <div class="space-y-5 lg:col-span-3">
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-xl font-extrabold">{{ object.nama }}</h2>
+            {% include "calon/_status_badge.html" with s=object.status label=object.get_status_display %}
+          </div>
+          <p class="mt-1 text-sm text-gray-500">{{ object.get_jenis_kelamin_display }} · {{ object.nama_sekolah_asal|default:"asal sekolah belum diisi" }}{% if object.kelas %} · kelas {{ object.kelas }}{% endif %}</p>
+        </div>
+        {% tombol_wa "calon_followup" object %}
+      </div>
+      {% if object.is_belum_dihubungi_lama %}<p class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">⚠️ Sudah lebih dari 3 hari belum dihubungi.</p>
+      {% elif object.is_followup_jatuh_tempo %}<p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">Jadwal follow-up: {{ object.tgl_followup_berikutnya }}.</p>{% endif %}
+
+      <dl class="mt-5 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+        <div><dt class="text-xs text-gray-500">Orang tua/wali</dt><dd class="font-medium">{{ object.nama_wali|default:"—" }}</dd></div>
+        <div><dt class="text-xs text-gray-500">No. WA wali</dt><dd class="font-medium">{{ object.no_wa_wali|wa_tampil }}</dd></div>
+        <div><dt class="text-xs text-gray-500">No. WA siswa</dt><dd class="font-medium">{{ object.no_wa_siswa|wa_tampil|default:"—" }}</dd></div>
+        <div><dt class="text-xs text-gray-500">Alamat</dt><dd class="font-medium">{{ object.alamat_desa|default:"" }}{% if object.kecamatan %}, Kec. {{ object.kecamatan }}{% endif %}{% if object.kabupaten %}, {{ object.kabupaten }}{% endif %}{% if not object.alamat_desa and not object.kecamatan %}—{% endif %}</dd></div>
+        <div><dt class="text-xs text-gray-500">Jurusan minat</dt><dd class="font-medium">{{ object.jurusan_minat_1|default:"—" }}{% if object.jurusan_minat_2 %}<br><span class="text-gray-500">2: {{ object.jurusan_minat_2 }}</span>{% endif %}</dd></div>
+        <div><dt class="text-xs text-gray-500">Sumber</dt><dd class="font-medium">{% if object.sumber %}<a href="{% url 'promosi:sumber_detail' object.sumber.pk %}" class="hover:text-utama">{{ object.sumber }}</a>{% else %}—{% endif %}</dd></div>
+        {% if object.perekrut %}<div><dt class="text-xs text-gray-500">Diajak oleh perekrut</dt><dd class="font-medium"><a href="{% url 'referensi:detail' object.perekrut.pk %}" class="hover:text-utama">{{ object.perekrut }}</a></dd></div>{% endif %}
+        {% if acara_diikuti %}<div><dt class="text-xs text-gray-500">Acara diikuti</dt><dd class="font-medium">{% for pa in acara_diikuti %}<a href="{% url 'acara:detail' pa.acara.pk %}" class="hover:text-utama">{{ pa.acara }}</a>{% if pa.hadir %} <span class="text-emerald-700">(hadir)</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd></div>{% endif %}
+        <div><dt class="text-xs text-gray-500">Petugas follow-up</dt><dd class="font-medium">{{ object.petugas_followup|nama_user:"—" }}</dd></div>
+        <div><dt class="text-xs text-gray-500">Terdata</dt><dd class="font-medium">{{ object.created_at }}{% if object.persetujuan_data %} · <span class="text-emerald-700">wali setuju ✓</span>{% endif %}</dd></div>
+      </dl>
+      {% if object.catatan %}<p class="mt-4 whitespace-pre-line rounded-lg bg-gray-50 p-3 text-sm">{{ object.catatan }}</p>{% endif %}
+      {% if saudara %}
+        <p class="mt-4 text-xs text-gray-500">No. WA wali yang sama dipakai juga oleh: {% for s in saudara %}<a href="{% url 'calon:detail' s.pk %}" class="text-utama hover:underline">{{ s.nama }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      {% endif %}
+      <div class="mt-5 flex flex-wrap gap-3 border-t border-gray-100 pt-4 text-sm">
+        {% if perms.calon.change_calon %}<a href="{% url 'calon:ubah' object.pk %}" class="font-medium text-gray-600 hover:underline">Ubah data</a>{% endif %}
+        {% if perms.calon.delete_calon %}<a href="{% url 'calon:hapus' object.pk %}" class="font-medium text-red-600 hover:underline">Hapus</a>{% endif %}
+      </div>
+    </section>
+
+    {% if link_wa %}
+    <details class="rounded-2xl bg-white p-4 text-sm shadow-sm ring-1 ring-gray-100">
+      <summary class="cursor-pointer font-semibold">Pratinjau pesan WA</summary>
+      <p class="mt-2 whitespace-pre-line rounded-lg bg-emerald-50 p-3 text-emerald-900">{{ pesan_wa }}</p>
+      <p class="mt-2 text-xs text-gray-500">Pesan bisa diedit di WhatsApp sebelum dikirim. Setelah mengirim, catat hasilnya di form follow-up.</p>
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="space-y-5 lg:col-span-2">
+    {% if perms.calon.add_riwayatfollowup and perms.calon.change_calon %}
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h3 class="mb-3 font-bold">Catat follow-up</h3>
+      <form method="post" action="{% url 'calon:followup' object.pk %}" class="space-y-3">
+        {% csrf_token %}
+        {% for f in form_followup %}
+          <div><label for="{{ f.id_for_label }}" class="mb-1 block text-xs font-medium text-gray-600">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>
+        {% endfor %}
+        <button type="submit" class="w-full rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">Simpan follow-up</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h3 class="mb-3 font-bold">Riwayat</h3>
+      <ol class="relative space-y-4 border-l-2 border-gray-100 pl-4 text-sm">
+        {% for r in riwayat %}
+          <li>
+            <span class="absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full {% if r.status_baru %}bg-utama{% else %}bg-gray-300{% endif %}"></span>
+            <p class="text-xs text-gray-500">{{ r.tanggal }} · {{ r.get_metode_display }}{% if r.petugas %} · {{ r.petugas|nama_user }}{% endif %}</p>
+            {% if r.status_baru %}<p class="font-medium">Status: {{ r.get_status_lama_display|default:"—" }} → <span class="text-utama">{{ r.get_status_baru_display }}</span></p>{% endif %}
+            {% if r.hasil %}<p>{{ r.hasil }}</p>{% endif %}
+            {% if r.catatan %}<p class="whitespace-pre-line text-gray-600">{{ r.catatan }}</p>{% endif %}
+          </li>
+        {% empty %}
+          <li class="text-gray-500">Belum ada riwayat. Hubungi calon maksimal 3 hari setelah terdata.</li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

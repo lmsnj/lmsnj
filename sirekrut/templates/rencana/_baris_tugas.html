@@ -1,0 +1,22 @@
+{% load notifikasi %}{% load l10n %}{% load sirekrut %}<tr id="tugas-{{ t.pk|unlocalize }}" class="{% if t.indikator == 'terlambat' %}bg-red-50/60{% elif t.indikator == 'mendekati' %}bg-amber-50/60{% endif %}">
+  <td class="px-4 py-2.5">
+    {% if perms.rencana.change_tugas or t.penanggung_jawab_id == user.pk %}
+      <input type="checkbox" aria-label="Tandai selesai" class="h-4 w-4 rounded border-gray-300 text-utama"
+             {% if t.status == 'selesai' %}checked{% endif %}
+             hx-post="{% url 'rencana:tugas_status' t.pk %}" hx-target="#tugas-{{ t.pk|unlocalize }}" hx-swap="outerHTML"
+             hx-vals='{"tampilan": "daftar", "status": "{% if t.status == 'selesai' %}belum{% else %}selesai{% endif %}"}'>
+    {% else %}
+      <input type="checkbox" disabled class="h-4 w-4 rounded border-gray-300" {% if t.status == 'selesai' %}checked{% endif %}>
+    {% endif %}
+  </td>
+  <td class="px-2 py-2.5">
+    <a href="{% url 'rencana:tugas_ubah' t.pk %}" class="font-medium hover:text-utama {% if t.status == 'selesai' %}text-gray-400 line-through{% endif %}">{{ t.judul }}</a>
+    <div class="mt-0.5 flex flex-wrap gap-1.5 text-[11px]"><span class="text-gray-500">{{ t.get_kategori_display }}</span> {% include "rencana/_indikator.html" %}</div>
+  </td>
+  <td class="hidden px-2 py-2.5 text-gray-600 sm:table-cell">{{ t.penanggung_jawab|nama_user:"—" }}</td>
+  <td class="hidden whitespace-nowrap px-2 py-2.5 text-gray-600 md:table-cell">{{ t.tgl_tenggat|default:"—" }}</td>
+  <td class="whitespace-nowrap px-4 py-2.5 text-right">
+    {% if t.status == 'proses' %}<span class="text-xs font-semibold text-sky-700">Proses</span>{% endif %}
+    {% if t.perlu_diingatkan and t.link_pengingat_wa %}{% tombol_wa "tugas_pengingat" t "Ingatkan" True %}{% endif %}
+  </td>
+</tr>

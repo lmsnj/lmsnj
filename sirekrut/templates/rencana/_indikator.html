@@ -1,0 +1,4 @@
+{% if t.indikator == "terlambat" %}<span class="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-semibold text-red-700">Terlambat {{ t.hari_terlambat }} hari</span>
+{% elif t.indikator == "mendekati" %}<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">{% if t.sisa_hari == 0 %}Tenggat hari ini{% else %}H-{{ t.sisa_hari }}{% endif %}</span>
+{% elif t.indikator == "selesai" %}<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">Selesai</span>
+{% endif %}

@@ -1,0 +1,23 @@
+{% extends "base_public.html" %}
+{% block title %}Acara – {{ sekolah.nama }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl px-4 py-10">
+  <h1 class="text-2xl font-extrabold">Acara untuk Siswa MTs/SMP</h1>
+  <p class="mt-1 text-gray-600">Ikuti pelatihan, lomba, dan open house gratis di {{ sekolah.nama }}.</p>
+  <div class="mt-6 grid gap-5 sm:grid-cols-2">
+    {% for a in acara_list %}
+      <a href="{% url 'publik:acara_daftar' sekolah.slug a.pk %}" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100 hover:ring-utama">
+        {% if a.poster %}<img src="{{ a.poster.url }}" alt="" class="h-44 w-full object-cover">{% endif %}
+        <div class="p-5">
+          <p class="text-xs font-bold uppercase tracking-wider text-utama">{{ a.get_jenis_display }}</p>
+          <h2 class="mt-1 text-lg font-bold">{{ a.nama }}</h2>
+          <p class="mt-2 text-sm text-gray-600">📅 {{ a.tanggal }}{% if a.jam_mulai %}, {{ a.jam_mulai|time:"H:i" }}{% endif %}{% if a.lokasi %}<br>📍 {{ a.lokasi }}{% endif %}</p>
+          <p class="mt-3 text-sm font-semibold {% if a.is_penuh %}text-red-600{% else %}text-utama{% endif %}">{% if a.is_penuh %}Kuota penuh{% else %}Daftar →{% endif %}</p>
+        </div>
+      </a>
+    {% empty %}
+      <p class="text-gray-500">Belum ada acara terjadwal. Pantau terus ya!</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

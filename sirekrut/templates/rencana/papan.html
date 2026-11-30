@@ -1,0 +1,143 @@
+{% extends "base_admin.html" %}
+{% load notifikasi %}
+{% load l10n %}
+{% load sirekrut %}
+{% block title %}Rencana Kerja{% endblock %}
+{% block judul_halaman %}Rencana Kerja Humas{% endblock %}
+{% block content %}
+{% include "rencana/_tab.html" with aktif="papan" %}
+
+{% if not kolom %}
+  <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
+    <p class="text-lg font-bold">Belum ada rencana kerja untuk {{ periode.nama }}</p>
+    <p class="mx-auto mt-1 max-w-md text-sm text-gray-500">Bingung mulai dari mana? Gunakan <strong>Buat Rencana Otomatis</strong>: isi target, pilih bulan, dan sistem menyusun target bulanan, target per sumber, serta daftar tugas setiap bulan.</p>
+    {% if perms.rencana.add_tugas and perms.rencana.add_targetbulanan %}
+      <a href="{% url 'rencana:wizard' %}" class="mt-5 inline-flex items-center gap-2 rounded-lg bg-utama px-5 py-2.5 text-sm font-semibold text-white shadow">✨ Buat Rencana Otomatis</a>
+    {% endif %}
+  </div>
+{% else %}
+
+<!-- Ringkasan -->
+<div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Progres</p>
+    <p class="mt-1 text-2xl font-extrabold text-utama">{{ ringkasan.persen }}%</p>
+    <div class="mt-2 h-2 overflow-hidden rounded-full bg-gray-100"><div class="h-full rounded-full bg-utama" style="width: {{ ringkasan.persen }}%"></div></div>
+    <p class="mt-1 text-xs text-gray-500">{{ ringkasan.selesai }} dari {{ ringkasan.total }} tugas selesai</p>
+  </div>
+  <a href="?status=&pj=saya" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100 hover:ring-utama">
+    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Tugas saya</p>
+    <p class="mt-1 text-2xl font-extrabold">{{ ringkasan.saya }}</p>
+    <p class="mt-1 text-xs text-gray-500">belum selesai</p>
+  </a>
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 {% if ringkasan.mendekati %}ring-amber-300{% else %}ring-gray-100{% endif %}">
+    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Mendekati tenggat</p>
+    <p class="mt-1 text-2xl font-extrabold text-amber-600">{{ ringkasan.mendekati }}</p>
+    <p class="mt-1 text-xs text-gray-500">≤ 3 hari lagi</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 {% if ringkasan.terlambat %}ring-red-300{% else %}ring-gray-100{% endif %}">
+    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Terlambat</p>
+    <p class="mt-1 text-2xl font-extrabold text-red-600">{{ ringkasan.terlambat }}</p>
+    <p class="mt-1 text-xs text-gray-500">lewat tenggat</p>
+  </div>
+</div>
+
+{% if perlu_perhatian %}
+<details class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm" {% if ringkasan.terlambat %}open{% endif %}>
+  <summary class="cursor-pointer font-semibold text-amber-900">⚠️ {{ perlu_perhatian|length }} tugas perlu perhatian</summary>
+  <ul class="mt-3 space-y-2">
+    {% for t in perlu_perhatian %}
+      <li class="flex flex-wrap items-center gap-2">
+        {% include "rencana/_indikator.html" %}
+        <a href="{% url 'rencana:tugas_ubah' t.pk %}" class="font-medium hover:underline">{{ t.judul }}</a>
+        <span class="text-amber-800/80">· {{ t.penanggung_jawab|nama_user:"tanpa penanggung jawab" }}</span>
+        {% if t.link_pengingat_wa %}
+          <span class="ml-auto">{% tombol_wa "tugas_pengingat" t "Ingatkan via WA" True %}</span>
+        {% elif t.penanggung_jawab %}
+          <span class="ml-auto text-xs text-amber-800/70">No. WA penanggung jawab belum diisi</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+<!-- Filter -->
+<form method="get" class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+  <input type="hidden" name="tampilan" value="{{ tampilan }}">
+  <select name="pj" onchange="this.form.submit()" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5">
+    <option value="">Semua penanggung jawab</option>
+    <option value="saya" {% if request.GET.pj == 'saya' %}selected{% endif %}>Tugas saya</option>
+    <option value="kosong" {% if request.GET.pj == 'kosong' %}selected{% endif %}>Belum ditugaskan</option>
+    {% for u in staf %}<option value="{{ u.pk|unlocalize }}" {% if request.GET.pj == u.pk|stringformat:'d' %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+  </select>
+  <select name="kategori" onchange="this.form.submit()" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5">
+    {% for v, l in filter_form.fields.kategori.choices %}<option value="{{ v }}" {% if request.GET.kategori == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <select name="status" onchange="this.form.submit()" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5">
+    {% for v, l in filter_form.fields.status.choices %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  {% if request.GET.pj or request.GET.kategori or request.GET.status %}<a href="?tampilan={{ tampilan }}" class="text-gray-500 hover:underline">Reset</a>{% endif %}
+  <div class="ml-auto flex overflow-hidden rounded-lg ring-1 ring-gray-300">
+    <a href="?tampilan=papan&pj={{ request.GET.pj }}&kategori={{ request.GET.kategori }}&status={{ request.GET.status }}" class="px-3 py-1.5 {% if tampilan == 'papan' %}bg-gray-800 text-white{% else %}bg-white{% endif %}">Papan</a>
+    <a href="?tampilan=daftar&pj={{ request.GET.pj }}&kategori={{ request.GET.kategori }}&status={{ request.GET.status }}" class="px-3 py-1.5 {% if tampilan == 'daftar' %}bg-gray-800 text-white{% else %}bg-white{% endif %}">Checklist</a>
+  </div>
+  {% if perms.rencana.add_tugas %}
+    <a href="{% url 'rencana:tugas_tambah' %}" class="inline-flex items-center gap-1 rounded-lg bg-utama px-3 py-1.5 font-semibold text-white">{% include "partials/_ikon.html" with n="tambah" kelas="h-4 w-4" %} Tugas</a>
+  {% endif %}
+</form>
+
+{% if tampilan == "papan" %}
+<!-- Papan per bulan (kanban) -->
+<div class="-mx-4 overflow-x-auto px-4 pb-4 lg:-mx-8 lg:px-8" x-data x-init="$nextTick(() => { const el = $el.querySelector('[data-bulan-ini]'); if (el) $el.scrollLeft = el.offsetLeft - 16 })">
+  <div class="flex gap-4">
+    {% for k in kolom %}
+    <section class="flex w-72 shrink-0 flex-col rounded-2xl {% if k.bulan_ini %}bg-utama/10 ring-2 ring-utama{% else %}bg-gray-200/60{% endif %} p-3" {% if k.bulan_ini %}data-bulan-ini{% endif %}>
+      <header class="mb-3 px-1">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold">{{ k.bulan|date:"F Y" }}</h2>
+          {% if k.bulan_ini %}<span class="rounded-full bg-utama px-2 py-0.5 text-[10px] font-bold uppercase text-white">Bulan ini</span>{% endif %}
+        </div>
+        <div class="mt-1.5 flex items-center gap-2 text-xs text-gray-600">
+          <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-white"><div class="h-full rounded-full bg-utama" style="width: {{ k.persen }}%"></div></div>
+          <span>{{ k.selesai }}/{{ k.total }}</span>
+        </div>
+        {% if k.target %}<p class="mt-1 text-[11px] text-gray-500">Target s.d. bulan ini: <strong>{{ k.target.target_calon_kumulatif }}</strong> calon · <strong>{{ k.target.target_pendaftar_kumulatif }}</strong> pendaftar</p>{% endif %}
+      </header>
+      <div class="space-y-2">
+        {% for t in k.tugas %}
+          {% include "rencana/_kartu_tugas.html" %}
+        {% empty %}
+          <p class="rounded-xl border border-dashed border-gray-300 p-3 text-center text-xs text-gray-500">Tidak ada tugas{% if request.GET.pj or request.GET.kategori or request.GET.status %} sesuai filter{% endif %}.</p>
+        {% endfor %}
+      </div>
+      {% if perms.rencana.add_tugas %}
+        <a href="{% url 'rencana:tugas_tambah' %}?bulan={{ k.bulan|date:'Y-m' }}" class="mt-2 rounded-lg px-2 py-1.5 text-center text-xs font-medium text-gray-500 hover:bg-white">+ Tambah tugas</a>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<!-- Checklist -->
+<div class="space-y-5">
+  {% for k in kolom %}
+  <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 {% if k.bulan_ini %}ring-2 ring-utama{% else %}ring-gray-100{% endif %}">
+    <header class="flex flex-wrap items-center gap-3 border-b border-gray-100 px-4 py-3">
+      <h2 class="font-bold">{{ k.bulan|date:"F Y" }}</h2>
+      {% if k.bulan_ini %}<span class="rounded-full bg-utama px-2 py-0.5 text-[10px] font-bold uppercase text-white">Bulan ini</span>{% endif %}
+      <span class="ml-auto text-xs text-gray-500">{{ k.selesai }}/{{ k.total }} selesai · {{ k.persen }}%</span>
+    </header>
+    <table class="w-full text-sm">
+      <tbody class="divide-y divide-gray-100">
+        {% for t in k.tugas %}{% include "rencana/_baris_tugas.html" %}{% empty %}
+          <tr><td class="px-4 py-3 text-xs text-gray-500">Tidak ada tugas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

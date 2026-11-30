@@ -1,0 +1,28 @@
+{% extends "base_admin.html" %}
+{% block title %}Template Pesan{% endblock %}
+{% block judul_halaman %}Template: {{ label }}{% endblock %}
+{% block content %}
+{% include "notifikasi/_tab.html" with aktif="template" %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <form method="post" class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100" novalidate>
+    {% csrf_token %}
+    <label for="{{ form.isi.id_for_label }}" class="block text-sm font-medium">{{ form.isi.label }}</label>
+    {{ form.isi }}{{ form.isi.errors }}
+    <div class="text-xs text-gray-600">
+      <p class="font-semibold">Placeholder yang tersedia:</p>
+      <div class="mt-1 flex flex-wrap gap-1.5">{% for ph in placeholder %}<code class="rounded bg-gray-100 px-1.5 py-0.5">{{ "{" }}{{ ph }}{{ "}" }}</code>{% endfor %}</div>
+      <p class="mt-2">Gunakan <code>*teks*</code> untuk huruf tebal di WhatsApp.</p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Simpan</button>
+      <button type="submit" name="kembalikan" value="1" class="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100" formnovalidate>Kembalikan ke bawaan</button>
+      <a href="{% url 'notifikasi:template_list' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Batal</a>
+    </div>
+  </form>
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <p class="text-sm font-semibold">Pratinjau (data contoh)</p>
+    <div class="mt-3 max-w-sm rounded-2xl rounded-tl-sm bg-[#dcf8c6] p-3 text-sm whitespace-pre-line text-gray-800 shadow-sm">{{ pratinjau }}</div>
+    <details class="mt-5 text-xs text-gray-500"><summary class="cursor-pointer">Teks bawaan</summary><p class="mt-2 whitespace-pre-line">{{ bawaan }}</p></details>
+  </section>
+</div>
+{% endblock %}

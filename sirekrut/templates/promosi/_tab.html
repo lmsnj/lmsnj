@@ -1,0 +1,4 @@
+<nav class="mb-5 flex gap-1 overflow-x-auto rounded-xl bg-white p-1 text-sm font-medium shadow-sm ring-1 ring-gray-100">
+  <a href="{% url 'promosi:sumber_list' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'sumber' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Sumber &amp; QR</a>
+  <a href="{% url 'promosi:sekolahasal_list' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'sekolahasal' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Sekolah Asal (MTs/SMP)</a>
+</nav>

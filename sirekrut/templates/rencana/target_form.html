@@ -1,0 +1,41 @@
+{% extends "base_admin.html" %}
+{% block title %}Ubah Target{% endblock %}
+{% block judul_halaman %}Ubah Target – {{ periode.nama }}{% endblock %}
+{% block content %}
+<form method="post" class="grid gap-6 lg:grid-cols-5" novalidate>
+  {% csrf_token %}
+  {{ fs_bulanan.management_form }}{{ fs_sumber.management_form }}
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 lg:col-span-3">
+    <h2 class="mb-3 font-bold">Target kumulatif per bulan</h2>
+    {{ fs_bulanan.non_form_errors }}
+    <table class="w-full text-sm">
+      <thead class="text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+        <tr><th class="py-2">Bulan</th><th class="py-2 text-right">Calon</th><th class="py-2 text-right">Pendaftar</th></tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for f in fs_bulanan %}
+          <tr>
+            <td class="py-2">{{ f.id }}{{ f.instance.bulan|date:"F Y" }}</td>
+            <td class="py-2 text-right">{{ f.target_calon_kumulatif }}{{ f.target_calon_kumulatif.errors }}</td>
+            <td class="py-2 text-right">{{ f.target_pendaftar_kumulatif }}{{ f.target_pendaftar_kumulatif.errors }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 lg:col-span-2">
+    <h2 class="mb-3 font-bold">Target per sumber</h2>
+    <table class="w-full text-sm">
+      <tbody class="divide-y divide-gray-100">
+        {% for f in fs_sumber %}
+          <tr><td class="py-2">{{ f.id }}{{ f.instance.get_jenis_sumber_display }}</td><td class="py-2 text-right">{{ f.target_calon }}{{ f.target_calon.errors }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <div class="flex gap-3 lg:col-span-5">
+    <button type="submit" class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Simpan</button>
+    <a href="{% url 'rencana:target' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Batal</a>
+  </div>
+</form>
+{% endblock %}

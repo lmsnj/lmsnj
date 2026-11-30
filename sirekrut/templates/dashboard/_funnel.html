@@ -1,0 +1,9 @@
+<div class="space-y-2.5">
+  {% for f in st.funnel %}
+    <div>
+      <div class="flex items-baseline justify-between text-sm"><span class="font-medium text-gray-700">{{ f.tahap }}</span>
+        <span><strong class="text-gray-900">{{ f.jumlah }}</strong>{% if f.konversi is not None %} <span class="text-xs text-gray-500">({{ f.konversi|floatformat:0 }}% dari tahap sebelumnya)</span>{% endif %}</span></div>
+      <div class="mt-1 h-3 overflow-hidden rounded-full bg-gray-100"><div class="h-full rounded-r bg-[#257de0]" style="width: {{ f.lebar }}%"></div></div>
+    </div>
+  {% endfor %}
+</div>

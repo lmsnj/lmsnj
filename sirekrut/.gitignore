@@ -1,0 +1,19 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+/media/*
+!/media/.gitkeep
+/staticfiles/
+.idea/
+.vscode/
+/private_media/
+/dist/
+/logs/
+# dibuat Passenger/cPanel di Application root
+/tmp/
+/public/
+stderr.log
+/.htaccess

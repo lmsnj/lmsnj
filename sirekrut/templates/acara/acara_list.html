@@ -1,0 +1,25 @@
+{% extends "base_admin.html" %}
+{% block title %}Acara{% endblock %}
+{% block judul_halaman %}Acara{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm text-gray-500">Pelatihan, lomba, dan open house untuk siswa MTs/SMP. Pendaftar otomatis masuk data calon.</p>
+  {% if perms.acara.add_acara %}<a href="{% url 'acara:tambah' %}" class="inline-flex items-center gap-1 rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">{% include "partials/_ikon.html" with n="tambah" kelas="h-4 w-4" %} Tambah Acara</a>{% endif %}
+</div>
+<div class="grid gap-4 md:grid-cols-2">
+  {% for a in object_list %}
+  <a href="{% url 'acara:detail' a.pk %}" class="flex gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100 hover:ring-utama {% if a.sudah_lewat %}opacity-80{% endif %}">
+    <div class="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl {% if a.sudah_lewat %}bg-gray-100 text-gray-500{% else %}bg-utama/10 text-utama{% endif %}">
+      <span class="text-xl font-extrabold leading-none">{{ a.tanggal|date:"j" }}</span><span class="text-xs font-semibold">{{ a.tanggal|date:"M" }}</span>
+    </div>
+    <div class="min-w-0 flex-1">
+      <p class="truncate font-bold">{{ a.nama }}</p>
+      <p class="text-xs text-gray-500">{{ a.get_jenis_display }}{% if a.lokasi %} · {{ a.lokasi }}{% endif %}{% if not a.is_publik %} · tidak publik{% endif %}</p>
+      <p class="mt-2 text-sm"><strong>{{ a.jml_peserta }}</strong>{% if a.kuota_peserta %}/{{ a.kuota_peserta }}{% endif %} peserta · <strong class="text-utama">{{ a.jml_hadir }}</strong> hadir</p>
+    </div>
+  </a>
+  {% empty %}
+  <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-sm text-gray-500 md:col-span-2">Belum ada acara di {{ periode.nama }}.</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+<div class="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 {% if w == 'hijau' %}ring-[#0aac23]/40{% elif w == 'kuning' %}ring-[#fbb315]/60{% else %}ring-[#dc3c3d]/40{% endif %}">
+  <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-xl font-bold {% if w == 'hijau' %}bg-[#0aac23] text-white{% elif w == 'kuning' %}bg-[#fbb315] text-gray-900{% else %}bg-[#dc3c3d] text-white{% endif %}" aria-hidden="true">{% if w == 'hijau' %}✓{% elif w == 'kuning' %}!{% else %}✕{% endif %}</span>
+  <div class="min-w-0">
+    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">{{ judul }} · bulan ini</p>
+    <p class="text-xl font-extrabold text-gray-900">{{ aktual }} <span class="text-sm font-medium text-gray-500">/ {{ target }} target</span></p>
+    <p class="text-sm font-semibold text-gray-700">{{ p|floatformat:0 }}% — {% if w == 'hijau' %}Hijau: sesuai target{% elif w == 'kuning' %}Kuning: hampir tercapai{% else %}Merah: tertinggal{% endif %}</p>
+  </div>
+</div>

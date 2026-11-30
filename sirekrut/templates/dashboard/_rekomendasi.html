@@ -1,0 +1,9 @@
+<ul class="space-y-2">
+  {% for tingkat, teks in st.rekomendasi %}
+    <li class="flex gap-3 rounded-xl p-3 text-sm {% if tingkat == 'merah' %}bg-red-50 text-red-900{% elif tingkat == 'kuning' %}bg-amber-50 text-amber-900{% else %}bg-sky-50 text-sky-900{% endif %}">
+      <span aria-hidden="true">{% if tingkat == 'merah' %}🔴{% elif tingkat == 'kuning' %}🟡{% else %}💡{% endif %}</span><span>{{ teks }}</span>
+    </li>
+  {% empty %}
+    <li class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">✓ Tidak ada catatan khusus. Pertahankan ritme kerja tim!</li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,27 @@
+# Test SIREKRUT (folder sirekrut/) setiap ada perubahan di dalamnya. Centang hijau di tab Actions
+# = aman untuk "Update from Remote" + "Deploy HEAD Commit" di cPanel.
+name: Test SIREKRUT
+
+on:
+  push:
+    paths: ['sirekrut/**', '.github/workflows/sirekrut-test.yml']
+  pull_request:
+    paths: ['sirekrut/**']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sirekrut
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: sirekrut/requirements*.txt
+      - run: pip install -r requirements-produksi.txt
+      - run: python manage.py test
+      - run: python manage.py check

@@ -1,0 +1,14 @@
+{% load l10n %}<div id="calon-{{ c.pk|unlocalize }}" data-id="{{ c.pk|unlocalize }}" draggable="true"
+     @dragstart="event.dataTransfer.setData('text/plain', '{{ c.pk|unlocalize }}'); event.dataTransfer.effectAllowed = 'move'"
+     class="cursor-grab rounded-xl bg-white p-3 shadow-sm ring-1 active:cursor-grabbing {% if c.is_belum_dihubungi_lama %}ring-red-300{% elif c.is_followup_jatuh_tempo %}ring-amber-300{% else %}ring-gray-100{% endif %}">
+  <a href="{% url 'calon:detail' c.pk %}" class="block text-sm font-semibold leading-snug hover:text-utama">{{ c.nama }}</a>
+  <p class="mt-1 text-xs text-gray-500">{{ c.nama_sekolah_asal|default:"—" }}{% if c.jurusan_minat_1 %} · {{ c.jurusan_minat_1.kode }}{% endif %}</p>
+  {% if c.is_belum_dihubungi_lama %}<p class="mt-1 text-[11px] font-semibold text-red-600">Belum dihubungi &gt; 3 hari</p>
+  {% elif c.is_followup_jatuh_tempo %}<p class="mt-1 text-[11px] font-semibold text-amber-700">Follow-up {{ c.tgl_followup_berikutnya|date:"j M" }}</p>{% endif %}
+  {% if perms.calon.change_calon %}
+  <select name="status" aria-label="Ubah status" hx-post="{% url 'calon:status' c.pk %}" hx-vals='{"dari": "pipeline"}' hx-swap="none"
+          class="mt-2 w-full rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-xs">
+    {% for v, l in status_choices %}<option value="{{ v }}" {% if c.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  {% endif %}
+</div>

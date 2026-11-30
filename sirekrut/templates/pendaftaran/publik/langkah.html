@@ -1,0 +1,167 @@
+{% extends "base_public.html" %}
+{% load l10n sirekrut %}
+{% block title %}Pendaftaran – {{ sekolah.nama }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block wa_melayang %}{% endblock %}
+{% block content %}
+<section class="bg-utama text-white">
+  <div class="mx-auto max-w-3xl px-4 py-6">
+    <p class="text-xs font-semibold text-white/80">Pendaftaran online {{ periode.nama }}{% if gelombang %} · {{ gelombang.nama }}{% endif %}</p>
+    <h1 class="text-xl font-extrabold sm:text-2xl">Langkah {{ n }} dari 5: {{ judul_langkah }}</h1>
+    <ol class="mt-4 grid grid-cols-5 gap-1.5">
+      {% for no, label in langkah_list %}
+        <li class="h-1.5 rounded-full {% if no <= n %}bg-aksen{% else %}bg-white/25{% endif %}" title="{{ label }}"></li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<div class="mx-auto max-w-3xl px-4 py-6">
+  {% if messages %}{% for m in messages %}<p class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{{ m }}</p>{% endfor %}{% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate class="space-y-5">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="hidden" aria-hidden="true"><label>Jangan diisi <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    {% if n == 1 %}
+      <datalist id="daftar-sekolah-asal">{% for s in daftar_sekolah_asal %}<option value="{{ s }}">{% endfor %}</datalist>
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">{% include "calon/_field.html" with field=form.nama_lengkap bantuan="Sesuai akta kelahiran." %}</div>
+          {% include "calon/_field.html" with field=form.jenis_kelamin %}
+          {% include "calon/_field.html" with field=form.agama %}
+          {% include "calon/_field.html" with field=form.tempat_lahir %}
+          {% include "calon/_field.html" with field=form.tanggal_lahir bantuan="Dipakai untuk cek status pendaftaran." %}
+          {% include "calon/_field.html" with field=form.nisn bantuan="10 digit (boleh dikosongkan bila belum tahu)." %}
+          {% include "calon/_field.html" with field=form.nik bantuan="16 digit, lihat di Kartu Keluarga (opsional)." %}
+          {% include "calon/_field.html" with field=form.anak_ke %}
+          {% include "calon/_field.html" with field=form.asal_sekolah %}
+          {% include "calon/_field.html" with field=form.tahun_lulus %}
+          <div class="sm:col-span-2">{% include "calon/_field.html" with field=form.alamat_lengkap %}</div>
+          {% include "calon/_field.html" with field=form.desa %}
+          {% include "calon/_field.html" with field=form.kecamatan %}
+          {% include "calon/_field.html" with field=form.kabupaten %}
+        </div>
+      </section>
+
+    {% elif n == 2 %}
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <h2 class="mb-3 font-bold">Ayah</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {% include "calon/_field.html" with field=form.nama_ayah %}{% include "calon/_field.html" with field=form.pekerjaan_ayah %}
+          {% include "calon/_field.html" with field=form.penghasilan_ayah %}{% include "calon/_field.html" with field=form.no_wa_ayah %}
+        </div>
+      </section>
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <h2 class="mb-3 font-bold">Ibu</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {% include "calon/_field.html" with field=form.nama_ibu %}{% include "calon/_field.html" with field=form.pekerjaan_ibu %}
+          {% include "calon/_field.html" with field=form.penghasilan_ibu %}{% include "calon/_field.html" with field=form.no_wa_ibu %}
+        </div>
+      </section>
+      <details class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100" {% if form.nama_wali.value %}open{% endif %}>
+        <summary class="cursor-pointer font-bold">Wali (isi bila tinggal bersama wali)</summary>
+        <div class="mt-3 grid gap-4 sm:grid-cols-2">
+          {% include "calon/_field.html" with field=form.nama_wali %}{% include "calon/_field.html" with field=form.hubungan_wali %}
+          {% include "calon/_field.html" with field=form.pekerjaan_wali %}{% include "calon/_field.html" with field=form.no_wa_wali %}
+        </div>
+      </details>
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-2 ring-utama/40">
+        {% include "calon/_field.html" with field=form.no_wa_utama %}
+        <label class="mt-4 flex items-start gap-3 rounded-xl bg-gray-50 p-3 text-xs leading-relaxed text-gray-700">{{ form.persetujuan_data }} <span>{{ form.persetujuan_data.label }}</span></label>
+        {{ form.persetujuan_data.errors }}
+      </section>
+
+    {% elif n == 3 %}
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <h2 class="mb-3 font-bold">Sisa kuota per jurusan</h2>
+        <table class="w-full text-sm">
+          <tbody class="divide-y divide-gray-100">
+            {% for k in kuota %}
+              <tr><td class="py-2">{{ k.jurusan }}</td>
+                <td class="py-2 text-right">{% if k.kuota %}{% if k.penuh %}<span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Penuh</span>{% else %}<span class="font-semibold">{{ k.sisa }}</span> <span class="text-gray-500">dari {{ k.kuota }}</span>{% endif %}{% else %}<span class="text-gray-400">—</span>{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="mt-2 text-xs text-gray-500">Jurusan yang penuh tetap bisa dipilih sebagai cadangan, tetapi kemungkinan diterima lebih kecil — isi juga pilihan 2.</p>
+      </section>
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <div class="grid gap-4 sm:grid-cols-2">
+          {% include "calon/_field.html" with field=form.jurusan_pilihan_1 %}
+          {% include "calon/_field.html" with field=form.jurusan_pilihan_2 %}
+          {% include "calon/_field.html" with field=form.ukuran_seragam %}
+        </div>
+      </section>
+
+    {% elif n == 4 %}
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <p class="text-sm text-gray-600">Format JPG, PNG, atau PDF, maksimal 2 MB per berkas. Foto dokumen dengan HP boleh, pastikan terbaca jelas. Unggah ulang untuk mengganti.</p>
+        <div class="mt-4 divide-y divide-gray-100">
+          {% for field, ada, wajib in baris_berkas %}
+            <div class="py-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-medium">{{ field.label }} {% if wajib %}<span class="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-600">wajib</span>{% else %}<span class="text-xs text-gray-400">(opsional)</span>{% endif %}</p>
+                {% if ada %}<a href="{% url 'publik:daftar_berkas' sekolah.slug ada.pk %}" target="_blank" class="text-xs font-semibold text-emerald-700 hover:underline">✓ Terunggah: {{ ada.nama_asli|truncatechars:30 }}</a>{% endif %}
+              </div>
+              <div class="mt-2">{{ field }}{{ field.errors }}</div>
+            </div>
+          {% endfor %}
+        </div>
+        <button type="submit" name="unggah" value="1" class="mt-4 rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold text-white">Unggah berkas terpilih</button>
+      </section>
+
+    {% elif n == 5 %}
+      {% if galat_kirim %}<div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{% for g in galat_kirim %}<p>• {{ g }}</p>{% endfor %}</div>
+      {% elif masalah %}<div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p class="font-semibold">Belum bisa dikirim:</p>{% for g in masalah %}<p>• {{ g }}</p>{% endfor %}</div>{% endif %}
+      {% with u=sekolah.slug %}
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <div class="flex justify-between"><h2 class="font-bold">Data siswa</h2><a href="{% url 'publik:daftar_langkah' u 1 %}" class="text-sm text-utama hover:underline">Ubah</a></div>
+        <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          <div><dt class="text-xs text-gray-500">Nama</dt><dd class="font-medium">{{ p.nama_lengkap }} ({{ p.jenis_kelamin }})</dd></div>
+          <div><dt class="text-xs text-gray-500">Tempat, tanggal lahir</dt><dd class="font-medium">{{ p.tempat_lahir }}, {{ p.tanggal_lahir }}</dd></div>
+          <div><dt class="text-xs text-gray-500">NISN / NIK</dt><dd class="font-medium">{{ p.nisn|default:"—" }} / {{ p.nik|default:"—" }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Asal sekolah</dt><dd class="font-medium">{{ p.asal_sekolah }}{% if p.tahun_lulus %} ({{ p.tahun_lulus|unlocalize }}){% endif %}</dd></div>
+          <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Alamat</dt><dd class="font-medium">{{ p.alamat_lengkap }}, {{ p.desa }}, {{ p.kecamatan }}, {{ p.kabupaten }}</dd></div>
+        </dl>
+      </section>
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <div class="flex justify-between"><h2 class="font-bold">Orang tua/wali</h2><a href="{% url 'publik:daftar_langkah' u 2 %}" class="text-sm text-utama hover:underline">Ubah</a></div>
+        <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+          <div><dt class="text-xs text-gray-500">Ayah</dt><dd class="font-medium">{{ p.nama_ayah|default:"—" }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Ibu</dt><dd class="font-medium">{{ p.nama_ibu|default:"—" }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Wali</dt><dd class="font-medium">{{ p.nama_wali|default:"—" }}</dd></div>
+          <div><dt class="text-xs text-gray-500">No. WA utama</dt><dd class="font-medium">{{ p.no_wa_utama|wa_tampil|default:"—" }}</dd></div>
+        </dl>
+      </section>
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <div class="flex justify-between"><h2 class="font-bold">Jurusan</h2><a href="{% url 'publik:daftar_langkah' u 3 %}" class="text-sm text-utama hover:underline">Ubah</a></div>
+        <p class="mt-2 text-sm"><strong>1.</strong> {{ p.jurusan_pilihan_1|default:"—" }}{% if p.jurusan_pilihan_2 %} · <strong>2.</strong> {{ p.jurusan_pilihan_2 }}{% endif %}{% if p.ukuran_seragam %} · Seragam {{ p.ukuran_seragam }}{% endif %}</p>
+      </section>
+      <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <div class="flex justify-between"><h2 class="font-bold">Berkas</h2><a href="{% url 'publik:daftar_langkah' u 4 %}" class="text-sm text-utama hover:underline">Ubah</a></div>
+        <ul class="mt-2 text-sm">{% for b in berkas %}<li>✓ {{ b.get_jenis_display }}</li>{% empty %}<li class="text-gray-500">Belum ada berkas.</li>{% endfor %}</ul>
+      </section>
+      {% endwith %}
+    {% endif %}
+
+    <div class="flex flex-wrap items-center gap-3">
+      {% if n > 1 %}<a href="{% url 'publik:daftar_langkah' sekolah.slug n|add:-1 %}" class="rounded-xl px-4 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-100">← Kembali</a>{% endif %}
+      {% if n < 5 %}
+        <button type="submit" class="ml-auto rounded-xl bg-utama px-6 py-3 font-bold text-white shadow hover:brightness-110">Simpan &amp; lanjut →</button>
+      {% else %}
+        <button type="submit" class="ml-auto rounded-xl bg-utama px-6 py-3 font-bold text-white shadow hover:brightness-110 disabled:opacity-50" {% if masalah %}disabled{% endif %}>✓ Kirim pendaftaran</button>
+      {% endif %}
+    </div>
+    {% if n < 5 %}<button type="submit" name="simpan_nanti" value="1" class="w-full text-center text-sm font-medium text-gray-500 underline hover:text-utama">Simpan dulu, lanjutkan nanti</button>{% endif %}
+  </form>
+
+  {% if link_lanjut %}
+  <div class="mt-6 rounded-xl bg-gray-50 p-4 text-xs text-gray-600 ring-1 ring-gray-200">
+    Draft tersimpan otomatis setiap langkah. Simpan link ini untuk melanjutkan dari HP lain:
+    <span class="mt-1 block break-all font-mono text-gray-800">{{ link_lanjut }}</span>
+    {% if link_wa_simpan %}<a href="{{ link_wa_simpan }}" target="_blank" rel="noopener" class="mt-2 inline-block font-semibold text-emerald-700 hover:underline">Kirim link ini ke WA saya</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

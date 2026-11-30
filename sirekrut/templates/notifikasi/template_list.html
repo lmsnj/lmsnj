@@ -1,0 +1,18 @@
+{% extends "base_admin.html" %}
+{% block title %}Template Pesan{% endblock %}
+{% block judul_halaman %}WhatsApp &amp; Template Pesan{% endblock %}
+{% block content %}
+{% include "notifikasi/_tab.html" with aktif="template" %}
+<p class="mb-4 text-sm text-gray-500">Ubah kata-kata pesan WhatsApp sesuai gaya sekolah. Placeholder dalam kurung kurawal (mis. <code>{nama}</code>) diisi otomatis.</p>
+<div class="divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+  {% for t in daftar %}
+    <a href="{% url 'notifikasi:template_ubah' t.kode %}" class="block p-4 hover:bg-gray-50">
+      <div class="flex items-center justify-between gap-3">
+        <p class="font-semibold">{{ t.label }}</p>
+        <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {% if t.diubah %}bg-utama/10 text-utama{% else %}bg-gray-100 text-gray-500{% endif %}">{% if t.diubah %}Diubah{% else %}Bawaan{% endif %}</span>
+      </div>
+      <p class="mt-1 line-clamp-2 whitespace-pre-line text-sm text-gray-600">{{ t.isi }}</p>
+    </a>
+  {% endfor %}
+</div>
+{% endblock %}

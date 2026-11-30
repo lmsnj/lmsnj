@@ -1,0 +1,23 @@
+{% extends "base_admin.html" %}
+{% block title %}Buat Rencana Otomatis{% endblock %}
+{% block judul_halaman %}Buat Rencana Otomatis{% endblock %}
+{% block content %}
+{% include "rencana/_tab.html" with aktif="wizard" %}
+{% include "rencana/_wizard_langkah.html" with langkah_list=wizard_langkah %}
+
+<form method="post" novalidate class="max-w-3xl rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6">
+  {% csrf_token %}
+  <h2 class="text-lg font-bold">Rentang bulan rekrutmen</h2>
+  <p class="mt-1 text-sm text-gray-500">Target bulanan disebar dari bulan mulai sampai bulan selesai. Tugas dari template dijadwalkan mundur dari bulan selesai (contoh default: Desember s.d. Juli).</p>
+  {% if form.non_field_errors %}<div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="mt-5 grid gap-5 sm:grid-cols-2">
+    <div><label for="{{ form.bulan_mulai.id_for_label }}" class="mb-1 block text-sm font-medium">{{ form.bulan_mulai.label }}</label>{{ form.bulan_mulai }}{{ form.bulan_mulai.errors }}</div>
+    <div><label for="{{ form.bulan_selesai.id_for_label }}" class="mb-1 block text-sm font-medium">{{ form.bulan_selesai.label }}</label>{{ form.bulan_selesai }}{{ form.bulan_selesai.errors }}</div>
+    <div class="sm:col-span-2"><label for="{{ form.template.id_for_label }}" class="mb-1 block text-sm font-medium">{{ form.template.label }}</label>{{ form.template }}{{ form.template.errors }}</div>
+  </div>
+  <div class="mt-6 flex justify-between border-t border-gray-100 pt-5">
+    <a href="{% url 'rencana:wizard' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">← Kembali</a>
+    <button type="submit" class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Lanjut: Pratinjau →</button>
+  </div>
+</form>
+{% endblock %}

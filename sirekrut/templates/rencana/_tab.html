@@ -1,0 +1,8 @@
+{% url 'rencana:papan' as u_papan %}{% url 'rencana:target' as u_target %}{% url 'rencana:wizard' as u_wizard %}
+<nav class="mb-5 flex gap-1 overflow-x-auto rounded-xl bg-white p-1 text-sm font-medium shadow-sm ring-1 ring-gray-100">
+  <a href="{{ u_papan }}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'papan' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Papan Tugas</a>
+  <a href="{{ u_target }}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'target' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Target</a>
+  {% if perms.rencana.add_tugas and perms.rencana.add_targetbulanan %}
+  <a href="{{ u_wizard }}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'wizard' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">✨ Buat Rencana Otomatis</a>
+  {% endif %}
+</nav>

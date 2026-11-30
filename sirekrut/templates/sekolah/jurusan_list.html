@@ -1,0 +1,39 @@
+{% extends "base_admin.html" %}
+{% block title %}Jurusan{% endblock %}
+{% block judul_halaman %}Jurusan{% endblock %}
+{% block content %}
+<div class="mb-4 flex justify-end">
+  {% if perms.sekolah.add_jurusan %}
+  <a href="{% url 'sekolah:jurusan_tambah' %}" class="inline-flex items-center gap-2 rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">
+    {% include "partials/_ikon.html" with n="tambah" kelas="h-4 w-4" %} Tambah Jurusan
+  </a>
+  {% endif %}
+</div>
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+      <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for j in object_list %}
+      <tr>
+        <td class="px-4 py-3 font-bold text-utama">{{ j.kode }}</td>
+        <td class="px-4 py-3">
+          <div class="flex items-center gap-3">
+            {% if j.foto %}<img src="{{ j.foto.url }}" alt="" class="h-9 w-9 rounded-lg object-cover">{% endif %}
+            <div><p class="font-medium">{{ j.nama }}</p>{% if j.deskripsi %}<p class="text-xs text-gray-500">{{ j.deskripsi|truncatechars:80 }}</p>{% endif %}</div>
+          </div>
+        </td>
+        <td class="px-4 py-3">{% if j.is_aktif %}<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Aktif</span>{% else %}<span class="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-600">Nonaktif</span>{% endif %}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right text-xs">
+          {% if perms.sekolah.change_jurusan %}<a href="{% url 'sekolah:jurusan_ubah' j.pk %}" class="font-medium text-gray-600 hover:underline">Ubah</a>{% endif %}
+          {% if perms.sekolah.delete_jurusan %}<a href="{% url 'sekolah:jurusan_hapus' j.pk %}" class="ml-2 font-medium text-red-600 hover:underline">Hapus</a>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">Belum ada jurusan.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

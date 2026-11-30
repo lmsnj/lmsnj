@@ -1,0 +1,59 @@
+{% extends "base_admin.html" %}
+{% block title %}{{ judul }}{% endblock %}
+{% block judul_halaman %}{{ judul }}{% endblock %}
+{% block content %}
+<form method="post" novalidate class="max-w-3xl space-y-5">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+      {% if form.duplikat %}<label class="mt-3 flex items-center gap-2 font-medium">{{ form.abaikan_duplikat }} {{ form.abaikan_duplikat.label }}</label>{% endif %}
+    </div>
+  {% endif %}
+  <datalist id="daftar-sekolah-asal">{% for n in form.daftar_sekolah_asal %}<option value="{{ n }}">{% endfor %}</datalist>
+
+  {% with f=form %}
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="mb-4 font-bold">Data calon</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include "calon/_field.html" with field=f.nama %}
+      {% include "calon/_field.html" with field=f.jenis_kelamin %}
+      {% include "calon/_field.html" with field=f.asal_sekolah bantuan="Pilih dari daftar atau ketik nama sekolah lain." %}
+      {% include "calon/_field.html" with field=f.kelas %}
+      {% include "calon/_field.html" with field=f.jurusan_minat_1 %}
+      {% include "calon/_field.html" with field=f.jurusan_minat_2 %}
+    </div>
+  </section>
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="mb-4 font-bold">Kontak &amp; alamat</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include "calon/_field.html" with field=f.nama_wali %}
+      {% include "calon/_field.html" with field=f.no_wa_wali %}
+      {% include "calon/_field.html" with field=f.no_wa_siswa %}
+      {% include "calon/_field.html" with field=f.alamat_desa %}
+      {% include "calon/_field.html" with field=f.kecamatan %}
+      {% include "calon/_field.html" with field=f.kabupaten %}
+    </div>
+  </section>
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="mb-4 font-bold">Sumber &amp; follow-up</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include "calon/_field.html" with field=f.sumber %}
+      {% include "calon/_field.html" with field=f.perekrut %}
+      {% include "calon/_field.html" with field=f.petugas_followup %}
+      {% include "calon/_field.html" with field=f.tgl_followup_berikutnya %}
+      {% if f.status %}{% include "calon/_field.html" with field=f.status %}{% endif %}
+      <div class="sm:col-span-2">{% include "calon/_field.html" with field=f.catatan %}</div>
+    </div>
+    <label class="mt-4 flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-sm">{{ f.persetujuan_data }} <span>{{ f.persetujuan_data.label }}</span></label>
+    {{ f.persetujuan_data.errors }}
+  </section>
+  {% endwith %}
+
+  <div class="flex flex-wrap gap-3">
+    <button type="submit" class="rounded-lg bg-utama px-5 py-2.5 text-sm font-semibold text-white">Simpan</button>
+    {% if not object %}<button type="submit" name="simpan_lagi" value="1" class="rounded-lg bg-gray-800 px-5 py-2.5 text-sm font-semibold text-white">Simpan &amp; input lagi</button>{% endif %}
+    <a href="{% if object %}{% url 'calon:detail' object.pk %}{% else %}{% url 'calon:list' %}{% endif %}" class="rounded-lg px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100">Batal</a>
+  </div>
+</form>
+{% endblock %}

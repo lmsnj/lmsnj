@@ -1,0 +1,63 @@
+{% extends "base_admin.html" %}
+{% block title %}Konten Halaman Promosi{% endblock %}
+{% block judul_halaman %}Konten Halaman Promosi{% endblock %}
+{% block content %}
+{% include "promosi/konten/_tab.html" %}
+<form method="post" enctype="multipart/form-data" class="max-w-4xl space-y-5" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="font-bold">Bagian atas (hero)</h2>
+    <p class="mb-4 text-xs text-gray-500">Yang pertama dilihat calon. Kosongkan untuk memakai teks bawaan dari nama &amp; deskripsi sekolah.</p>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="sm:col-span-2">{% include "calon/_field.html" with field=form.hero_judul %}</div>
+      <div class="sm:col-span-2">{% include "calon/_field.html" with field=form.hero_subjudul %}</div>
+      <div class="sm:col-span-2">{% include "calon/_field.html" with field=form.hero_gambar %}</div>
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="font-bold">Keunggulan sekolah</h2>
+    <p class="mb-4 text-xs text-gray-500">Maksimal 6. Baris yang judulnya kosong tidak ditampilkan.</p>
+    <div class="space-y-3">
+      {% for ikon, judul, deskripsi in form.baris_keunggulan %}
+        <div class="grid gap-2 rounded-xl bg-gray-50 p-3 sm:grid-cols-12">
+          <div class="sm:col-span-3">{{ ikon }}</div>
+          <div class="sm:col-span-3">{{ judul }}{{ judul.errors }}</div>
+          <div class="sm:col-span-6">{{ deskripsi }}{{ deskripsi.errors }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="mb-4 font-bold">Tentang &amp; video profil</h2>
+    <div class="grid gap-4">
+      {% include "calon/_field.html" with field=form.tentang %}
+      {% include "calon/_field.html" with field=form.video_url %}
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 {% if not sekolah.is_pesantren %}opacity-70{% endif %}">
+    <h2 class="font-bold">Kehidupan pesantren</h2>
+    <p class="mb-4 text-xs text-gray-500">{% if sekolah.is_pesantren %}Ditampilkan karena sekolah ditandai berada di lingkungan pesantren.{% else %}Tidak ditampilkan: sekolah tidak ditandai sebagai pesantren (diatur Super Admin).{% endif %}</p>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include "calon/_field.html" with field=form.pesantren_asrama %}
+      {% include "calon/_field.html" with field=form.pesantren_keagamaan %}
+    </div>
+  </section>
+
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="font-bold">Tampilan saat link dibagikan (WA / Facebook)</h2>
+    <p class="mb-4 text-xs text-gray-500">Kosongkan untuk memakai judul &amp; deskripsi otomatis.</p>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include "calon/_field.html" with field=form.meta_judul %}
+      {% include "calon/_field.html" with field=form.meta_deskripsi %}
+      <div class="sm:col-span-2">{% include "calon/_field.html" with field=form.og_gambar %}</div>
+    </div>
+  </section>
+
+  <button type="submit" class="rounded-lg bg-utama px-6 py-2.5 text-sm font-semibold text-white shadow">Simpan konten</button>
+</form>
+{% endblock %}

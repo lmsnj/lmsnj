@@ -1,0 +1,23 @@
+{% extends "base_public.html" %}
+{% block title %}Saya Tertarik – {{ sekolah.nama }}{% endblock %}
+{% block meta_deskripsi %}Isi form singkat untuk mendapatkan info pendaftaran {{ sekolah.nama }}.{% endblock %}
+{% block content %}
+<section class="bg-utama text-white">
+  <div class="mx-auto max-w-xl px-4 py-10 text-center">
+    {% if periode %}<p class="mb-2 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{{ periode.nama }}</p>{% endif %}
+    <h1 class="text-2xl font-extrabold sm:text-3xl">Tertarik bersekolah di <span class="text-aksen">{{ sekolah.nama }}</span>?</h1>
+    <p class="mt-2 text-sm text-white/85">Isi form singkat ini (± 2 menit). Tim kami akan menghubungi orang tua/wali lewat WhatsApp dengan info pendaftaran.</p>
+  </div>
+</section>
+
+<div class="mx-auto -mt-6 max-w-xl px-4 pb-10">
+  <form method="post" novalidate class="space-y-4 rounded-2xl bg-white p-5 shadow-xl ring-1 ring-gray-100 sm:p-6">
+    {% csrf_token %}
+    {{ form.src }}{{ form.ref }}
+    {% include "calon/publik/_isian_minat.html" %}
+
+    <button type="submit" class="w-full rounded-xl bg-utama px-4 py-3.5 text-base font-bold text-white shadow-lg shadow-utama/30 hover:brightness-110">Kirim — Saya Tertarik</button>
+    {% if sumber %}<p class="text-center text-[11px] text-gray-400">Kode: {{ sumber.kode_unik }}</p>{% endif %}
+  </form>
+</div>
+{% endblock %}

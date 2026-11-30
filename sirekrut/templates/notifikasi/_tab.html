@@ -1,0 +1,5 @@
+<nav class="mb-5 flex gap-1 overflow-x-auto rounded-xl bg-white p-1 text-sm font-medium shadow-sm ring-1 ring-gray-100">
+  <a href="{% url 'notifikasi:pengaturan' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'pengaturan' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Pengaturan</a>
+  <a href="{% url 'notifikasi:template_list' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'template' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Template pesan</a>
+  <a href="{% url 'notifikasi:log' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'log' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Log pesan</a>
+</nav>

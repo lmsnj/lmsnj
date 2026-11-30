@@ -1,0 +1,66 @@
+{% extends "base_admin.html" %}
+{% block title %}Buat Rencana Otomatis{% endblock %}
+{% block judul_halaman %}Buat Rencana Otomatis{% endblock %}
+{% block content %}
+{% include "rencana/_tab.html" with aktif="wizard" %}
+{% include "rencana/_wizard_langkah.html" with langkah_list=wizard_langkah %}
+
+<div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-xs text-gray-500">Target murid baru</p><p class="text-2xl font-extrabold">{{ pratinjau.target_total }}</p></div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-xs text-gray-500">Target pendaftar</p><p class="text-2xl font-extrabold">{{ pratinjau.total_pendaftar }}</p></div>
+  <div class="rounded-2xl bg-utama/10 p-4 ring-1 ring-utama/30"><p class="text-xs text-utama">Target calon terdata</p><p class="text-2xl font-extrabold text-utama">{{ pratinjau.total_calon }}</p></div>
+  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-xs text-gray-500">Tugas baru</p><p class="text-2xl font-extrabold">{{ jumlah_tugas_baru }}</p><p class="text-[11px] text-gray-400">dari {{ template }}</p></div>
+</div>
+{% if total_kuota and total_kuota != pratinjau.target_total %}
+  <p class="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Total kuota jurusan ({{ total_kuota }}) tidak sama dengan target ({{ pratinjau.target_total }}). Tetap boleh dilanjutkan.</p>
+{% endif %}
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="mb-3 font-bold">Target kumulatif per bulan</h2>
+    <table class="w-full text-sm">
+      <thead class="text-left text-xs font-semibold uppercase tracking-wider text-gray-500"><tr><th class="py-1.5">Bulan</th><th class="py-1.5 text-right">Calon</th><th class="py-1.5 text-right">Pendaftar</th></tr></thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for b, c, p in pratinjau.target_bulanan %}<tr><td class="py-1.5">{{ b|date:"F Y" }}</td><td class="py-1.5 text-right font-semibold">{{ c }}</td><td class="py-1.5 text-right font-semibold">{{ p }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="mb-3 font-bold">Target calon per sumber</h2>
+    <table class="w-full text-sm">
+      <tbody class="divide-y divide-gray-100">
+        {% for jenis, n in target_sumber_label %}<tr><td class="py-1.5">{{ jenis }}</td><td class="py-1.5 text-right font-semibold">{{ n }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<section class="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+  <h2 class="mb-3 font-bold">Jadwal tugas dari template</h2>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for bulan, daftar in jadwal_per_bulan.items %}
+      <div class="rounded-xl bg-gray-50 p-3">
+        <p class="mb-2 text-sm font-bold">{{ bulan|date:"F Y" }}</p>
+        <ul class="space-y-1 text-xs text-gray-700">
+          {% for j in daftar %}<li>• {{ j.template_tugas.judul }} <span class="text-gray-400">(s.d. {{ j.tgl_tenggat|date:"j M" }})</span></li>{% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<form method="post" class="mt-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+  {% csrf_token %}
+  {% if sudah_ada_rencana %}
+    <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+      <p class="font-semibold">Periode ini sudah punya rencana.</p>
+      <p class="mt-1">Target bulanan &amp; per sumber akan <strong>diganti</strong>. Tugas yang sudah ada tidak diduplikasi; tugas yang dibuat manual tidak disentuh.</p>
+      <label class="mt-2 flex items-start gap-2">{{ form.ganti_tugas }} <span>{{ form.ganti_tugas.label }}</span></label>
+    </div>
+  {% endif %}
+  <div class="flex justify-between">
+    <a href="{% url 'rencana:wizard_2' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">← Kembali</a>
+    <button type="submit" class="rounded-lg bg-utama px-6 py-2.5 text-sm font-semibold text-white shadow">✓ Buat Rencana</button>
+  </div>
+</form>
+{% endblock %}

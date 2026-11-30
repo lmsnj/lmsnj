@@ -1,0 +1,38 @@
+{% extends "base_admin.html" %}
+{% load l10n %}
+{% block title %}Atur Kuota{% endblock %}
+{% block judul_halaman %}Atur Kuota – {{ periode.nama }}{% endblock %}
+{% block content %}
+<div class="max-w-xl rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100"
+     x-data="{ total: 0, hitung() { this.total = [...$el.querySelectorAll('input[type=number]')].reduce((a, i) => a + (parseInt(i.value) || 0), 0) } }"
+     x-init="hitung()" @input="hitung()">
+  <p class="mb-4 text-sm text-gray-500">Target periode: <strong>{{ periode.target_total }}</strong> murid.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <table class="w-full text-sm">
+      <tbody class="divide-y divide-gray-100">
+        {% for jurusan, field in form.baris %}
+          <tr>
+            <td class="py-2 pr-3"><label for="{{ field.id_for_label }}">{{ jurusan }}</label>{{ field.errors }}</td>
+            <td class="py-2 text-right">{{ field }}</td>
+          </tr>
+        {% empty %}
+          <tr><td class="py-3 text-gray-500">Belum ada jurusan aktif. <a href="{% url 'sekolah:jurusan_tambah' %}" class="text-utama hover:underline">Tambah jurusan</a> terlebih dahulu.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="border-t-2 border-gray-200 font-bold">
+          <td class="py-2">Total</td>
+          <td class="py-2 text-right"><span x-text="total"></span>
+            <span x-show="total != {{ periode.target_total|unlocalize }}" x-cloak class="ml-1 text-xs font-medium text-amber-600">(≠ target)</span>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+    <div class="mt-5 flex gap-3">
+      <button type="submit" class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Simpan Kuota</button>
+      <a href="{% url 'sekolah:periode_detail' periode.pk %}" class="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Batal</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

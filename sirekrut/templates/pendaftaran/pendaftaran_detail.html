@@ -1,0 +1,90 @@
+{% extends "base_admin.html" %}
+{% load notifikasi %}
+{% load sirekrut l10n %}
+{% block title %}{{ object.no_pendaftaran|default:"Draft" }}{% endblock %}
+{% block judul_halaman %}{{ object.nama_lengkap }}{% endblock %}
+{% block content %}
+{% with p=object %}
+<a href="{% url 'pendaftaran:list' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">&larr; Daftar pendaftaran</a>
+
+<div class="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+  <div class="flex-1">
+    <p class="font-mono text-sm text-gray-500">{{ p.no_pendaftaran|default:"(belum dikirim)" }}{% if p.gelombang %} · {{ p.gelombang.nama }}{% endif %}</p>
+    <div class="mt-1 flex flex-wrap items-center gap-2"><h2 class="text-xl font-extrabold">{{ p.nama_lengkap }}</h2>{% include "pendaftaran/_badge_status.html" with s=p.status label=p.get_status_display %}</div>
+    {% if p.calon %}<a href="{% url 'calon:detail' p.calon.pk %}" class="text-xs text-utama hover:underline">Lihat data calon & riwayat follow-up →</a>{% endif %}
+  </div>
+  {% if link_wa_status %}{% tombol_wa "pendaftaran_status" p %}{% endif %}
+  {% if not p.is_draft %}<a href="{% url 'pendaftaran:kartu' p.pk %}" target="_blank" class="rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-semibold hover:bg-gray-200">🖨️ Kartu</a>{% endif %}
+</div>
+
+<div class="grid gap-6 lg:grid-cols-5">
+  <div class="space-y-5 lg:col-span-3">
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h3 class="mb-3 font-bold">Data siswa</h3>
+      <dl class="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
+        <div><dt class="text-xs text-gray-500">Jenis kelamin</dt><dd class="font-medium">{{ p.get_jenis_kelamin_display }}</dd></div>
+        <div><dt class="text-xs text-gray-500">TTL</dt><dd class="font-medium">{{ p.tempat_lahir }}, {{ p.tanggal_lahir }}</dd></div>
+        <div><dt class="text-xs text-gray-500">NISN</dt><dd class="font-medium">{{ p.nisn|default:"—" }}</dd></div>
+        <div><dt class="text-xs text-gray-500">NIK</dt><dd class="font-medium">{{ p.nik|default:"—" }}</dd></div>
+        <div><dt class="text-xs text-gray-500">Agama · anak ke-</dt><dd class="font-medium">{{ p.agama }} · {{ p.anak_ke|default:"—" }}</dd></div>
+        <div><dt class="text-xs text-gray-500">Asal sekolah</dt><dd class="font-medium">{{ p.asal_sekolah }}{% if p.tahun_lulus %} ({{ p.tahun_lulus|unlocalize }}){% endif %}</dd></div>
+        <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Alamat</dt><dd class="font-medium">{{ p.alamat_lengkap }}, {{ p.desa }}, Kec. {{ p.kecamatan }}, {{ p.kabupaten }}</dd></div>
+      </dl>
+    </section>
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h3 class="mb-3 font-bold">Orang tua / wali</h3>
+      <div class="grid gap-4 text-sm sm:grid-cols-3">
+        <div><p class="text-xs text-gray-500">Ayah</p><p class="font-medium">{{ p.nama_ayah|default:"—" }}</p><p class="text-xs text-gray-500">{{ p.pekerjaan_ayah }}{% if p.penghasilan_ayah %} · {{ p.get_penghasilan_ayah_display }}{% endif %}</p><p class="text-xs">{{ p.no_wa_ayah|wa_tampil }}</p></div>
+        <div><p class="text-xs text-gray-500">Ibu</p><p class="font-medium">{{ p.nama_ibu|default:"—" }}</p><p class="text-xs text-gray-500">{{ p.pekerjaan_ibu }}{% if p.penghasilan_ibu %} · {{ p.get_penghasilan_ibu_display }}{% endif %}</p><p class="text-xs">{{ p.no_wa_ibu|wa_tampil }}</p></div>
+        <div><p class="text-xs text-gray-500">Wali</p><p class="font-medium">{{ p.nama_wali|default:"—" }}</p><p class="text-xs text-gray-500">{{ p.hubungan_wali }} {{ p.pekerjaan_wali }}</p><p class="text-xs">{{ p.no_wa_wali|wa_tampil }}</p></div>
+      </div>
+      <p class="mt-3 text-sm">No. WA utama: <strong>{{ p.no_wa_utama|wa_tampil }}</strong></p>
+    </section>
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h3 class="mb-2 font-bold">Jurusan</h3>
+      <p class="text-sm">1. <strong>{{ p.jurusan_pilihan_1|default:"—" }}</strong>{% if kuota_pilihan_1 and kuota_pilihan_1.penuh %} <span class="rounded bg-red-100 px-1.5 text-xs font-semibold text-red-700">kuota penuh</span>{% endif %}
+        {% if p.jurusan_pilihan_2 %}<br>2. {{ p.jurusan_pilihan_2 }}{% endif %}
+        {% if p.jurusan_diterima %}<br><span class="text-emerald-700">Diterima di: <strong>{{ p.jurusan_diterima }}</strong></span>{% endif %}</p>
+      {% if p.ukuran_seragam %}<p class="mt-1 text-xs text-gray-500">Ukuran seragam: {{ p.ukuran_seragam }}</p>{% endif %}
+      {% if p.tgl_daftar_ulang %}<p class="mt-1 text-sm text-emerald-700">Daftar ulang: {{ p.tgl_daftar_ulang }}</p>{% endif %}
+    </section>
+  </div>
+
+  <div class="space-y-5 lg:col-span-2">
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <div class="flex items-center justify-between"><h3 class="font-bold">Berkas</h3>{% if link_wa_berkas %}{% tombol_wa "pendaftaran_berkas" p "" True %}{% endif %}</div>
+      {% if berkas_kurang %}<p class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">Belum diunggah: {% for j in berkas_kurang %}{{ j.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      <ul class="divide-y divide-gray-100 text-sm">
+        {% for b in berkas %}{% include "pendaftaran/_baris_berkas.html" %}{% empty %}<li class="py-3 text-gray-500">Tidak ada berkas.</li>{% endfor %}
+      </ul>
+    </section>
+
+    {% if form_status and perms.pendaftaran.change_pendaftaran %}
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100" x-data="{ status: '{{ form_status.status.value|default:'' }}' }">
+      <h3 class="mb-3 font-bold">Ubah status</h3>
+      <form method="post" action="{% url 'pendaftaran:ubah_status' p.pk %}" class="space-y-3">
+        {% csrf_token %}
+        <div><label class="mb-1 block text-xs font-medium text-gray-600">{{ form_status.status.label }}</label><select name="status" x-model="status" class="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"><option value="">— Pilih —</option>{% for v, l in form_status.fields.status.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div x-show="status === 'diterima'" x-cloak><label class="mb-1 block text-xs font-medium text-gray-600">{{ form_status.jurusan_diterima.label }}</label>{{ form_status.jurusan_diterima }}</div>
+        <div x-show="status === 'daftar_ulang'" x-cloak><label class="mb-1 block text-xs font-medium text-gray-600">{{ form_status.tgl_daftar_ulang.label }} (kosong = hari ini)</label>{{ form_status.tgl_daftar_ulang }}</div>
+        <div><label class="mb-1 block text-xs font-medium text-gray-600">{{ form_status.pesan_untuk_pendaftar.label }}</label>{{ form_status.pesan_untuk_pendaftar }}</div>
+        <div><label class="mb-1 block text-xs font-medium text-gray-600">{{ form_status.catatan.label }}</label>{{ form_status.catatan }}</div>
+        <button type="submit" class="w-full rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white" :disabled="!status">Simpan status</button>
+      </form>
+      <p class="mt-2 text-xs text-gray-400">Untuk “Terverifikasi”, berkas wajib harus ditandai valid dulu.</p>
+    </section>
+    {% endif %}
+
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h3 class="mb-3 font-bold">Riwayat status</h3>
+      <ol class="space-y-2 text-sm">
+        {% for r in riwayat %}
+          <li><p class="text-xs text-gray-500">{{ r.waktu }} · {{ r.petugas|nama_user:"pendaftar" }}</p><p>{{ r.get_status_lama_display|default:"—" }} → <strong>{{ r.get_status_baru_display }}</strong></p>{% if r.catatan %}<p class="text-xs text-gray-600">{{ r.catatan }}</p>{% endif %}</li>
+        {% empty %}<li class="text-gray-500">Belum ada.</li>{% endfor %}
+      </ol>
+    </section>
+    {% if perms.pendaftaran.delete_pendaftaran %}<a href="{% url 'pendaftaran:hapus' p.pk %}" class="block text-center text-xs text-red-600 hover:underline">Hapus pendaftaran</a>{% endif %}
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

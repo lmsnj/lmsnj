@@ -1,0 +1,18 @@
+{% load l10n %}<tr id="peserta-{{ p.pk|unlocalize }}" class="{% if p.hadir %}bg-emerald-50/60{% endif %}">
+  <td class="px-4 py-2.5">
+    <a href="{% url 'calon:detail' p.calon.pk %}" class="font-medium hover:text-utama">{{ p.calon.nama }}</a>
+    <p class="text-xs text-gray-500">{{ p.calon.nama_sekolah_asal|default:"—" }}</p>
+  </td>
+  <td class="hidden px-4 py-2.5 text-xs text-gray-500 sm:table-cell">{{ p.created_at|date:"j M H:i" }}</td>
+  <td class="px-4 py-2.5 text-right">
+    {% if perms.acara.change_pesertaacara %}
+      <button type="button" hx-post="{% url 'acara:peserta_hadir' p.pk %}" hx-vals='{"hadir": "{% if p.hadir %}0{% else %}1{% endif %}"}'
+              hx-target="#peserta-{{ p.pk|unlocalize }}" hx-swap="outerHTML"
+              class="rounded-lg px-3 py-1.5 text-xs font-semibold {% if p.hadir %}bg-emerald-600 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+        {% if p.hadir %}✓ Hadir {{ p.waktu_hadir|time:"H:i" }}{% else %}Tandai hadir{% endif %}
+      </button>
+    {% else %}
+      <span class="text-xs font-semibold {% if p.hadir %}text-emerald-700{% else %}text-gray-400{% endif %}">{% if p.hadir %}Hadir{% else %}Belum hadir{% endif %}</span>
+    {% endif %}
+  </td>
+</tr>

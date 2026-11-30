@@ -1,0 +1,13 @@
+{% extends "base_public.html" %}
+{% block title %}Pendaftaran – {{ sekolah.nama }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg px-4 py-16 text-center">
+  <h1 class="text-2xl font-extrabold">Pendaftaran online sedang ditutup</h1>
+  {% if berikut %}<p class="mt-2 text-gray-600"><strong>{{ berikut.nama }}</strong> dibuka mulai {{ berikut.tgl_buka }}.</p>
+  {% else %}<p class="mt-2 text-gray-600">Saat ini tidak ada gelombang pendaftaran yang dibuka.</p>{% endif %}
+  <div class="mt-6 flex flex-col items-center gap-3">
+    {% if periode %}<a href="{% url 'publik:minat' sekolah.slug %}" class="rounded-xl bg-utama px-6 py-3 font-bold text-white">Isi minat dulu — kami kabari saat dibuka</a>
+    <a href="{% url 'publik:cek_status' sekolah.slug %}" class="text-sm font-semibold text-utama hover:underline">Cek status pendaftaran</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

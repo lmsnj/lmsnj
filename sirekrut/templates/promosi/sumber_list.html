@@ -1,0 +1,49 @@
+{% extends "base_admin.html" %}
+{% load l10n %}
+{% load sirekrut %}
+{% block title %}Sumber & QR{% endblock %}
+{% block judul_halaman %}Sumber Promosi &amp; QR Code{% endblock %}
+{% block content %}
+{% include "promosi/_tab.html" with aktif="sumber" %}
+<p class="mb-4 text-sm text-gray-500">Setiap kegiatan promosi (kunjungan, brosur, acara, medsos) punya <strong>link &amp; QR unik</strong>. Calon yang mengisi form lewat QR otomatis tercatat sumbernya, sehingga terlihat cara promosi mana yang benar-benar menghasilkan murid.</p>
+
+<form method="get" class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+  <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Cari nama sumber…" class="w-full max-w-xs rounded-lg border border-gray-300 bg-white px-3 py-1.5">
+  <select name="jenis" onchange="this.form.submit()" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5">
+    <option value="">Semua jenis</option>
+    {% for v, l in jenis_choices %}<option value="{{ v }}" {% if request.GET.jenis == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  {% if perms.promosi.add_sumber %}
+    <a href="{% url 'promosi:sumber_tambah' %}" class="ml-auto inline-flex items-center gap-1 rounded-lg bg-utama px-4 py-2 font-semibold text-white">{% include "partials/_ikon.html" with n="tambah" kelas="h-4 w-4" %} Tambah Sumber</a>
+  {% endif %}
+</form>
+
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+      <tr><th class="px-4 py-3">Sumber</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3 text-right">Calon</th><th class="px-4 py-3 text-right">Pendaftar</th><th class="hidden px-4 py-3 text-right md:table-cell">Biaya / calon</th><th class="px-4 py-3 text-right">QR</th></tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for s in object_list %}
+      <tr class="{% if not s.is_aktif %}opacity-60{% endif %}">
+        <td class="px-4 py-3">
+          <a href="{% url 'promosi:sumber_detail' s.pk %}" class="font-semibold hover:text-utama">{{ s.nama }}</a>
+          <p class="text-xs text-gray-500">{% if s.tanggal %}{{ s.tanggal }} · {% endif %}{% if s.sekolah_asal %}{{ s.sekolah_asal }} · {% endif %}<code>{{ s.kode_unik }}</code>{% if not s.is_aktif %} · nonaktif{% endif %}</p>
+        </td>
+        <td class="px-4 py-3 text-gray-600">{{ s.get_jenis_display }}</td>
+        <td class="px-4 py-3 text-right font-semibold"><a href="{% url 'calon:list' %}?sumber={{ s.pk|unlocalize }}" class="hover:text-utama">{{ s.jml_calon }}</a></td>
+        <td class="px-4 py-3 text-right font-semibold">{{ s.jml_pendaftar }}</td>
+        <td class="hidden px-4 py-3 text-right text-gray-600 md:table-cell">{% if s.biaya_per_calon %}{{ s.biaya_per_calon|rupiah }}{% elif s.biaya %}<span class="text-xs">{{ s.biaya|rupiah }} (belum ada calon)</span>{% else %}—{% endif %}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right text-xs">
+          <a href="{% url 'promosi:sumber_qr' s.pk %}" class="font-medium text-utama hover:underline">Unduh</a>
+          <a href="{% url 'promosi:sumber_cetak' s.pk %}" target="_blank" class="ml-2 font-medium text-gray-600 hover:underline">Cetak</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-4 py-10 text-center text-gray-500">Belum ada sumber promosi untuk {{ periode.nama }}.{% if perms.promosi.add_sumber %} <a href="{% url 'promosi:sumber_tambah' %}" class="text-utama hover:underline">Buat yang pertama</a>, mis. “Brosur Gelombang 1”.{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "partials/_paginasi.html" %}
+{% endblock %}

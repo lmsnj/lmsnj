@@ -1,0 +1,28 @@
+{% extends "base_admin.html" %}
+{% load sirekrut %}
+{% block title %}Tim{% endblock %}
+{% block judul_halaman %}Kelola Tim{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm text-gray-500">Anggota tim {{ sekolah.nama }}. Isi no. WhatsApp agar pengingat tugas & follow-up bisa dikirim.</p>
+  {% if perms.akun.add_profil %}<a href="{% url 'tim:tambah' %}" class="rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">+ Tambah anggota</a>{% endif %}
+</div>
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500"><tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Peran</th><th class="px-4 py-3">No. WA</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for u in object_list %}
+      <tr class="{% if not u.is_active %}opacity-50{% endif %}">
+        <td class="px-4 py-3"><p class="font-semibold">{{ u|nama_user }}{% if u.pk == user.pk %} <span class="text-xs text-gray-400">(Anda)</span>{% endif %}</p><p class="text-xs text-gray-500">{{ u.username }}{% if u.email %} · {{ u.email }}{% endif %}{% if not u.is_active %} · nonaktif{% endif %}</p></td>
+        <td class="px-4 py-3">{{ u.profil.get_peran_display }}</td>
+        <td class="px-4 py-3">{{ u.profil.no_wa|wa_tampil|default:"—" }}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right text-xs">
+          {% if perms.akun.change_profil %}<a href="{% url 'tim:ubah' u.pk %}" class="font-medium text-gray-600 hover:underline">Ubah</a>
+          {% if not u.is_superuser %}<a href="{% url 'tim:sandi' u.pk %}" class="ml-2 font-medium text-gray-600 hover:underline">Atur sandi</a>{% endif %}{% endif %}
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">Belum ada anggota.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

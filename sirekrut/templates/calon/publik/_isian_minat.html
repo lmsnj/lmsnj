@@ -1,0 +1,30 @@
+    <div class="hidden" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
+    <datalist id="daftar-sekolah-asal">{% for n in form.daftar_sekolah_asal %}<option value="{{ n }}">{% endfor %}</datalist>
+
+    {% if form.non_field_errors %}<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+
+    {% include "calon/_field.html" with field=form.nama %}
+    <div>
+      <p class="mb-1 block text-sm font-medium">Jenis kelamin <span class="text-red-500">*</span></p>
+      <div class="grid grid-cols-2 gap-2">
+        {% for r in form.jenis_kelamin %}
+          <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 py-2.5 text-sm has-[:checked]:border-utama has-[:checked]:bg-utama/10">{{ r.tag }} {{ r.choice_label }}</label>
+        {% endfor %}
+      </div>
+      {{ form.jenis_kelamin.errors }}
+    </div>
+    {% include "calon/_field.html" with field=form.asal_sekolah %}
+    <div class="grid grid-cols-3 gap-3">
+      <div class="col-span-1">{% include "calon/_field.html" with field=form.kelas %}</div>
+      <div class="col-span-2">{% include "calon/_field.html" with field=form.jurusan_minat_1 %}</div>
+    </div>
+    {% include "calon/_field.html" with field=form.nama_wali %}
+    {% include "calon/_field.html" with field=form.no_wa_wali bantuan="Banyak siswa belum punya HP, jadi kami menghubungi lewat nomor orang tua/wali." %}
+    <div class="grid grid-cols-2 gap-3">
+      {% include "calon/_field.html" with field=form.alamat_desa %}
+      {% include "calon/_field.html" with field=form.kecamatan %}
+    </div>
+
+    <label class="flex items-start gap-3 rounded-xl bg-gray-50 p-3 text-xs leading-relaxed text-gray-700">{{ form.persetujuan_data }} <span>{{ form.persetujuan_data.label }}</span></label>
+    {{ form.persetujuan_data.errors }}
+

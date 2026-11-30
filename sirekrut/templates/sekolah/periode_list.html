@@ -1,0 +1,49 @@
+{% extends "base_admin.html" %}
+{% load sirekrut %}
+{% block title %}Periode Rekrutmen{% endblock %}
+{% block judul_halaman %}Periode Rekrutmen{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm text-gray-500">Semua target &amp; data mengacu ke periode yang <strong>aktif</strong>.</p>
+  {% if perms.sekolah.add_perioderekrutmen %}
+  <a href="{% url 'sekolah:periode_tambah' %}" class="inline-flex items-center gap-2 rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">
+    {% include "partials/_ikon.html" with n="tambah" kelas="h-4 w-4" %} Tambah Periode
+  </a>
+  {% endif %}
+</div>
+
+<div class="grid gap-4 md:grid-cols-2">
+  {% for p in object_list %}
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 {% if p.is_aktif %}ring-2 ring-utama{% else %}ring-gray-100{% endif %}">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <a href="{% url 'sekolah:periode_detail' p.pk %}" class="text-lg font-bold hover:text-utama">{{ p.nama }}</a>
+        <p class="text-xs text-gray-500">{{ p.tgl_mulai }} – {{ p.tgl_selesai }}</p>
+      </div>
+      {% if p.is_aktif %}<span class="rounded-full bg-utama px-2.5 py-0.5 text-xs font-semibold text-white">Aktif</span>{% endif %}
+    </div>
+    <dl class="mt-4 grid grid-cols-3 gap-3 text-center text-sm">
+      <div class="rounded-lg bg-gray-50 p-2"><dt class="text-xs text-gray-500">Target</dt><dd class="font-bold">{{ p.target_total }}</dd></div>
+      <div class="rounded-lg bg-gray-50 p-2"><dt class="text-xs text-gray-500">Kebutuhan calon</dt><dd class="font-bold text-utama">{{ p.kebutuhan_calon }}</dd></div>
+      <div class="rounded-lg bg-gray-50 p-2"><dt class="text-xs text-gray-500">Rasio</dt><dd class="font-bold">{{ p.rasio_daftar|persen }}/{{ p.rasio_daftar_ulang|persen }}</dd></div>
+    </dl>
+    <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
+      <a href="{% url 'sekolah:periode_detail' p.pk %}" class="font-medium text-utama hover:underline">Detail, kuota &amp; gelombang</a>
+      {% if perms.sekolah.change_perioderekrutmen %}
+        {% if not p.is_aktif %}
+        <form method="post" action="{% url 'sekolah:periode_aktifkan' p.pk %}">{% csrf_token %}
+          <button class="font-medium text-gray-600 hover:underline">Jadikan aktif</button>
+        </form>
+        {% endif %}
+        <a href="{% url 'sekolah:periode_ubah' p.pk %}" class="font-medium text-gray-600 hover:underline">Ubah</a>
+      {% endif %}
+      {% if perms.sekolah.delete_perioderekrutmen %}
+        <a href="{% url 'sekolah:periode_hapus' p.pk %}" class="font-medium text-red-600 hover:underline">Hapus</a>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500 md:col-span-2">Belum ada periode rekrutmen.</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% load sirekrut %}<!doctype html>
+<html lang="id" class="scroll-smooth">
+<head>
+  {% include "partials/_head.html" with warna_utama_rgb=sekolah.warna_utama|rgb %}
+  <title>{% block title %}{{ sekolah.nama }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_deskripsi %}{{ sekolah.deskripsi_singkat|default:sekolah.nama|truncatechars:160 }}{% endblock %}">
+  <meta name="theme-color" content="{{ sekolah.warna_utama|default:'#059669' }}">
+  {# Open Graph: tampilan kartu saat link dibagikan di WhatsApp/Facebook #}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ sekolah.nama }}">
+  <meta property="og:title" content="{% block og_title %}{{ sekolah.nama }}{% endblock %}">
+  <meta property="og:description" content="{% block og_deskripsi %}{{ sekolah.deskripsi_singkat|default:sekolah.nama|truncatechars:160 }}{% endblock %}">
+  {% block og_extra %}{% if sekolah.logo %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ sekolah.logo.url }}">{% endif %}{% endblock %}
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary_large_image">
+  {% if sekolah.logo %}<link rel="icon" href="{{ sekolah.logo.url }}">{% endif %}
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="min-h-screen bg-white font-sans text-gray-800 antialiased">
+  <header class="sticky top-0 z-30 border-b border-gray-100 bg-white/90 backdrop-blur" x-data="{ buka: false }">
+    <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+      <a href="{% url 'publik:halaman_sekolah' sekolah.slug %}" class="flex min-w-0 items-center gap-3">
+        {% if sekolah.logo %}
+          <img src="{{ sekolah.logo.url }}" alt="Logo {{ sekolah.nama }}" class="h-10 w-10 object-contain">
+        {% else %}
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-utama font-bold text-white">{{ sekolah.nama|slice:":1" }}</span>
+        {% endif %}
+        <span class="truncate font-extrabold text-gray-900">{{ sekolah.nama }}</span>
+      </a>
+      {% url 'publik:halaman_sekolah' sekolah.slug as url_beranda %}
+      <nav class="ml-auto hidden items-center gap-6 text-sm font-medium text-gray-600 lg:flex">
+        <a href="{{ url_beranda }}#keunggulan" class="hover:text-utama">Keunggulan</a>
+        <a href="{{ url_beranda }}#jurusan" class="hover:text-utama">Jurusan</a>
+        <a href="{{ url_beranda }}#pendaftaran" class="hover:text-utama">Biaya &amp; Jadwal</a>
+        <a href="{{ url_beranda }}#faq" class="hover:text-utama">FAQ</a>
+        <a href="{% url 'publik:minat' sekolah.slug %}" class="rounded-full bg-utama px-4 py-2 font-semibold text-white hover:brightness-110">Saya Tertarik</a>
+      </nav>
+      <button type="button" @click="buka = !buka" class="ml-auto rounded-lg p-2 text-gray-600 lg:hidden" aria-label="Menu">{% include "partials/_ikon.html" with n="menu" kelas="h-6 w-6" %}</button>
+    </div>
+    <nav x-show="buka" x-cloak @click.outside="buka = false" class="border-t border-gray-100 bg-white px-4 py-3 text-sm font-medium lg:hidden">
+      <a href="{{ url_beranda }}#keunggulan" @click="buka=false" class="block py-2">Keunggulan</a>
+      <a href="{{ url_beranda }}#jurusan" @click="buka=false" class="block py-2">Jurusan</a>
+      <a href="{{ url_beranda }}#pendaftaran" @click="buka=false" class="block py-2">Biaya &amp; Jadwal</a>
+      <a href="{{ url_beranda }}#faq" @click="buka=false" class="block py-2">FAQ</a>
+      <a href="{% url 'publik:minat' sekolah.slug %}" class="mt-2 block rounded-xl bg-utama py-2.5 text-center font-semibold text-white">Saya Tertarik</a>
+    </nav>
+  </header>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="bg-gray-900 text-gray-300">
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm sm:grid-cols-3">
+      <div class="sm:col-span-2">
+        <p class="text-base font-bold text-white">{{ sekolah.nama }}</p>
+        {% if sekolah.deskripsi_singkat %}<p class="mt-2 max-w-md text-gray-400">{{ sekolah.deskripsi_singkat|truncatechars:200 }}</p>{% endif %}
+        {% if sekolah.alamat %}<p class="mt-3 whitespace-pre-line">{{ sekolah.alamat }}{% if sekolah.kabupaten %}, {{ sekolah.kabupaten }}{% endif %}</p>{% endif %}
+      </div>
+      <div class="space-y-1">
+        <p class="font-semibold text-white">Kontak</p>
+        {% if sekolah.no_wa_humas %}<p>WA Humas: <a href="https://wa.me/{{ sekolah.no_wa_humas|nomor_wa }}" class="hover:text-white">{{ sekolah.no_wa_humas|wa_tampil }}</a></p>{% endif %}
+        {% if sekolah.email %}<p>Email: <a href="mailto:{{ sekolah.email }}" class="hover:text-white">{{ sekolah.email }}</a></p>{% endif %}
+      </div>
+    </div>
+    <p class="border-t border-gray-800 py-4 text-center text-xs text-gray-500">Didukung oleh SIREKRUT</p>
+  </footer>
+
+  {% block wa_melayang %}
+  {% if sekolah.no_wa_humas %}
+    <a href="https://wa.me/{{ sekolah.no_wa_humas|nomor_wa }}" target="_blank" rel="noopener" aria-label="Chat WhatsApp Humas"
+       class="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xl shadow-emerald-500/40 hover:bg-emerald-600">
+      {% include "partials/_ikon.html" with n="wa" kelas="h-7 w-7" %}
+    </a>
+  {% endif %}
+  {% endblock %}
+</body>
+</html>

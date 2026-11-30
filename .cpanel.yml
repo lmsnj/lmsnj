@@ -15,3 +15,9 @@ deployment:
     - cd $APP && $PY manage.py collectstatic --noinput
     # Passenger memuat ulang aplikasi jika file ini disentuh (sama dengan tombol Restart).
     - /bin/mkdir -p $APP/tmp && /bin/touch $APP/tmp/restart.txt
+    # ---- SIREKRUT (aplikasi terpisah di rekrut.sigmateknologi.my.id; panduan: sirekrut/README.md) ----
+    # Path repo ditulis lengkap karena baris di atas sudah berpindah folder (cd $APP).
+    # .env, db.sqlite3, media/, berkas privat tidak ada di repo, jadi tidak pernah tertimpa.
+    - /bin/mkdir -p /home/sigmatek/sirekrut
+    - /bin/cp -R /home/sigmatek/repositories/lmsnj/sirekrut/. /home/sigmatek/sirekrut/
+    - /bin/bash /home/sigmatek/sirekrut/deploy/cpanel_deploy.sh

@@ -1,0 +1,16 @@
+{% extends "base_public.html" %}
+{% block title %}Draft tersimpan – {{ sekolah.nama }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg px-4 py-14 text-center">
+  <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-3xl">💾</div>
+  <h1 class="mt-5 text-2xl font-extrabold">Draft tersimpan</h1>
+  <p class="mt-2 text-gray-600">Pendaftaran <strong>{{ p.nama_lengkap }}</strong> <u>belum dikirim</u>. Buka link berikut untuk melanjutkan kapan saja:</p>
+  <p class="mt-4 break-all rounded-xl bg-gray-50 p-3 font-mono text-sm ring-1 ring-gray-200">{{ link_lanjut }}</p>
+  <div class="mt-5 flex flex-col gap-3">
+    {% if link_wa_simpan %}<a href="{{ link_wa_simpan }}" target="_blank" rel="noopener" class="rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white">Kirim link ke WA saya</a>{% endif %}
+    <a href="{{ link_lanjut }}" class="text-sm font-semibold text-utama hover:underline">Lanjutkan sekarang</a>
+  </div>
+  <p class="mt-6 text-xs text-gray-400">Jangan bagikan link ini ke orang lain.</p>
+</div>
+{% endblock %}

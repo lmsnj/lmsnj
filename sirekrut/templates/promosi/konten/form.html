@@ -1,0 +1,31 @@
+{% extends "base_admin.html" %}
+{% block title %}Konten Halaman Promosi{% endblock %}
+{% block judul_halaman %}Konten Halaman Promosi{% endblock %}
+{% block content %}
+{% include "promosi/konten/_tab.html" %}
+<div class="max-w-3xl rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6">
+  <h2 class="mb-4 font-bold">{{ judul_form }}</h2>
+  <form method="post" enctype="multipart/form-data" class="space-y-5" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {% for field in form.visible_fields %}
+        <div class="{% if field.widget_type == 'textarea' or field.widget_type == 'clearablefile' %}sm:col-span-2{% endif %}">
+          {% if field.widget_type == 'checkbox' %}
+            <label class="flex items-center gap-2 text-sm font-medium">{{ field }} {{ field.label }}</label>
+          {% else %}
+            <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium">{{ field.label }}{% if field.field.required %} <span class="text-red-500">*</span>{% endif %}</label>
+            {{ field }}
+          {% endif %}
+          {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="flex gap-3 border-t border-gray-100 pt-5">
+      <button type="submit" class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Simpan</button>
+      {% if kembali_url %}<a href="{{ kembali_url }}" class="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Batal</a>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

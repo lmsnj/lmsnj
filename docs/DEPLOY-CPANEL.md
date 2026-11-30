@@ -139,6 +139,10 @@ Dua salinan repo di server, masing-masing dengan `.cpanel.yml` sendiri:
 | `/home/sigmatek/repositories/lmsnj`        | `multi-sekolah`   | `.cpanel.yml` di akar repo: cadangkan db ke `~/backup`, salin `backend/` ke `lms/backend`, pip install, migrate, collectstatic, restart |
 | `/home/sigmatek/repositories/lmsnj-frontend` | `hosting-frontend` | salin hasil build ke `public_html`                                       |
 
+`.cpanel.yml` repo `lmsnj` juga men-deploy **SIREKRUT** (folder `sirekrut/`, aplikasi terpisah di
+`rekrut.sigmateknologi.my.id`, dipasang ke `/home/sigmatek/sirekrut`). Persiapan sekalinya ada di
+`sirekrut/README.md` bagian "Deploy di hosting LMS Sigma"; selama belum disiapkan, bagian itu dilewati.
+
 Branch `hosting-frontend` dibuat otomatis oleh GitHub Actions (`.github/workflows/hosting-frontend.yml`)
 setiap kali ada push yang mengubah `frontend/` (lihat tab **Actions** di GitHub, tunggu centang hijau).
 Alamat API & domain untuk build ditulis di workflow itu.

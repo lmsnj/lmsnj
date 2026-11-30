@@ -1,0 +1,31 @@
+{% extends "base_admin.html" %}
+{% block title %}Galeri{% endblock %}
+{% block judul_halaman %}Konten Halaman Promosi{% endblock %}
+{% block content %}
+{% include "promosi/konten/_tab.html" %}
+{% if perms.promosi.add_fotogaleri %}
+<form method="post" enctype="multipart/form-data" class="mb-6 max-w-2xl space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100" novalidate>
+  {% csrf_token %}
+  <h2 class="font-bold">Unggah foto kegiatan</h2>
+  {% include "calon/_field.html" with field=form.foto %}
+  {% include "calon/_field.html" with field=form.keterangan %}
+  <button type="submit" class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Unggah</button>
+</form>
+{% endif %}
+<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+  {% for f in foto_list %}
+    <figure class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-100">
+      <img src="{{ f.gambar.url }}" alt="{{ f.keterangan }}" class="aspect-[4/3] w-full object-cover">
+      <figcaption class="flex items-center justify-between gap-2 p-2 text-xs">
+        <span class="truncate text-gray-600">{{ f.keterangan|default:"—" }}</span>
+        <span class="flex shrink-0 gap-2">
+          {% if perms.promosi.change_fotogaleri %}<a href="{% url 'promosi:konten_galeri_ubah' f.pk %}" class="text-gray-600 hover:underline">Ubah</a>{% endif %}
+          {% if perms.promosi.delete_fotogaleri %}<a href="{% url 'promosi:konten_galeri_hapus' f.pk %}" class="text-red-600 hover:underline">Hapus</a>{% endif %}
+        </span>
+      </figcaption>
+    </figure>
+  {% empty %}
+    <p class="col-span-full rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">Belum ada foto. Unggah foto kegiatan, praktik, asrama, atau prestasi siswa.</p>
+  {% endfor %}
+</div>
+{% endblock %}

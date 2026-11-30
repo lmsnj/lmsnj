@@ -1,0 +1,69 @@
+{% extends "base_admin.html" %}
+{% load sirekrut %}
+{% block title %}Calon Murid{% endblock %}
+{% block judul_halaman %}Calon Murid{% endblock %}
+{% block content %}
+{% include "calon/_tab.html" with aktif="list" %}
+
+<div class="mb-4 grid grid-cols-3 gap-2 text-sm sm:max-w-2xl">
+  <a href="{% url 'calon:list' %}" class="rounded-xl px-3 py-2.5 text-center ring-1 {% if not request.GET.daftar %}bg-gray-800 text-white ring-gray-800{% else %}bg-white ring-gray-200 hover:bg-gray-50{% endif %}">
+    <span class="block text-lg font-extrabold">{{ jml_semua }}</span>Semua</a>
+  <a href="?daftar=hari_ini" class="rounded-xl px-3 py-2.5 text-center ring-1 {% if request.GET.daftar == 'hari_ini' %}bg-amber-500 text-white ring-amber-500{% else %}bg-white ring-gray-200 hover:bg-amber-50{% endif %}">
+    <span class="block text-lg font-extrabold">{{ jml_hari_ini }}</span>Follow-up hari ini</a>
+  <a href="?daftar=belum_dihubungi" class="rounded-xl px-3 py-2.5 text-center ring-1 {% if request.GET.daftar == 'belum_dihubungi' %}bg-red-600 text-white ring-red-600{% else %}bg-white ring-gray-200 hover:bg-red-50{% endif %}">
+    <span class="block text-lg font-extrabold">{{ jml_belum_dihubungi }}</span>Belum dihubungi &gt; 3 hari</a>
+</div>
+
+{% include "calon/_filter.html" %}
+
+<div class="mb-2 flex items-center justify-between text-sm text-gray-500">
+  <span>{{ paginator.count }} calon{% if ada_filter or request.GET.daftar %} (tersaring){% endif %} · {{ periode.nama }}</span>
+  {% if perms.calon.export_calon %}<a href="{% url 'calon:export' %}?{{ query_tanpa_page }}" class="font-medium text-utama hover:underline">⬇ Export Excel</a>{% endif %}
+</div>
+
+<!-- Tabel (layar lebar) -->
+<div class="hidden overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100 md:block">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+      <tr><th class="px-4 py-3">Calon</th><th class="px-4 py-3">Asal sekolah</th><th class="px-4 py-3">Minat</th><th class="px-4 py-3">Sumber</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Follow-up</th><th class="px-4 py-3"></th></tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for c in object_list %}
+      <tr class="{% if c.is_belum_dihubungi_lama %}bg-red-50/50{% elif c.is_followup_jatuh_tempo %}bg-amber-50/50{% endif %}">
+        <td class="px-4 py-3"><a href="{% url 'calon:detail' c.pk %}" class="font-semibold hover:text-utama">{{ c.nama }}</a><p class="text-xs text-gray-500">{{ c.get_jenis_kelamin_display|slice:":9" }}{% if c.kecamatan %} · {{ c.kecamatan }}{% endif %} · {{ c.created_at|date:"j M" }}</p></td>
+        <td class="px-4 py-3 text-gray-600">{{ c.nama_sekolah_asal|default:"—" }}</td>
+        <td class="px-4 py-3 text-gray-600">{{ c.jurusan_minat_1.kode|default:"—" }}</td>
+        <td class="px-4 py-3 text-xs text-gray-600">{{ c.sumber.nama|default:"—"|truncatechars:28 }}</td>
+        <td class="px-4 py-3">{% include "calon/_status_badge.html" with s=c.status label=c.get_status_display %}</td>
+        <td class="px-4 py-3 text-xs text-gray-600">{% if c.tgl_followup_berikutnya %}{{ c.tgl_followup_berikutnya|date:"j M" }}{% endif %}{% if c.petugas_followup %}<br>{{ c.petugas_followup|nama_user }}{% endif %}</td>
+        <td class="px-4 py-3 text-right"><a href="{% url 'calon:detail' c.pk %}" class="text-xs font-medium text-utama hover:underline">Buka</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="px-4 py-10 text-center text-gray-500">Tidak ada calon{% if ada_filter or request.GET.daftar %} sesuai filter{% endif %}.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Kartu (HP) -->
+<div class="space-y-2 md:hidden">
+  {% for c in object_list %}
+  <a href="{% url 'calon:detail' c.pk %}" class="block rounded-xl bg-white p-3 shadow-sm ring-1 {% if c.is_belum_dihubungi_lama %}ring-red-300{% elif c.is_followup_jatuh_tempo %}ring-amber-300{% else %}ring-gray-100{% endif %}">
+    <div class="flex items-start justify-between gap-2"><p class="font-semibold">{{ c.nama }}</p>{% include "calon/_status_badge.html" with s=c.status label=c.get_status_display %}</div>
+    <p class="mt-1 text-xs text-gray-500">{{ c.nama_sekolah_asal|default:"—" }}{% if c.jurusan_minat_1 %} · {{ c.jurusan_minat_1.kode }}{% endif %}{% if c.tgl_followup_berikutnya %} · FU {{ c.tgl_followup_berikutnya|date:"j M" }}{% endif %}</p>
+  </a>
+  {% empty %}
+  <p class="rounded-xl bg-white p-6 text-center text-sm text-gray-500">Tidak ada calon.</p>
+  {% endfor %}
+</div>
+
+{% if is_paginated %}
+<nav class="mt-4 flex items-center justify-between text-sm">
+  <span class="text-gray-500">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+  <div class="flex gap-2">
+    {% if page_obj.has_previous %}<a href="?{{ query_tanpa_page }}&page={{ page_obj.previous_page_number }}" class="rounded-lg bg-white px-3 py-1.5 ring-1 ring-gray-200">Sebelumnya</a>{% endif %}
+    {% if page_obj.has_next %}<a href="?{{ query_tanpa_page }}&page={{ page_obj.next_page_number }}" class="rounded-lg bg-white px-3 py-1.5 ring-1 ring-gray-200">Berikutnya</a>{% endif %}
+  </div>
+</nav>
+{% endif %}
+{% endblock %}

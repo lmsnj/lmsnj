@@ -1,0 +1,9 @@
+{% if is_paginated %}
+<nav class="mt-4 flex items-center justify-between text-sm" aria-label="Halaman">
+  <span class="text-gray-500">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+  <div class="flex gap-2">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}" class="rounded-lg bg-white px-3 py-1.5 ring-1 ring-gray-200 hover:bg-gray-50">Sebelumnya</a>{% endif %}
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}" class="rounded-lg bg-white px-3 py-1.5 ring-1 ring-gray-200 hover:bg-gray-50">Berikutnya</a>{% endif %}
+  </div>
+</nav>
+{% endif %}

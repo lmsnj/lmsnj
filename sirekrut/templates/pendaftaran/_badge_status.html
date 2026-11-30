@@ -1,0 +1,2 @@
+<span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold
+{% if s == 'draft' %}bg-gray-100 text-gray-500{% elif s == 'menunggu_verifikasi' %}bg-amber-100 text-amber-800{% elif s == 'terverifikasi' %}bg-sky-100 text-sky-700{% elif s == 'diterima' %}bg-emerald-100 text-emerald-700{% elif s == 'daftar_ulang' %}bg-emerald-600 text-white{% else %}bg-gray-200 text-gray-600{% endif %}">{{ label }}</span>

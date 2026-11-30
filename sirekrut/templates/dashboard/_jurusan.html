@@ -1,0 +1,12 @@
+<div class="space-y-3">
+  {% for k in st.per_jurusan %}
+    <div>
+      <div class="flex items-baseline justify-between gap-2 text-sm"><span class="truncate font-medium">{{ k.jurusan.kode }} <span class="text-gray-500">{{ k.jurusan.nama }}</span></span>
+        <span class="shrink-0"><strong>{{ k.terisi }}</strong>{% if k.kuota %} / {{ k.kuota }}{% endif %} <span class="text-xs text-gray-500">· {{ k.peminat }} peminat</span></span></div>
+      {% if k.kuota %}
+      <div class="mt-1 h-3 overflow-hidden rounded-full bg-gray-100" title="{{ k.terisi }} dari kuota {{ k.kuota }}"><div class="h-full rounded-r {% if k.penuh %}bg-[#0aac23]{% else %}bg-[#257de0]{% endif %}" style="width: {{ k.lebar }}%"></div></div>
+      {% endif %}
+    </div>
+  {% empty %}<p class="text-sm text-gray-500">Belum ada jurusan.</p>{% endfor %}
+</div>
+<p class="mt-2 text-xs text-gray-500">Batang = pendaftar aktif dibanding kuota (hijau = penuh). Peminat = calon yang memilih jurusan ini sebagai minat pertama.</p>

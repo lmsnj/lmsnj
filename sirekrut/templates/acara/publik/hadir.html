@@ -1,0 +1,51 @@
+{% extends "base_public.html" %}
+{% load l10n %}
+{% block title %}Absensi – {{ acara.nama }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="bg-utama text-white">
+  <div class="mx-auto max-w-md px-4 py-7 text-center">
+    <p class="text-xs font-semibold uppercase tracking-wider text-aksen">Absensi kehadiran</p>
+    <h1 class="mt-1 text-xl font-extrabold">{{ acara.nama }}</h1>
+  </div>
+</section>
+<div class="mx-auto max-w-md px-4 py-8">
+  {% if langkah == "selesai" %}
+    <div class="text-center">
+      <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-4xl text-emerald-600">✓</div>
+      <h2 class="mt-5 text-2xl font-extrabold">Selamat datang{% if nama %}, {{ nama }}{% endif %}!</h2>
+      <p class="mt-2 text-gray-600">Kehadiran sudah tercatat. Selamat mengikuti acara 😊</p>
+    </div>
+  {% elif langkah == "tutup" %}
+    <div class="rounded-2xl bg-gray-50 p-6 text-center ring-1 ring-gray-200">
+      <p class="font-bold">Absensi hanya dibuka pada hari acara</p>
+      <p class="mt-1 text-sm text-gray-600">{{ acara.tanggal|date:"l, j F Y" }}</p>
+    </div>
+  {% elif langkah == "pilih" %}
+    <p class="mb-3 text-center font-semibold">Siapa yang hadir?</p>
+    <div class="space-y-2">
+      {% for p in pilihan %}
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="langkah" value="pilih"><input type="hidden" name="no_wa_wali" value="{{ no_wa_wali }}"><input type="hidden" name="peserta" value="{{ p.pk|unlocalize }}">
+        <button class="w-full rounded-xl bg-white px-4 py-4 text-left text-lg font-semibold shadow-sm ring-1 ring-gray-200 hover:ring-utama">{{ p.calon.nama_depan }}{% if p.hadir %} <span class="text-sm text-emerald-600">(sudah hadir)</span>{% endif %}</button>
+      </form>
+      {% endfor %}
+    </div>
+  {% elif langkah == "daftar" %}
+    {% if belum_terdaftar %}<p class="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">Nomor ini belum terdaftar di acara. Silakan isi data singkat berikut — langsung tercatat hadir.</p>{% endif %}
+    <form method="post" novalidate class="space-y-4 rounded-2xl bg-white p-5 shadow-xl ring-1 ring-gray-100">
+      {% csrf_token %}<input type="hidden" name="langkah" value="daftar">
+      {% include "calon/publik/_isian_minat.html" %}
+      <button type="submit" class="w-full rounded-xl bg-utama px-4 py-3.5 font-bold text-white">Daftar &amp; catat hadir</button>
+    </form>
+  {% else %}
+    <form method="post" novalidate class="space-y-4 rounded-2xl bg-white p-5 shadow-xl ring-1 ring-gray-100">
+      {% csrf_token %}<input type="hidden" name="langkah" value="cari">
+      {% if galat %}<p class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ galat }}</p>{% endif %}
+      <label for="{{ form.no_wa_wali.id_for_label }}" class="block text-sm font-medium">{{ form.no_wa_wali.label }}</label>
+      {{ form.no_wa_wali }}{{ form.no_wa_wali.errors }}
+      <button type="submit" class="w-full rounded-xl bg-utama px-4 py-3.5 text-lg font-bold text-white">Saya hadir</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

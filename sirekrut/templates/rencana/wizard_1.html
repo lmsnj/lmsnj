@@ -1,0 +1,48 @@
+{% extends "base_admin.html" %}
+{% load l10n sirekrut %}
+{% block title %}Buat Rencana Otomatis{% endblock %}
+{% block judul_halaman %}Buat Rencana Otomatis{% endblock %}
+{% block content %}
+{% include "rencana/_tab.html" with aktif="wizard" %}
+{% include "rencana/_wizard_langkah.html" with langkah_list=wizard_langkah %}
+
+<form method="post" novalidate class="max-w-3xl rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6"
+      x-data="{ total: 0, hitung() { this.total = [...$el.querySelectorAll('[data-kuota]')].reduce((a, i) => a + (parseInt(i.value) || 0), 0) } }"
+      x-init="hitung()" @input="hitung()">
+  {% csrf_token %}
+  <h2 class="text-lg font-bold">Target &amp; kuota jurusan</h2>
+  <p class="mt-1 text-sm text-gray-500">Periode <strong>{{ periode.nama }}</strong> · rasio calon→mendaftar {{ periode.rasio_daftar|persen }}, mendaftar→daftar ulang {{ periode.rasio_daftar_ulang|persen }} (ubah di pengaturan periode).</p>
+  {{ form.non_field_errors }}
+  <div class="mt-5 grid gap-5 sm:grid-cols-2">
+    <div>
+      <label for="{{ form.target_total.id_for_label }}" class="mb-1 block text-sm font-medium">{{ form.target_total.label }} <span class="text-red-500">*</span></label>
+      {{ form.target_total }}{{ form.target_total.errors }}
+    </div>
+    <div>
+      <label for="{{ form.total_calon.id_for_label }}" class="mb-1 block text-sm font-medium">{{ form.total_calon.label }}</label>
+      {{ form.total_calon }}
+      <span class="helptext">{{ form.total_calon.help_text }}{% if contoh_calon %} Dengan target saat ini: {{ contoh_calon }}.{% endif %}</span>
+      {{ form.total_calon.errors }}
+    </div>
+  </div>
+
+  <h3 class="mt-6 font-semibold">Kuota per jurusan</h3>
+  <table class="mt-2 w-full text-sm">
+    <tbody class="divide-y divide-gray-100">
+      {% for j, f in form.baris_kuota %}
+        <tr><td class="py-2 pr-3"><label for="{{ f.id_for_label }}">{{ j }}</label>{{ f.errors }}</td>
+            <td class="w-32 py-2"><input type="number" name="{{ f.html_name }}" id="{{ f.id_for_label }}" value="{{ f.value|default_if_none:''|unlocalize }}" min="0" data-kuota class="w-full rounded-lg border border-gray-300 px-3 py-2 text-right text-sm"></td></tr>
+      {% empty %}
+        <tr><td class="py-3 text-gray-500">Belum ada jurusan aktif. <a href="{% url 'sekolah:jurusan_tambah' %}" class="text-utama hover:underline">Tambah jurusan</a> (boleh dilewati).</td></tr>
+      {% endfor %}
+    </tbody>
+    {% if form.jurusan_list %}
+    <tfoot><tr class="border-t-2 border-gray-200 font-bold"><td class="py-2">Total kuota</td><td class="py-2 text-right" x-text="total"></td></tr></tfoot>
+    {% endif %}
+  </table>
+
+  <div class="mt-6 flex justify-end border-t border-gray-100 pt-5">
+    <button type="submit" class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Lanjut: Pilih Bulan →</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,88 @@
+"""Perekrut referensi (SPEC bag. 7.5): alumni, wali santri, guru, guru BK mitra, dll."""
+import secrets
+
+from django.db import models, transaction
+from django.urls import reverse
+
+from apps.core.choices import JenisSumber
+from apps.core.models import DataPeriodeMixin, SekolahScopedModel
+from apps.promosi.models import HURUF_KODE, Sumber
+
+
+def buat_kode_ref():
+    return "".join(secrets.choice(HURUF_KODE) for _ in range(6))
+
+
+def buat_token_dashboard():
+    return secrets.token_urlsafe(24)  # ±32 karakter, tidak bisa ditebak
+
+
+class Perekrut(DataPeriodeMixin, SekolahScopedModel):
+    class Kategori(models.TextChoices):
+        ALUMNI = "alumni", "Alumni"
+        SISWA = "siswa", "Siswa aktif"
+        GURU = "guru", "Guru/karyawan"
+        WALI_SANTRI = "wali_santri", "Wali santri/wali murid"
+        GURU_BK_MITRA = "guru_bk_mitra", "Guru BK mitra"
+        LAINNYA = "lainnya", "Lainnya"
+
+    periode = models.ForeignKey("sekolah.PeriodeRekrutmen", on_delete=models.CASCADE, related_name="perekrut_set",
+                                verbose_name="periode")
+    nama = models.CharField("nama", max_length=150)
+    kategori = models.CharField("kategori", max_length=20, choices=Kategori.choices, default=Kategori.ALUMNI)
+    no_wa = models.CharField("no. WhatsApp", max_length=20, blank=True)
+    kode_ref = models.SlugField("kode referensi", max_length=12, unique=True, editable=False)
+    token_dashboard = models.CharField("token dashboard", max_length=64, unique=True, editable=False)
+    is_aktif = models.BooleanField("aktif", default=True)
+    keterangan_hadiah = models.TextField(
+        "keterangan apresiasi/hadiah", blank=True,
+        help_text="Ditampilkan di dashboard perekrut, mis. “Rp50.000 per calon yang daftar ulang”.",
+    )
+    sumber = models.OneToOneField(Sumber, on_delete=models.SET_NULL, null=True, blank=True, editable=False,
+                                  related_name="perekrut", verbose_name="sumber")
+
+    class Meta:
+        verbose_name = "perekrut"
+        verbose_name_plural = "perekrut"
+        ordering = ["nama"]
+
+    def __str__(self):
+        return self.nama
+
+    def save(self, *args, **kwargs):
+        if not self.kode_ref:
+            kode = buat_kode_ref()
+            while Perekrut.objects.filter(kode_ref=kode).exists():
+                kode = buat_kode_ref()
+            self.kode_ref = kode
+        if not self.token_dashboard:
+            self.token_dashboard = buat_token_dashboard()
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            self._sinkron_sumber()
+
+    def _sinkron_sumber(self):
+        """Setiap perekrut punya satu Sumber jenis referensi agar terhitung di laporan per sumber."""
+        nama = f"Referensi – {self.nama}"[:150]
+        if self.sumber_id:
+            Sumber.objects.filter(pk=self.sumber_id).update(nama=nama, is_aktif=self.is_aktif)
+            return
+        self.sumber = Sumber.objects.create(periode=self.periode, jenis=JenisSumber.REFERENSI, nama=nama,
+                                            is_aktif=self.is_aktif)
+        Perekrut.objects.filter(pk=self.pk).update(sumber=self.sumber)
+
+    def ganti_token(self):
+        self.token_dashboard = buat_token_dashboard()
+        Perekrut.objects.filter(pk=self.pk).update(token_dashboard=self.token_dashboard)
+
+    @property
+    def path_minat(self):
+        return reverse("publik:minat", kwargs={"slug": self.sekolah.slug}) + f"?ref={self.kode_ref}"
+
+    @property
+    def path_daftar(self):
+        return reverse("publik:daftar", kwargs={"slug": self.sekolah.slug}) + f"?ref={self.kode_ref}"
+
+    @property
+    def path_dashboard(self):
+        return reverse("publik:perekrut_dashboard", kwargs={"slug": self.sekolah.slug, "token": self.token_dashboard})

@@ -1,0 +1,19 @@
+{% load l10n %}<li id="berkas-{{ b.pk|unlocalize }}" class="py-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <a href="{% url 'pendaftaran:berkas' b.pk %}" target="_blank" class="font-medium hover:text-utama">{{ b.get_jenis_display }}</a>
+      {% if b.jenis in wajib %}<span class="ml-1 rounded bg-red-50 px-1 text-[10px] font-semibold text-red-600">wajib</span>{% endif %}
+      <p class="text-xs text-gray-500">{{ b.nama_asli|truncatechars:40 }}</p>
+    </div>
+    <span class="text-xs font-semibold {% if b.status_verifikasi == 'valid' %}text-emerald-700{% elif b.status_verifikasi == 'ditolak' %}text-red-600{% else %}text-amber-700{% endif %}">{{ b.get_status_verifikasi_display }}</span>
+  </div>
+  {% if perms.pendaftaran.change_berkaspendaftaran %}
+  <form hx-post="{% url 'pendaftaran:verifikasi_berkas' b.pk %}" hx-target="#berkas-{{ b.pk|unlocalize }}" hx-swap="outerHTML"
+        method="post" action="{% url 'pendaftaran:verifikasi_berkas' b.pk %}" class="mt-2 flex flex-wrap gap-2">
+    {% csrf_token %}
+    <input type="text" name="catatan" value="{{ b.catatan }}" placeholder="Catatan (mis. buram)" class="min-w-0 flex-1 rounded-lg border border-gray-300 px-2 py-1 text-xs">
+    <button name="status_verifikasi" value="valid" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">✓ Valid</button>
+    <button name="status_verifikasi" value="ditolak" class="rounded-lg bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200">Perlu diperbaiki</button>
+  </form>
+  {% elif b.catatan %}<p class="mt-1 text-xs text-gray-500">{{ b.catatan }}</p>{% endif %}
+</li>

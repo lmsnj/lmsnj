@@ -1,0 +1,69 @@
+{% extends "base_admin.html" %}
+{% load notifikasi %}
+{% load sirekrut %}
+{% block title %}{{ object.nama }}{% endblock %}
+{% block judul_halaman %}Perekrut: {{ object.nama }}{% endblock %}
+{% block content %}
+<a href="{% url 'referensi:list' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">&larr; Semua perekrut</a>
+<div class="grid gap-6 lg:grid-cols-3">
+  <section class="rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-gray-100">
+    <img src="{{ qr_uri }}" alt="QR pribadi {{ object.nama }}" class="mx-auto w-52 max-w-full">
+    <p class="mt-2 text-xs text-gray-500">Kode referensi: <code class="font-semibold">{{ object.kode_ref }}</code></p>
+    <a href="{% url 'referensi:qr' object.pk %}" class="mt-3 inline-block rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">Unduh QR</a>
+  </section>
+
+  <section class="space-y-4 lg:col-span-2">
+    <div class="grid grid-cols-3 gap-3 text-center">
+      <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-xs text-gray-500">Calon diajak</p><p class="text-2xl font-extrabold">{{ object.jml_calon }}</p></div>
+      <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-xs text-gray-500">Mendaftar</p><p class="text-2xl font-extrabold">{{ object.jml_pendaftar }}</p></div>
+      <div class="rounded-2xl bg-utama/10 p-4 ring-1 ring-utama/30"><p class="text-xs text-utama">Daftar ulang</p><p class="text-2xl font-extrabold text-utama">{{ object.jml_daftar_ulang }}</p></div>
+    </div>
+
+    <div class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100" x-data="{ salin(ref, tombol) { navigator.clipboard.writeText(ref.value); tombol.textContent = 'Tersalin ✓'; setTimeout(() => tombol.textContent = 'Salin', 2000) } }">
+      <div>
+        <p class="text-sm font-semibold">Link pribadi untuk dibagikan ke calon</p>
+        <div class="mt-1 flex gap-2"><input readonly value="{{ link_ref }}" x-ref="ref" class="flex-1 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm"><button type="button" @click="salin($refs.ref, $el)" class="rounded-lg bg-gray-800 px-3 text-sm text-white">Salin</button></div>
+      </div>
+      <div>
+        <p class="text-sm font-semibold">Link langsung ke pendaftaran online</p>
+        <div class="mt-1 flex gap-2"><input readonly value="{{ link_daftar }}" x-ref="daftar" class="flex-1 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm"><button type="button" @click="salin($refs.daftar, $el)" class="rounded-lg bg-gray-800 px-3 text-sm text-white">Salin</button></div>
+      </div>
+      <div>
+        <p class="text-sm font-semibold">Link dashboard perekrut <span class="font-normal text-gray-500">(rahasia, hanya untuk {{ object.nama }})</span></p>
+        <div class="mt-1 flex gap-2"><input readonly value="{{ link_dashboard }}" x-ref="dash" class="flex-1 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm"><button type="button" @click="salin($refs.dash, $el)" class="rounded-lg bg-gray-800 px-3 text-sm text-white">Salin</button></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4 text-sm">
+        {% if object.no_wa %}
+          {% tombol_wa "perekrut_undangan" object "Kirim kedua link via WA" %}
+        {% else %}<span class="text-xs text-gray-500">Isi no. WA perekrut untuk mengirim link lewat WhatsApp.</span>{% endif %}
+        {% if perms.referensi.change_perekrut %}
+        <form method="post" action="{% url 'referensi:ganti_token' object.pk %}" onsubmit="return confirm('Link dashboard lama akan mati. Lanjutkan?')">{% csrf_token %}
+          <button class="text-xs font-medium text-gray-500 hover:text-red-600 hover:underline">Buat ulang link dashboard</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <dl class="grid grid-cols-2 gap-3 text-sm">
+        <div><dt class="text-xs text-gray-500">Kategori</dt><dd class="font-medium">{{ object.get_kategori_display }}</dd></div>
+        <div><dt class="text-xs text-gray-500">No. WA</dt><dd class="font-medium">{{ object.no_wa|wa_tampil|default:"—" }}</dd></div>
+        <div class="col-span-2"><dt class="text-xs text-gray-500">Apresiasi/hadiah</dt><dd class="whitespace-pre-line font-medium">{{ object.keterangan_hadiah|default:"—" }}</dd></div>
+      </dl>
+      <div class="mt-4 flex gap-3 text-sm">
+        {% if perms.referensi.change_perekrut %}<a href="{% url 'referensi:ubah' object.pk %}" class="font-medium text-gray-600 hover:underline">Ubah</a>{% endif %}
+        {% if perms.referensi.delete_perekrut %}<a href="{% url 'referensi:hapus' object.pk %}" class="font-medium text-red-600 hover:underline">Hapus</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <p class="mb-2 font-bold">Calon yang diajak</p>
+      <ul class="divide-y divide-gray-100 text-sm">
+        {% for c in calon_list %}
+          <li class="flex justify-between gap-2 py-2"><a href="{% url 'calon:detail' c.pk %}" class="font-medium hover:text-utama">{{ c.nama }}</a>{% include "calon/_status_badge.html" with s=c.status label=c.get_status_display %}</li>
+        {% empty %}<li class="py-2 text-gray-500">Belum ada calon lewat link perekrut ini.</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}

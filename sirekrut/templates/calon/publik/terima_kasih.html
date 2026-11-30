@@ -1,0 +1,20 @@
+{% extends "base_public.html" %}
+{% block title %}Terima kasih – {{ sekolah.nama }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg px-4 py-16 text-center">
+  <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-utama/10 text-3xl text-utama">✓</div>
+  <h1 class="mt-5 text-2xl font-extrabold">Terima kasih{% if nama %}, {{ nama }}{% endif %}!</h1>
+  <p class="mt-2 text-gray-600">Data sudah kami terima. Tim Humas {{ sekolah.nama }} akan menghubungi orang tua/wali lewat WhatsApp dalam waktu dekat.</p>
+  <div class="mt-8 space-y-3">
+    {% if link_wa_humas %}
+      <a href="{{ link_wa_humas }}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 font-bold text-white shadow hover:bg-emerald-700">
+        {% include "partials/_ikon.html" with n="wa" %} Tanya langsung ke Humas
+      </a>
+    {% endif %}
+    {% if sekolah.brosur_pdf %}
+      <a href="{{ sekolah.brosur_pdf.url }}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 font-bold text-gray-800 ring-1 ring-gray-200 hover:bg-gray-50">⬇ Unduh brosur digital (PDF)</a>
+    {% endif %}
+    <a href="{% url 'publik:halaman_sekolah' sekolah.slug %}" class="block text-sm font-medium text-utama hover:underline">Lihat info sekolah &amp; jurusan</a>
+  </div>
+</div>
+{% endblock %}

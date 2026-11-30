@@ -1,0 +1,10 @@
+{# Indikator status: selalu ikon + label, warna tidak berdiri sendiri #}
+{% if st.indikator.ada_target %}
+<div class="grid gap-3 sm:grid-cols-2">
+  {% include "dashboard/_satu_indikator.html" with judul="Calon terdata" aktual=st.indikator.aktual_calon target=st.indikator.target_calon p=st.indikator.persen_calon w=st.indikator.warna_calon %}
+  {% include "dashboard/_satu_indikator.html" with judul="Pendaftar" aktual=st.indikator.aktual_pendaftar target=st.indikator.target_pendaftar p=st.indikator.persen_pendaftar w=st.indikator.warna_pendaftar %}
+</div>
+<p class="mt-2 text-xs text-gray-500">Dibanding target kumulatif s.d. akhir {{ st.indikator.bulan|date:"F Y" }}. Hijau ≥ 100%, kuning 75–99%, merah &lt; 75%.</p>
+{% else %}
+<div class="rounded-2xl border border-dashed border-gray-300 bg-white p-4 text-sm text-gray-600">Target bulanan belum dibuat — indikator hijau/kuning/merah muncul setelah <a href="{% url 'rencana:wizard' %}" class="font-semibold text-utama hover:underline">Buat Rencana Otomatis</a>.</div>
+{% endif %}

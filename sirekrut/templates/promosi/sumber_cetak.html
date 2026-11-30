@@ -1,0 +1,35 @@
+{% load sirekrut %}<!doctype html>
+<html lang="id">
+<head>
+  {% include "partials/_head.html" with warna_utama_rgb=object.sekolah.warna_utama|rgb %}
+  <title>QR – {{ object.nama }}</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    @media print { .jangan-cetak { display: none !important; } body { background: white !important; } }
+    .lembar { width: 210mm; min-height: 297mm; }
+  </style>
+</head>
+<body class="bg-gray-200 font-sans text-gray-900">
+  <div class="jangan-cetak sticky top-0 z-10 flex items-center justify-center gap-3 bg-gray-900 px-4 py-3 text-sm text-white">
+    <span>Pratinjau cetak A4</span>
+    <button onclick="window.print()" class="rounded-lg bg-white px-4 py-1.5 font-semibold text-gray-900">🖨️ Cetak / Simpan PDF</button>
+  </div>
+  <div class="lembar mx-auto flex flex-col bg-white print:shadow-none sm:my-6 sm:shadow-xl">
+    <div class="bg-utama px-12 py-10 text-center text-white">
+      {% if object.sekolah.logo %}<img src="{{ object.sekolah.logo.url }}" alt="" class="mx-auto mb-4 h-24 w-24 rounded-2xl bg-white object-contain p-2">{% endif %}
+      <p class="text-3xl font-extrabold leading-tight">{{ object.sekolah.nama }}</p>
+      {% if object.sekolah.periode_aktif %}<p class="mt-2 text-lg font-semibold text-aksen">{{ object.sekolah.periode_aktif.nama }}</p>{% endif %}
+    </div>
+    <div class="flex flex-1 flex-col items-center justify-center px-12 py-10 text-center">
+      <p class="text-4xl font-extrabold">Scan untuk info pendaftaran</p>
+      <p class="mt-3 text-lg text-gray-600">Arahkan kamera HP ke kode di bawah ini</p>
+      <img src="{{ qr_uri }}" alt="QR Code" class="my-8 w-[120mm] max-w-full">
+      <p class="break-all text-sm text-gray-500">{{ url_pelacakan }}</p>
+    </div>
+    <div class="border-t-8 border-utama px-12 py-5 text-center text-sm text-gray-600">
+      {% if object.sekolah.no_wa_humas %}Info: WA Humas {{ object.sekolah.no_wa_humas|wa_tampil }}{% endif %}
+      <span class="float-right text-[10px] text-gray-300">{{ object.kode_unik }}</span>
+    </div>
+  </div>
+</body>
+</html>

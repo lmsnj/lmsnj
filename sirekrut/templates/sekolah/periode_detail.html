@@ -1,0 +1,76 @@
+{% extends "base_admin.html" %}
+{% load sirekrut %}
+{% block title %}{{ object.nama }}{% endblock %}
+{% block judul_halaman %}{{ object.nama }}{% endblock %}
+{% block content %}
+<a href="{% url 'sekolah:periode_list' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">&larr; Semua periode</a>
+
+<div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <p class="text-sm text-gray-500">{{ object.tgl_mulai }} – {{ object.tgl_selesai }}</p>
+      {% if object.is_aktif %}<span class="mt-1 inline-block rounded-full bg-utama px-2.5 py-0.5 text-xs font-semibold text-white">Periode aktif</span>{% endif %}
+    </div>
+    {% if perms.sekolah.change_perioderekrutmen %}
+      <a href="{% url 'sekolah:periode_ubah' object.pk %}" class="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-medium hover:bg-gray-200">Ubah periode</a>
+    {% endif %}
+  </div>
+  <dl class="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+    <div class="rounded-lg bg-gray-50 p-3"><dt class="text-xs text-gray-500">Target murid baru</dt><dd class="text-xl font-bold">{{ object.target_total }}</dd></div>
+    <div class="rounded-lg bg-gray-50 p-3"><dt class="text-xs text-gray-500">Calon → mendaftar</dt><dd class="text-xl font-bold">{{ object.rasio_daftar|persen }}</dd></div>
+    <div class="rounded-lg bg-gray-50 p-3"><dt class="text-xs text-gray-500">Mendaftar → daftar ulang</dt><dd class="text-xl font-bold">{{ object.rasio_daftar_ulang|persen }}</dd></div>
+    <div class="rounded-lg bg-utama/10 p-3"><dt class="text-xs text-utama">Kebutuhan calon</dt><dd class="text-xl font-bold text-utama">{{ object.kebutuhan_calon }}</dd></div>
+  </dl>
+</div>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <div class="mb-3 flex items-center justify-between">
+      <h2 class="font-bold">Kuota Jurusan</h2>
+      {% if perms.sekolah.change_kuotajurusan %}
+        <a href="{% url 'sekolah:kuota_ubah' object.pk %}" class="text-sm font-medium text-utama hover:underline">Atur kuota</a>
+      {% endif %}
+    </div>
+    <table class="w-full text-sm">
+      <tbody class="divide-y divide-gray-100">
+        {% for j, kuota in baris_kuota %}
+          <tr><td class="py-2">{{ j }}</td><td class="py-2 text-right font-semibold">{{ kuota }}</td></tr>
+        {% empty %}
+          <tr><td class="py-2 text-gray-500">Belum ada jurusan aktif. <a href="{% url 'sekolah:jurusan_list' %}" class="text-utama hover:underline">Tambah jurusan</a></td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr class="border-t-2 border-gray-200 font-bold"><td class="py-2">Total</td><td class="py-2 text-right">{{ total_kuota }}</td></tr></tfoot>
+    </table>
+    {% if object.target_total and total_kuota != object.target_total %}
+      <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Total kuota ({{ total_kuota }}) belum sama dengan target ({{ object.target_total }}).</p>
+    {% endif %}
+  </section>
+
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <div class="mb-3 flex items-center justify-between">
+      <h2 class="font-bold">Gelombang</h2>
+      {% if perms.sekolah.add_gelombang %}
+        <a href="{% url 'sekolah:gelombang_tambah' object.pk %}" class="text-sm font-medium text-utama hover:underline">+ Tambah gelombang</a>
+      {% endif %}
+    </div>
+    <ul class="divide-y divide-gray-100 text-sm">
+      {% for g in gelombang_list %}
+        <li class="py-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold">{{ g.nama }}</span>
+            <span class="font-semibold text-utama">{{ g.biaya_pendaftaran|rupiah }}</span>
+          </div>
+          <p class="text-gray-500">{{ g.tgl_buka }} – {{ g.tgl_tutup }}</p>
+          {% if g.keterangan %}<p class="mt-1 text-xs text-gray-500">{{ g.keterangan }}</p>{% endif %}
+          <div class="mt-1 flex gap-3 text-xs">
+            {% if perms.sekolah.change_gelombang %}<a href="{% url 'sekolah:gelombang_ubah' g.pk %}" class="text-gray-600 hover:underline">Ubah</a>{% endif %}
+            {% if perms.sekolah.delete_gelombang %}<a href="{% url 'sekolah:gelombang_hapus' g.pk %}" class="text-red-600 hover:underline">Hapus</a>{% endif %}
+          </div>
+        </li>
+      {% empty %}
+        <li class="py-2 text-gray-500">Belum ada gelombang.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

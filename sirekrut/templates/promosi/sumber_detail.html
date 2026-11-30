@@ -1,0 +1,62 @@
+{% extends "base_admin.html" %}
+{% load l10n %}
+{% load sirekrut %}
+{% block title %}{{ object.nama }}{% endblock %}
+{% block judul_halaman %}{{ object.nama }}{% endblock %}
+{% block content %}
+<a href="{% url 'promosi:sumber_list' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">&larr; Semua sumber</a>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <section class="rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-gray-100">
+    <img src="{{ qr_uri }}" alt="QR Code {{ object.nama }}" class="mx-auto w-56 max-w-full">
+    <p class="mt-2 text-xs text-gray-500">Kode: <code class="font-semibold">{{ object.kode_unik }}</code></p>
+    <div class="mt-4 flex flex-wrap justify-center gap-2 text-sm">
+      <a href="{% url 'promosi:sumber_qr' object.pk %}" class="rounded-lg bg-utama px-4 py-2 font-semibold text-white">Unduh PNG</a>
+      <a href="{% url 'promosi:sumber_cetak' object.pk %}" target="_blank" class="rounded-lg bg-gray-100 px-4 py-2 font-medium hover:bg-gray-200">Cetak A4</a>
+    </div>
+    {% if pakai_localhost %}
+      <p class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-left text-xs text-amber-800">QR ini berisi alamat <strong>127.0.0.1</strong> (komputer Anda), jadi belum bisa discan dari HP lain. Setelah online, isi <code>SITE_URL</code> di <code>.env</code> dengan alamat asli aplikasi.</p>
+    {% endif %}
+  </section>
+
+  <section class="space-y-4 lg:col-span-2">
+    <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100" x-data="{ tersalin: false }">
+      <p class="text-sm font-semibold">Link pelacakan</p>
+      <div class="mt-2 flex gap-2">
+        <input type="text" readonly value="{{ url_pelacakan }}" class="flex-1 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm" x-ref="link" @focus="$el.select()">
+        <button type="button" @click="navigator.clipboard.writeText($refs.link.value); tersalin = true; setTimeout(() => tersalin = false, 2000)" class="rounded-lg bg-gray-800 px-3 py-2 text-sm font-medium text-white" x-text="tersalin ? 'Tersalin ✓' : 'Salin'">Salin</button>
+      </div>
+      <p class="mt-2 text-xs text-gray-500">Pasang di bio Instagram, status WA, atau kirim ke grup wali. Setiap calon yang mengisi lewat link ini tercatat dengan sumber “{{ object.nama }}”.</p>
+    </div>
+
+    <div class="grid grid-cols-3 gap-3 text-center">
+      <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-xs text-gray-500">Calon</p><p class="text-2xl font-extrabold">{{ jml_calon }}</p></div>
+      <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-xs text-gray-500">Pendaftar</p><p class="text-2xl font-extrabold text-utama">{{ jml_pendaftar }}</p></div>
+      <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-xs text-gray-500">Biaya</p><p class="text-lg font-extrabold">{{ object.biaya|rupiah }}</p></div>
+    </div>
+
+    <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <dl class="grid grid-cols-2 gap-3 text-sm">
+        <div><dt class="text-xs text-gray-500">Jenis</dt><dd class="font-medium">{{ object.get_jenis_display }}</dd></div>
+        <div><dt class="text-xs text-gray-500">Tanggal</dt><dd class="font-medium">{{ object.tanggal|default:"—" }}</dd></div>
+        <div><dt class="text-xs text-gray-500">Sekolah asal</dt><dd class="font-medium">{{ object.sekolah_asal|default:"—" }}</dd></div>
+        <div><dt class="text-xs text-gray-500">Status</dt><dd class="font-medium">{% if object.is_aktif %}Aktif{% else %}Nonaktif{% endif %}</dd></div>
+      </dl>
+      <div class="mt-4 flex gap-3 text-sm">
+        {% if perms.promosi.change_sumber %}<a href="{% url 'promosi:sumber_ubah' object.pk %}" class="font-medium text-gray-600 hover:underline">Ubah</a>{% endif %}
+        {% if perms.promosi.delete_sumber %}<a href="{% url 'promosi:sumber_hapus' object.pk %}" class="font-medium text-red-600 hover:underline">Hapus</a>{% endif %}
+        {% if perms.calon.add_calon %}<a href="{% url 'calon:tambah' %}?sumber={{ object.pk|unlocalize }}" class="ml-auto font-medium text-utama hover:underline">+ Input calon dari sumber ini</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <div class="mb-2 flex items-center justify-between"><p class="font-bold">Calon terbaru</p><a href="{% url 'calon:list' %}?sumber={{ object.pk|unlocalize }}" class="text-sm text-utama hover:underline">Lihat semua</a></div>
+      <ul class="divide-y divide-gray-100 text-sm">
+        {% for c in calon_terbaru %}
+          <li class="flex justify-between gap-2 py-2"><a href="{% url 'calon:detail' c.pk %}" class="font-medium hover:text-utama">{{ c.nama }}</a><span class="text-gray-500">{{ c.get_status_display }}</span></li>
+        {% empty %}<li class="py-2 text-gray-500">Belum ada calon dari sumber ini.</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}
