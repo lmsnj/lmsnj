@@ -16,6 +16,7 @@ import {
   Megaphone,
   MessagesSquare,
   Building2,
+  FileWarning,
   Palette,
   School,
   SlidersHorizontal,
@@ -45,6 +46,14 @@ const PROFILE = { label: 'Profil Saya', icon: UserRound, to: '/profil' }
 const CHAT = { label: 'Ruang Obrolan', icon: MessagesSquare, to: '/obrolan', badge: 'chat' }
 const TIMETABLE = { label: 'Jadwal Pelajaran', icon: CalendarDays }
 const ANNOUNCEMENTS = { label: 'Pengumuman', icon: Megaphone, to: '/pengumuman' }
+// Surat teguran dari Kepala Sekolah untuk guru (Monitoring Tahap 8b); badge = surat belum dibaca.
+const MY_LETTERS = {
+  label: 'Surat Saya',
+  icon: FileWarning,
+  to: '/surat',
+  feature: 'monitoring',
+  badge: 'letters',
+}
 // Monitoring progres guru (Mapel Umum Tahap 8): Kepala Sekolah, Waka, Super Admin (sesuai pengaturan).
 const MONITORING = {
   label: 'Monitoring Guru',
@@ -137,6 +146,7 @@ export const NAVIGATION = {
       { label: 'Presensi Kelas Wali', icon: UserCheck, to: '/guru/presensi' },
       { label: 'Kartu Ujian Kelas Wali', icon: IdCard, to: '/guru/ujian' },
       MONITORING,
+      MY_LETTERS,
       PROFILE,
     ],
   },

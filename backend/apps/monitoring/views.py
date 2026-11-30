@@ -13,7 +13,7 @@ from apps.materials.models import Material
 from apps.school_settings.services import feature_enabled, get_setting
 from apps.schools.context import active_school, require_school
 
-from . import services
+from . import letters, services
 from .access import CanMonitor, access_for
 from .activity import FEATURE, record
 from .export import build_workbook
@@ -27,7 +27,11 @@ class AccessView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response(access_for(request.user, active_school(request)))
+        school = active_school(request)
+        # can_issue = Kepala Sekolah boleh menerbitkan surat teguran (Tahap 8b).
+        return Response(
+            {**access_for(request.user, school), "can_issue": letters.can_issue(request.user, school)}
+        )
 
 
 class ActivityLogView(APIView):

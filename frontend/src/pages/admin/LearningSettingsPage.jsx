@@ -24,6 +24,7 @@ import { getErrorMessage } from '../../utils/errors'
 import { formatDate } from '../../utils/media'
 import GradeTypesPanel from './GradeTypesPanel'
 import LeadershipPanel from './LeadershipPanel'
+import LetterheadPanel from './LetterheadPanel'
 import SubjectCategoriesPanel from './SubjectCategoriesPanel'
 import {
   formatHistoryValue,
@@ -364,7 +365,10 @@ export default function LearningSettingsPage() {
         )}
         {/* Jabatan pimpinan yang boleh membuka Monitoring (Tahap 8). */}
         {tab === 'monitoring' && target.scope === 'school' && (
-          <LeadershipPanel onChanged={changed} />
+          <>
+            <LeadershipPanel onChanged={changed} />
+            <LetterheadPanel onChanged={changed} />
+          </>
         )}
         {/* Kategori & mode tiap mapel hanya diatur dari cakupan sekolah (Tahap 2). */}
         {tab === 'kategori' && target.scope === 'school' && (

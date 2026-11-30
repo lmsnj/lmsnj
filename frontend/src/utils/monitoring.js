@@ -106,3 +106,16 @@ export function newIndicatorRow(indicator) {
   if (indicator.counted) row.target = indicator.target
   return row
 }
+
+/** "18 / 24 JP (75%)" — JP terlaksana dibanding JP terjadwal di periode. */
+export function formatJp(jp) {
+  if (!jp?.scheduled) return '–'
+  return `${number(jp.recorded)} / ${number(jp.scheduled)} JP (${formatPercent(jp.rate)})`
+}
+
+/** Keterangan JP resmi: "JP resmi 24/pekan × 4,3 pekan = 103,2" (sumber Distribusi JP / jadwal). */
+export function officialJpLabel(jp) {
+  if (!jp?.weekly) return 'JP resmi belum diisi'
+  const source = jp.weekly_source === 'distribusi' ? 'Distribusi JP' : 'jadwal mingguan'
+  return `${number(jp.weekly)} JP/pekan (${source}) → ${number(jp.official)} JP di periode ini`
+}

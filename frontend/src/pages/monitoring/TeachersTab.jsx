@@ -3,13 +3,13 @@ import { useState } from 'react'
 import EmptyState from '../../components/EmptyState'
 import StatusBadge, { RateBar } from '../../components/monitoring/StatusBadge'
 import { inputClass } from '../../components/TextField'
-import { filterTeachers, formatDateTime } from '../../utils/monitoring'
+import { filterTeachers, formatDateTime, formatJp } from '../../utils/monitoring'
 import TeacherDetailModal from './TeacherDetailModal'
 
 const fieldClass = `${inputClass} ring-slate-300`
 
 // Tab Progres Guru: satu kartu per guru (pertemuan, konten, capaian indikator, skor, status).
-export default function TeachersTab({ data, params, status, onStatus }) {
+export default function TeachersTab({ data, params, status, onStatus, canIssue }) {
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('name')
   const [openId, setOpenId] = useState(null)
@@ -96,12 +96,16 @@ export default function TeachersTab({ data, params, status, onStatus }) {
                   />
                 </div>
               </div>
-              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3 @3xl:grid-cols-5">
                 <div>
                   <dt className="text-xs text-slate-500">Presensi diisi</dt>
                   <dd className="font-medium text-slate-800 tabular-nums">
                     {row.meetings_recorded} / {row.meetings_scheduled} pertemuan
                   </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">JP terlaksana</dt>
+                  <dd className="font-medium text-slate-800 tabular-nums">{formatJp(row.jp)}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">Materi · Tugas</dt>
@@ -134,7 +138,12 @@ export default function TeachersTab({ data, params, status, onStatus }) {
           ))}
         </ul>
       )}
-      <TeacherDetailModal id={openId} params={params} onClose={() => setOpenId(null)} />
+      <TeacherDetailModal
+        id={openId}
+        params={params}
+        canIssue={canIssue}
+        onClose={() => setOpenId(null)}
+      />
     </div>
   )
 }

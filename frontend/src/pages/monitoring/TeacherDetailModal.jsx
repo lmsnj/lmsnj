@@ -1,17 +1,32 @@
-import { History } from 'lucide-react'
-import { monitoringApi } from '../../api/monitoring'
+import { FileWarning, History } from 'lucide-react'
+import { useState } from 'react'
+import { lettersApi, monitoringApi } from '../../api/monitoring'
 import Alert from '../../components/Alert'
+import Button from '../../components/Button'
 import Modal from '../../components/Modal'
 import StatusBadge, { RateBar } from '../../components/monitoring/StatusBadge'
 import Spinner from '../../components/Spinner'
 import useFetch from '../../hooks/useFetch'
-import { formatDateTime, formatProgress, periodLabel } from '../../utils/monitoring'
+import {
+  formatDateTime,
+  formatJp,
+  formatProgress,
+  officialJpLabel,
+  periodLabel,
+} from '../../utils/monitoring'
+import LetterFormModal from './LetterFormModal'
+import { LetterList, LetterViewModal } from './LettersTab'
 
 const load = (params) => (params.id ? monitoringApi.teacher(params) : Promise.resolve(null))
+const loadLetters = ({ id }) => (id ? lettersApi.list({ teacher: id }) : Promise.resolve([]))
 
-// Rincian satu guru: capaian indikator, rincian per kelas-mapel, dan riwayat aktivitas di periode.
-export default function TeacherDetailModal({ id, params, onClose }) {
+// Rincian satu guru: capaian indikator, JP, rincian per kelas-mapel, riwayat aktivitas & surat
+// teguran. Kepala Sekolah (`canIssue`) bisa membuat surat teguran dari sini.
+export default function TeacherDetailModal({ id, params, canIssue, onClose }) {
   const { data, error, loading } = useFetch(load, { ...params, id })
+  const letters = useFetch(loadLetters, { id })
+  const [writing, setWriting] = useState(null)
+  const [openLetter, setOpenLetter] = useState(null)
   const teacher = data?.teacher
   return (
     <Modal
@@ -44,6 +59,18 @@ export default function TeacherDetailModal({ id, params, onClose }) {
               />
             </div>
           </div>
+
+          {teacher.jp && (
+            <section className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+              <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+                JP terlaksana
+              </p>
+              <p className="text-xl font-bold text-slate-900 tabular-nums">
+                {formatJp(teacher.jp)}
+              </p>
+              <p className="text-xs text-slate-500">{officialJpLabel(teacher.jp)}</p>
+            </section>
+          )}
 
           <section>
             <h3 className="mb-2 font-semibold text-slate-900">Capaian indikator</h3>
@@ -86,6 +113,7 @@ export default function TeacherDetailModal({ id, params, onClose }) {
                     <tr>
                       <th className="py-1 pr-3 font-medium">Kelas – Mapel</th>
                       <th className="py-1 pr-3 font-medium">Presensi diisi</th>
+                      <th className="py-1 pr-3 font-medium">JP</th>
                       <th className="py-1 pr-3 font-medium">Materi</th>
                       <th className="py-1 pr-3 font-medium">Tugas</th>
                       <th className="py-1 pr-3 font-medium">Penilaian</th>
@@ -101,6 +129,9 @@ export default function TeacherDetailModal({ id, params, onClose }) {
                         <td className="py-2 pr-3">
                           {row.meetings_recorded} / {row.meetings_scheduled}
                         </td>
+                        <td className="py-2 pr-3 whitespace-nowrap">
+                          {row.jp?.recorded ?? 0} / {row.jp?.scheduled ?? 0}
+                        </td>
                         <td className="py-2 pr-3">{row.counts.materi}</td>
                         <td className="py-2 pr-3">{row.counts.tugas}</td>
                         <td className="py-2 pr-3">{row.counts.nilai}</td>
@@ -110,6 +141,24 @@ export default function TeacherDetailModal({ id, params, onClose }) {
                   </tbody>
                 </table>
               </div>
+            )}
+          </section>
+
+          <section>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 font-semibold text-slate-900">
+                <FileWarning className="size-4 text-brand-600" aria-hidden="true" /> Surat teguran
+              </h3>
+              {canIssue && (
+                <Button size="sm" onClick={() => setWriting(teacher.id)}>
+                  Buat Surat Teguran
+                </Button>
+              )}
+            </div>
+            {letters.error ? (
+              <Alert type="error">{letters.error}</Alert>
+            ) : (
+              <LetterList letters={letters.data ?? []} onOpen={setOpenLetter} />
             )}
           </section>
 
@@ -135,6 +184,20 @@ export default function TeacherDetailModal({ id, params, onClose }) {
           </section>
         </div>
       )}
+      <LetterFormModal
+        key={`form-${writing ?? 'none'}`}
+        teacherId={writing}
+        params={params}
+        onClose={() => setWriting(null)}
+        onIssued={letters.reload}
+      />
+      <LetterViewModal
+        key={`letter-${openLetter?.id ?? 'none'}`}
+        letter={openLetter}
+        canIssue={canIssue}
+        onClose={() => setOpenLetter(null)}
+        onChanged={letters.reload}
+      />
     </Modal>
   )
 }

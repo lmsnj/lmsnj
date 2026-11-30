@@ -1,4 +1,4 @@
-import { CalendarX, ClipboardX, UserX, Users } from 'lucide-react'
+import { CalendarX, ClipboardX, Clock, UserX, Users } from 'lucide-react'
 import { formatDateTime, formatDay } from '../../utils/monitoring'
 
 function Section({ icon: Icon, title, description, count, children }) {
@@ -41,6 +41,20 @@ function List({ items }) {
 export default function AlertsTab({ data }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
+      <Section
+        icon={Clock}
+        title="JP terlaksana rendah"
+        description={`JP terlaksana di bawah ${data.min_jp}% dari JP terjadwal di periode ini.`}
+        count={data.low_jp.length}
+      >
+        <List
+          items={data.low_jp.map((t) => ({
+            key: t.id,
+            title: t.full_name,
+            meta: `${t.recorded} dari ${t.scheduled} JP (${t.rate}%)`,
+          }))}
+        />
+      </Section>
       <Section
         icon={UserX}
         title="Guru tanpa aktivitas"

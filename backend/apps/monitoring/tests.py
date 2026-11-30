@@ -188,7 +188,8 @@ class AccessTests(MonitoringData):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertIn("belum dinyalakan", str(response.data["detail"]))
         self.assertEqual(
-            self.get(self.headmaster, "access").data, {"allowed": False, "feature": False, "position": None}
+            self.get(self.headmaster, "access").data,
+            {"allowed": False, "feature": False, "position": None, "can_issue": False},
         )
 
     def test_positions_follow_setting(self):

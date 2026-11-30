@@ -56,3 +56,14 @@ test('indikator yang belum dipakai & baris baru', () => {
   assert.deepEqual(newIndicatorRow(catalog[1]), { code: 'materi', weight: 0, target: 1 })
   assert.deepEqual(newIndicatorRow(catalog[0]), { code: 'presensi', weight: 0 })
 })
+
+test('formatJp & officialJpLabel', async () => {
+  const { formatJp, officialJpLabel } = await import('./monitoring.js')
+  assert.equal(formatJp({ scheduled: 24, recorded: 18, rate: 75 }), '18 / 24 JP (75%)')
+  assert.equal(formatJp({ scheduled: 0 }), '–')
+  assert.match(
+    officialJpLabel({ weekly: 24, weekly_source: 'distribusi', official: 103.2 }),
+    /Distribusi JP/,
+  )
+  assert.equal(officialJpLabel({ weekly: null }), 'JP resmi belum diisi')
+})

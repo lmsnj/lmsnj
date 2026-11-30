@@ -22,6 +22,7 @@ import { saveBlob } from '../../utils/media'
 import { EMPTY_FILTERS, filterParams, formatPercent, periodLabel } from '../../utils/monitoring'
 import AlertsTab from './AlertsTab'
 import ClassroomsTab from './ClassroomsTab'
+import LettersTab from './LettersTab'
 import MonitoringFilters from './MonitoringFilters'
 import SummaryTab from './SummaryTab'
 import TeachersTab from './TeachersTab'
@@ -37,6 +38,7 @@ const TABS = [
   { id: 'guru', label: 'Progres Guru' },
   { id: 'kelas', label: 'Per Kelas' },
   { id: 'peringatan', label: 'Peringatan' },
+  { id: 'surat', label: 'Surat Teguran' },
 ]
 
 function TabState({ state, children }) {
@@ -64,6 +66,9 @@ export default function MonitoringPage() {
   const params = filterParams(filters)
 
   const options = useFetch(monitoringApi.options)
+  // can_issue = Kepala Sekolah boleh menerbitkan surat teguran.
+  const access = useFetch(monitoringApi.access)
+  const canIssue = Boolean(access.data?.can_issue)
   const summary = useFetch(monitoringApi.summary, params)
   const teachers = useFetch(loadTeachers, { ...params, enabled: tab === 'guru' })
   const alerts = useFetch(loadAlerts, { ...params, enabled: tab === 'peringatan' })
@@ -114,6 +119,10 @@ export default function MonitoringPage() {
                   icon: CalendarCheck,
                   content: `Presensi diisi ${formatPercent(data.attendance_filled_rate)}`,
                 },
+                {
+                  icon: ClipboardCheck,
+                  content: `JP terlaksana ${formatPercent(data.jp_rate)}`,
+                },
               ]
             : []
         }
@@ -145,13 +154,22 @@ export default function MonitoringPage() {
       )}
       {tab === 'guru' && (
         <TabState state={teachers}>
-          {(d) => <TeachersTab data={d} params={params} status={status} onStatus={setStatus} />}
+          {(d) => (
+            <TeachersTab
+              data={d}
+              params={params}
+              status={status}
+              onStatus={setStatus}
+              canIssue={canIssue}
+            />
+          )}
         </TabState>
       )}
       {tab === 'kelas' && (
         <TabState state={options}>{(d) => <ClassroomsTab options={d} params={params} />}</TabState>
       )}
       {tab === 'peringatan' && <TabState state={alerts}>{(d) => <AlertsTab data={d} />}</TabState>}
+      {tab === 'surat' && <LettersTab canIssue={canIssue} />}
     </div>
   )
 }

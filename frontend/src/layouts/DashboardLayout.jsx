@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { monitoringApi } from '../api/monitoring'
+import { lettersApi, monitoringApi } from '../api/monitoring'
 import { schoolSettingsApi } from '../api/schoolSettings'
 import ChatToasts from '../components/ChatToasts'
 import ErrorBoundary from '../components/ErrorBoundary'
@@ -20,6 +20,9 @@ const loadEffectiveSettings = () => schoolSettingsApi.effective()
 // Izin menu Monitoring; hanya ditanyakan jika fiturnya menyala (fitur mati = tanpa request baru).
 const loadMonitoringAccess = ({ enabled }) =>
   enabled ? monitoringApi.access().catch(() => null) : Promise.resolve(null)
+// Jumlah surat teguran yang belum dibaca guru (badge menu Surat Saya).
+const loadUnreadLetters = ({ enabled }) =>
+  enabled ? lettersApi.unreadCount().catch(() => null) : Promise.resolve(null)
 
 // Akun yang belum terdaftar di sekolah mana pun tidak punya data untuk ditampilkan.
 function NoSchoolNotice({ role }) {
@@ -57,6 +60,12 @@ export default function DashboardLayout() {
     user: user.id,
   })
   const access = { monitoring: Boolean(monitoring.data?.allowed) }
+  const unreadLetters = useFetch(loadUnreadLetters, {
+    enabled: Boolean(features?.monitoring) && user.role === ROLES.TEACHER,
+    school: school?.id ?? null,
+    user: user.id,
+    path: location.pathname,
+  })
   const nav = filterNavByFeatures(navigationFor(user.role, school), features, access)
   // Pesan obrolan baru: badge menu, isi lonceng, dan pemberitahuan melayang. Di Ruang Obrolan
   // sendiri pemberitahuan melayang tidak perlu (daftar percakapan sudah terlihat).
@@ -76,7 +85,7 @@ export default function DashboardLayout() {
         <SidebarLayout
           banner={<ImpersonationBanner />}
           nav={nav}
-          badges={{ chat: chat.unread }}
+          badges={{ chat: chat.unread, letters: unreadLetters.data?.count ?? 0 }}
           chat={chat.conversations}
           notice={showNoSchool && <NoSchoolNotice role={user.role} />}
         >

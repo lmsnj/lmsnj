@@ -1,10 +1,11 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from . import views
+from . import letter_views, views
 
 router = SimpleRouter()
 router.register("monitoring/leaders", views.LeadershipAccessViewSet, basename="monitoring-leader")
+router.register("monitoring/letters", letter_views.WarningLetterViewSet, basename="monitoring-letter")
 
 urlpatterns = [
     path("monitoring/access/", views.AccessView.as_view(), name="monitoring-access"),
@@ -17,5 +18,7 @@ urlpatterns = [
     path("monitoring/students/<int:pk>/", views.StudentReportView.as_view(), name="monitoring-student"),
     path("monitoring/alerts/", views.AlertsView.as_view(), name="monitoring-alerts"),
     path("monitoring/export/", views.ExportView.as_view(), name="monitoring-export"),
+    path("monitoring/letterhead/", letter_views.LetterheadView.as_view(), name="monitoring-letterhead"),
+    path("monitoring/contacts/<int:pk>/", letter_views.ContactView.as_view(), name="monitoring-contact"),
     *router.urls,
 ]

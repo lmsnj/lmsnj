@@ -124,6 +124,9 @@ class Indicator:
 INDICATORS = (
     Indicator("presensi", "Presensi diisi", "Pertemuan terjadwal yang presensinya sudah diisi."),
     Indicator(
+        "jp", "JP terlaksana", "Jam pelajaran terjadwal yang presensinya sudah diisi (dihitung per JP)."
+    ),
+    Indicator(
         "nilai",
         "Penilaian diinput",
         "Penilaian langsung yang dibuat + tugas yang sudah dinilai.",
@@ -357,6 +360,17 @@ SETTINGS = [
         "choice",
         "minggu_ini",
         options=(("minggu_ini", "Minggu ini"), ("bulan_ini", "Bulan ini"), ("semester_ini", "Semester ini")),
+    ),
+    Setting(
+        "monitoring.batas_jp",
+        "monitoring",
+        "Peringatan JP terlaksana rendah",
+        "int",
+        80,
+        min=1,
+        max=100,
+        unit="%",
+        help="Guru dengan JP terlaksana di bawah batas ini muncul di Peringatan.",
     ),
     Setting(
         "monitoring.batas_kehadiran",

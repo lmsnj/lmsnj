@@ -103,29 +103,43 @@ def _local_date(moment):
     return timezone.localtime(moment).date()
 
 
+# Menit per JP untuk sekolah tanpa jadwal aktif (JP dihitung dari durasi sesi).
+MINUTES_PER_JP = 45
+
+
+def session_jp(minutes):
+    return max(1, round(minutes / MINUTES_PER_JP))
+
+
 def meeting_stats(school, assignments, date_from, date_to):
-    """Pertemuan terjadwal & tercatat per pengampu.
+    """Pertemuan & JP terjadwal vs tercatat per pengampu.
 
     Mengembalikan {"has_timetable", "timetable_assignments" (id pengampu yang ada di jadwal),
     "by_assignment": {id: {"scheduled", "recorded", "days": set(tanggal)}},
+    "jp": {id pengampu: {kunci jam: [bobot JP, tercatat?]}}, "weekly_slots": {id: set(id jam)},
     "by_day": {tanggal: [terjadwal, tercatat]}, "missing": [(id pengampu, tanggal)]}.
+
+    Kunci jam JP = (tanggal, id jam pelajaran), jadi kelas gabungan (guru sama, jam sama, beberapa
+    kelas) cukup dihitung sekali saat digabung per guru (`teacher_jp`). Tanpa jadwal: satu sesi =
+    durasi / 45 menit JP.
     """
     ids = [a.id for a in assignments]
     today = timezone.localdate()
     stats = defaultdict(lambda: {"scheduled": 0, "recorded": 0, "days": set()})
+    jp = defaultdict(dict)
     by_day = defaultdict(lambda: [0, 0])
     missing = []
 
     # Sesi di periode: {(pengampu, tanggal): [jumlah sesi, jumlah yang presensinya diisi]}
     sessions = defaultdict(lambda: [0, 0])
-    rows = (
+    session_rows = list(
         TeachingSession.objects.filter(
             teaching_assignment_id__in=ids, starts_at__date__gte=date_from, starts_at__date__lte=date_to
         )
         .annotate(recorded=Exists(Attendance.objects.filter(session=OuterRef("pk"))))
-        .values_list("teaching_assignment_id", "starts_at", "recorded")
+        .values_list("id", "teaching_assignment_id", "starts_at", "duration_minutes", "recorded")
     )
-    for assignment_id, starts_at, recorded in rows:
+    for _pk, assignment_id, starts_at, _minutes, recorded in session_rows:
         cell = sessions[(assignment_id, _local_date(starts_at))]
         cell[0] += 1
         cell[1] += int(recorded)
@@ -143,10 +157,15 @@ def meeting_stats(school, assignments, date_from, date_to):
             by_day[day][1] += recorded
             if recorded < count and day < today:
                 missing.extend([(assignment_id, day)] * (count - recorded))
+        for pk, assignment_id, starts_at, minutes, recorded in session_rows:
+            if _local_date(starts_at) <= today:
+                jp[assignment_id][("sesi", pk)] = [session_jp(minutes), bool(recorded)]
         return {
             "has_timetable": False,
             "timetable_assignments": set(),
             "by_assignment": stats,
+            "jp": jp,
+            "weekly_slots": {},
             "by_day": by_day,
             "missing": missing,
         }
@@ -158,12 +177,12 @@ def meeting_stats(school, assignments, date_from, date_to):
         time_slot__timetable=timetable, teaching_assignment_id__in=ids
     ).select_related("time_slot", "teaching_assignment")
     entries_by_day = defaultdict(list)
-    in_timetable = set()
+    weekly_slots = defaultdict(set)
     for entry in entries:
         entries_by_day[entry.time_slot.day].append(entry)
-        in_timetable.add(entry.teaching_assignment_id)
+        weekly_slots[entry.teaching_assignment_id].add(entry.time_slot_id)
 
-    planned = Counter()
+    planned = defaultdict(list)  # (pengampu, tanggal) -> [blok berisi jam], urut jam mulai
     now = timezone.localtime().time()
     day = max(date_from, timetable.effective_from)
     while day <= min(date_to, today):
@@ -171,10 +190,11 @@ def meeting_stats(school, assignments, date_from, date_to):
             # Pelajaran hari ini yang belum dimulai belum menjadi target.
             if day == today and block["slots"][0].starts_at > now:
                 continue
-            planned[(block["assignment"].id, day)] += 1
+            planned[(block["assignment"].id, day)].append(block["slots"])
         day += timedelta(days=1)
 
-    for (assignment_id, day), count in planned.items():
+    for (assignment_id, day), blocks in planned.items():
+        count = len(blocks)
         recorded = min(count, sessions[(assignment_id, day)][1])
         stats[assignment_id]["scheduled"] += count
         stats[assignment_id]["recorded"] += recorded
@@ -183,12 +203,50 @@ def meeting_stats(school, assignments, date_from, date_to):
         by_day[day][1] += recorded
         if recorded < count and day < today:
             missing.extend([(assignment_id, day)] * (count - recorded))
+        # Sesi berpresensi dipasangkan ke blok paling awal hari itu.
+        for index, slots in enumerate(sorted(blocks, key=lambda b: b[0].starts_at)):
+            for slot in slots:
+                jp[assignment_id][(day, slot.pk)] = [1, index < recorded]
     return {
         "has_timetable": True,
-        "timetable_assignments": in_timetable,
+        "timetable_assignments": set(weekly_slots),
         "by_assignment": stats,
+        "jp": jp,
+        "weekly_slots": weekly_slots,
         "by_day": by_day,
         "missing": missing,
+    }
+
+
+def teacher_jp(meetings, assignments, weeks):
+    """JP satu guru: {"scheduled", "recorded", "rate", "weekly", "official"}.
+
+    `weekly` = JP per pekan resmi (Distribusi JP, `weekly_hours`), atau jumlah jam di jadwal mingguan
+    jika belum diisi; `official` = weekly x jumlah pekan periode (pembanding)."""
+    merged = {}
+    for assignment in assignments:
+        for key, (weight, recorded) in meetings["jp"].get(assignment.id, {}).items():
+            old = merged.get(key)
+            merged[key] = [weight, recorded or (old is not None and old[1])]
+    scheduled = sum(weight for weight, _ in merged.values())
+    recorded = sum(weight for weight, done in merged.values() if done)
+    hours = [a.weekly_hours for a in assignments if a.weekly_hours]
+    if hours:
+        weekly, source = sum(hours), "distribusi"
+    else:
+        slots = (
+            set().union(*(meetings["weekly_slots"].get(a.id, set()) for a in assignments))
+            if assignments
+            else set()
+        )
+        weekly, source = (len(slots) or None), "jadwal"
+    return {
+        "scheduled": scheduled,
+        "recorded": recorded,
+        "rate": round(recorded / scheduled * 100, 1) if scheduled else None,
+        "weekly": weekly,
+        "weekly_source": source if weekly else None,
+        "official": round(weekly * weeks, 1) if weekly else None,
     }
 
 
@@ -371,8 +429,13 @@ def teacher_progress(school, period, filters):
         else:
             classes = len(own)
 
-        achieved = {"presensi": recorded, "aktivitas": len(days[teacher.pk] & teaching_days)}
-        targets = {"presensi": scheduled, "aktivitas": len(teaching_days)}
+        jp = teacher_jp(meetings, own, weeks)
+        achieved = {
+            "presensi": recorded,
+            "aktivitas": len(days[teacher.pk] & teaching_days),
+            "jp": jp["recorded"],
+        }
+        targets = {"presensi": scheduled, "aktivitas": len(teaching_days), "jp": jp["scheduled"]}
         for code in COUNTED:
             achieved[code] = counts[code].get(teacher.pk, 0)
         items = []
@@ -403,6 +466,7 @@ def teacher_progress(school, period, filters):
                 "assignments": [_assignment_label(a) for a in own],
                 "meetings_scheduled": scheduled,
                 "meetings_recorded": recorded,
+                "jp": jp,
                 "counts": {code: achieved[code] for code in COUNTED},
                 "active_days": len(days[teacher.pk]),
                 "indicators": items,
@@ -474,6 +538,8 @@ def school_summary(school, period, filters):
     statuses = Counter(row["status"] for row in rows)
     scheduled = sum(row["meetings_scheduled"] for row in rows)
     recorded = sum(row["meetings_recorded"] for row in rows)
+    jp_scheduled = sum(row["jp"]["scheduled"] for row in rows)
+    jp_recorded = sum(row["jp"]["recorded"] for row in rows)
     assignments = scoped_assignments(school, filters)
     totals = {
         code: sum(values.values())
@@ -491,6 +557,9 @@ def school_summary(school, period, filters):
         "meetings_scheduled": scheduled,
         "meetings_recorded": recorded,
         "attendance_filled_rate": round(recorded / scheduled * 100, 1) if scheduled else None,
+        "jp_scheduled": jp_scheduled,
+        "jp_recorded": jp_recorded,
+        "jp_rate": round(jp_recorded / jp_scheduled * 100, 1) if jp_scheduled else None,
         "totals": totals,
         "trend": weekly_trend(school, assignments, period["date_to"]),
     }
@@ -605,6 +674,7 @@ def teacher_detail(school, teacher, period):
     for assignment in assignments:
         counts = content_counts(team_ids([assignment]), period["date_from"], period["date_to"])
         stats = meetings["by_assignment"][assignment.id]
+        jp = teacher_jp(meetings, [assignment], weeks_in(period["date_from"], period["date_to"]))
         breakdown.append(
             {
                 "id": assignment.id,
@@ -613,6 +683,7 @@ def teacher_detail(school, teacher, period):
                 "classroom_id": assignment.classroom_id,
                 "meetings_scheduled": stats["scheduled"],
                 "meetings_recorded": stats["recorded"],
+                "jp": jp,
                 "counts": {code: counts[code].get(teacher.pk, 0) for code in COUNTED},
             }
         )
@@ -849,6 +920,7 @@ def alerts(school, period, filters):
     reader = SettingReader(school)
     idle_days = reader.get("monitoring.peringatan_hari")
     min_attendance = reader.get("monitoring.batas_kehadiran")
+    min_jp = reader.get("monitoring.batas_jp")
     now = timezone.now()
     assignments = scoped_assignments(school, filters)
     by_id = {a.id: a for a in assignments}
@@ -863,6 +935,13 @@ def alerts(school, period, filters):
             idle.append({"id": teacher.pk, "full_name": teacher.full_name, "last_activity": last})
 
     meetings = meeting_stats(school, assignments, period["date_from"], period["date_to"])
+    weeks = weeks_in(period["date_from"], period["date_to"])
+    low_jp = []
+    for teacher in teachers:
+        own = [a for a in assignments if a.teacher_id == teacher.pk]
+        jp = teacher_jp(meetings, own, weeks)
+        if jp["rate"] is not None and jp["rate"] < min_jp:
+            low_jp.append({"id": teacher.pk, "full_name": teacher.full_name, **jp})
     missing = []
     for assignment_id, day in sorted(meetings["missing"], key=lambda m: m[1], reverse=True)[:LIST_LIMIT]:
         assignment = by_id[assignment_id]
@@ -910,6 +989,8 @@ def alerts(school, period, filters):
         "min_attendance": min_attendance,
         "stale_grade_days": STALE_GRADE_DAYS,
         "idle_teachers": idle,
+        "min_jp": min_jp,
+        "low_jp": low_jp,
         "missing_attendance": missing,
         "missing_attendance_total": len(meetings["missing"]),
         "stale_classrooms": stale,

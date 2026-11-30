@@ -89,6 +89,10 @@ export default function MonitoringPrintPage() {
                     'Presensi diisi',
                     `${formatPercent(data.summary.attendance_filled_rate)} (${data.summary.meetings_recorded} dari ${data.summary.meetings_scheduled} pertemuan)`,
                   ],
+                  [
+                    'JP terlaksana',
+                    `${formatPercent(data.summary.jp_rate)} (${data.summary.jp_recorded} dari ${data.summary.jp_scheduled} JP)`,
+                  ],
                   ['Materi dibuat', data.summary.totals.materi],
                   ['Tugas diberikan', data.summary.totals.tugas],
                   ['Penilaian diinput', data.summary.totals.nilai],
@@ -113,6 +117,7 @@ export default function MonitoringPrintPage() {
                     'No',
                     'Nama Guru',
                     'Presensi',
+                    'JP',
                     'Materi',
                     'Tugas',
                     'Nilai',
@@ -134,6 +139,9 @@ export default function MonitoringPrintPage() {
                     <td className="border border-slate-400 px-1.5 py-1">{row.full_name}</td>
                     <td className="border border-slate-400 px-1.5 py-1 whitespace-nowrap">
                       {row.meetings_recorded}/{row.meetings_scheduled}
+                    </td>
+                    <td className="border border-slate-400 px-1.5 py-1 whitespace-nowrap">
+                      {row.jp.recorded}/{row.jp.scheduled}
                     </td>
                     <td className="border border-slate-400 px-1.5 py-1">{row.counts.materi}</td>
                     <td className="border border-slate-400 px-1.5 py-1">{row.counts.tugas}</td>

@@ -52,6 +52,9 @@ def build_workbook(school, summary, progress, alerts):
         ("Pertemuan terjadwal", summary["meetings_scheduled"]),
         ("Pertemuan yang presensinya diisi", summary["meetings_recorded"]),
         ("Persentase presensi diisi", _percent(summary["attendance_filled_rate"])),
+        ("JP terjadwal", summary["jp_scheduled"]),
+        ("JP terlaksana", summary["jp_recorded"]),
+        ("Persentase JP terlaksana", _percent(summary["jp_rate"])),
         ("Materi dibuat", summary["totals"]["materi"]),
         ("Tugas diberikan", summary["totals"]["tugas"]),
         ("Penilaian diinput", summary["totals"]["nilai"]),
@@ -69,6 +72,10 @@ def build_workbook(school, summary, progress, alerts):
         "Kelas – Mapel",
         "Pertemuan Terjadwal",
         "Presensi Diisi",
+        "JP Terjadwal",
+        "JP Terlaksana",
+        "% JP",
+        "JP Resmi x Pekan",
         "Materi",
         "Tugas",
         "Penilaian",
@@ -88,6 +95,10 @@ def build_workbook(school, summary, progress, alerts):
                 "; ".join(row["assignments"]),
                 row["meetings_scheduled"],
                 row["meetings_recorded"],
+                row["jp"]["scheduled"],
+                row["jp"]["recorded"],
+                _percent(row["jp"]["rate"]),
+                "-" if row["jp"]["official"] is None else row["jp"]["official"],
                 row["counts"]["materi"],
                 row["counts"]["tugas"],
                 row["counts"]["nilai"],
@@ -104,6 +115,10 @@ def build_workbook(school, summary, progress, alerts):
     rows = [
         ["Guru tanpa aktivitas", t["full_name"], f"Terakhir: {_time(t['last_activity'])}"]
         for t in alerts["idle_teachers"]
+    ]
+    rows += [
+        ["JP terlaksana rendah", t["full_name"], f"{t['recorded']} dari {t['scheduled']} JP ({t['rate']}%)"]
+        for t in alerts["low_jp"]
     ]
     rows += [
         ["Presensi belum diisi", m["teacher"], f"{m['subject']} – {m['classroom']}, {_date(m['date'])}"]

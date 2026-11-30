@@ -1,4 +1,12 @@
-import { BookOpen, CalendarCheck, ClipboardCheck, ClipboardPen, Star, Users } from 'lucide-react'
+import {
+  BookOpen,
+  CalendarCheck,
+  Clock,
+  ClipboardCheck,
+  ClipboardPen,
+  Star,
+  Users,
+} from 'lucide-react'
 import ChartCard from '../../components/charts/ChartCard'
 import ColumnChart from '../../components/charts/ColumnChart'
 import { StatCard, StatGrid } from '../../components/Dashboard'
@@ -40,6 +48,12 @@ export default function SummaryTab({ data, onStatus }) {
           hint={`${data.meetings_recorded} dari ${data.meetings_scheduled} pertemuan ${
             data.has_timetable ? 'terjadwal' : '(sesi dibuat guru)'
           }`}
+        />
+        <StatCard
+          icon={Clock}
+          label="JP terlaksana"
+          value={formatPercent(data.jp_rate)}
+          hint={`${data.jp_recorded} dari ${data.jp_scheduled} JP terjadwal`}
         />
         <StatCard icon={BookOpen} label="Materi dibuat" value={formatNumber(data.totals.materi)} />
         <StatCard

@@ -3,8 +3,10 @@ import { authApi } from '../api/auth'
 import Alert from '../components/Alert'
 import Button from '../components/Button'
 import PageHeader from '../components/PageHeader'
+import WhatsAppCard from '../components/monitoring/WhatsAppCard'
 import TextField from '../components/TextField'
 import useAuth from '../hooks/useAuth'
+import useFeature from '../hooks/useFeature'
 import useScrollToHash from '../hooks/useScrollToHash'
 import { ROLE_LABELS, ROLES } from '../utils/constants'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
@@ -13,6 +15,8 @@ const EMPTY_FORM = { old_password: '', new_password: '', confirm_password: '' }
 
 export default function ProfilePage() {
   const { user } = useAuth()
+  // Nomor WA untuk surat resmi (fitur Monitoring); tidak tampil saat "masuk sebagai".
+  const showWhatsapp = useFeature('monitoring') && user.role === ROLES.TEACHER && !user.impersonator
   // Menu "Ganti Password" di header membuka /profil#ganti-password.
   useScrollToHash()
   const [form, setForm] = useState(EMPTY_FORM)
@@ -70,6 +74,8 @@ export default function ProfilePage() {
             Perubahan data akun dilakukan oleh admin sekolah.
           </p>
         </section>
+
+        {showWhatsapp && <WhatsAppCard userId={user.id} />}
 
         <section
           id="ganti-password"

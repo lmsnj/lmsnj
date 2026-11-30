@@ -256,6 +256,23 @@ Pola yang wajib dipakai ulang:
   halaman `/monitoring` (`pages/monitoring/`: Ringkasan, Progres Guru + `TeacherDetailModal` riwayat, Per Kelas + siswa,
   Peringatan), ekspor Excel (`export.py`), cetak/PDF `/cetak/monitoring` (kop Identitas + tanda tangan diketik), fungsi
   murni `utils/monitoring.js`.
+  **JP terlaksana** (Tahap 8b): `services.meeting_stats` juga mengembalikan `jp` = {pengampu: {(tanggal, id jam): [bobot,
+  tercatat]}} — blok berpresensi dipasangkan ke blok paling awal hari itu; tanpa jadwal = sesi (durasi/45 menit JP).
+  `teacher_jp` menggabungkan per guru (kelas gabungan dihitung sekali) + `weekly` = JP resmi (`weekly_hours` Distribusi
+  JP) atau jam di jadwal mingguan. Indikator katalog `jp`, peringatan `low_jp` (`monitoring.batas_jp`, bawaan 80%), kolom
+  JP di Progres Guru/rincian/Excel/cetak.
+  **Surat teguran** (Tahap 8b, `letters.py`, `letter_views.py`): `WarningLetter` (nomor urut per sekolah per tahun dari
+  `Letterhead.number_format` {no}/{bulan}/{tahun}/{kode}; tingkat Teguran I-III, saran = jumlah surat terkirim + 1; isi
+  dari `draft_letter` (temuan Monitoring) bisa diedit; kop & penanda tangan DISALIN saat terbit; tidak bisa diubah/dihapus,
+  hanya `cancel` dengan alasan; `read_at`, `whatsapp_sent_at`). Menerbitkan/batal/WA = HANYA Kepala Sekolah
+  (`letters.can_issue`: LeadershipAccess kepala_sekolah aktif + fitur menyala); pimpinan Monitoring melihat semua; guru
+  hanya miliknya (`?mine=1`, `read`, `unread-count`). `Letterhead` (kop per sekolah: yayasan, alamat, telp, email, web,
+  NPSN, kota, format nomor; nama/slogan/logo dari Identitas) diisi admin (`LetterheadPanel`). `TeacherContact.whatsapp`
+  (tabel baru, `normalize_whatsapp` -> 62...) diisi guru sendiri (Profil, `WhatsAppCard`), admin, atau Kepala Sekolah.
+  WA = tautan `wa.me/<nomor>?text=` berisi nomor/perihal + tautan `/surat?id=` (tanpa lampiran otomatis). Frontend:
+  `components/monitoring/LetterDocument.jsx` (surat ber-kop, dipakai pratinjau/Surat Saya/cetak), `LetterFormModal`,
+  `LetterShare`, `LettersTab` (tab Surat Teguran), halaman guru `/surat` (`MyLettersPage`, menu "Surat Saya" + badge
+  `letters`), cetak `/cetak/surat/:id`, fungsi murni `utils/letters.js`.
   Aturan fitur Mapel Umum: hanya MENAMBAH (tabel/endpoint/halaman baru), fitur lama tidak diubah, fitur baru dibungkus
   feature flag, migrasi bisa rollback, satu tahap per branch.
 - **TeachingAssignment** (pengampu): `teacher` + `subject` + `classroom` (semua PROTECT, kombinasi unik) → unit utama tempat materi & tugas ditempelkan. `weekly_hours` = JP resmi per minggu (opsional, dari distribusi JP).
@@ -837,6 +854,9 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | POST   | `/api/monitoring/log/` (`action: "presentasi"`, `material`) | Guru/admin: catat mode presentasi (tanpa fitur = diabaikan, 204) |
 | GET    | `/api/monitoring/{options,summary,teachers,alerts,export}/`, `/api/monitoring/teachers/{id}/`, `.../classrooms/{id}/`, `.../students/{id}/` (`period`, `date_from`, `date_to`, `major`, `category`, `classroom`, `teacher`) | Fitur `monitoring` menyala + jabatan di `monitoring.jabatan_akses` |
 | CRUD   | `/api/monitoring/leaders/` (`user`, `position`, `note`, `is_active`) | Admin (sekolah aktif): jabatan pimpinan |
+| GET/POST | `/api/monitoring/letters/` (GET `?teacher=`, `?mine=1`; POST `teacher`, `level`, `subject`, `body`, `period_from`, `period_to`, `snapshot`), `.../{id}/`, `.../draft/?teacher=&period=`, `.../unread-count/`, POST `.../{id}/read/`, `.../{id}/cancel/` (`reason`), `.../{id}/whatsapp/` | Terbit/draf/batal/WA: Kepala Sekolah. Baca: pimpinan Monitoring semua, guru miliknya (read). Fitur `monitoring` |
+| GET/PUT | `/api/monitoring/letterhead/` | GET login (sekolah aktif), PUT admin: kop surat |
+| GET/PUT | `/api/monitoring/contacts/{user_id}/` (`whatsapp`) | Pemilik akun, admin, Kepala Sekolah |
 | GET    | `/api/dashboard/statistics/`      | Admin (sekolah aktif): data grafik Statistik Sekolah — siswa per kelas, pengumpulan & kehadiran 8 minggu, rata-rata nilai per kelas (`apps/dashboard/statistics.py`) |
 | GET    | `/api/dashboard/`                 | Login; isi sesuai peran (admin: statistik & hal yang perlu ditindaklanjuti; guru: perlu dinilai & tenggat 7 hari; siswa: tugas tertunda, nilai & materi terbaru) |
 
@@ -888,5 +908,6 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   - [x] Tahap 4: Mode presentasi kelas
   - [x] Tahap 5: Kuis kartu QR (`apps/qr_quiz`, fitur `kuis_qr`; uji jarak baca di kelas asli menyusul)
   - [x] Tahap 8: Monitoring progres guru (`apps/monitoring`, fitur `monitoring`, indikator & bobot dinamis)
+  - [x] Tahap 8b: JP terlaksana + surat teguran Kepala Sekolah (kop resmi, kirim via aplikasi & WA)
 - [x] Tim pengampu & berbagi materi (MAT-TEAM-A..C): satu jalur belajar per kelas-mapel untuk beberapa
       guru, salin materi ke kelas lain, gabungkan materi kembar

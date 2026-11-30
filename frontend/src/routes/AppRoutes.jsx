@@ -56,6 +56,8 @@ const ReportPage = lazy(() => import('../pages/ReportPage'))
 const StatisticsPage = lazy(() => import('../pages/admin/StatisticsPage'))
 const MonitoringPage = lazy(() => import('../pages/monitoring/MonitoringPage'))
 const MonitoringPrintPage = lazy(() => import('../pages/monitoring/MonitoringPrintPage'))
+const MyLettersPage = lazy(() => import('../pages/monitoring/MyLettersPage'))
+const LetterPrintPage = lazy(() => import('../pages/monitoring/LetterPrintPage'))
 const SessionsPage = lazy(() => import('../pages/SessionsPage'))
 const TimetablePage = lazy(() => import('../pages/TimetablePage'))
 const AssessmentEditorPage = lazy(() => import('../pages/guru/AssessmentEditorPage'))
@@ -105,6 +107,7 @@ export default function AppRoutes() {
               <Route path="cetak/kartu-ujian/:id" element={<ExamCardsPrintPage />} />
               <Route path="cetak/kartu-qr" element={<QrCardsPrintPage />} />
               <Route path="cetak/monitoring" element={<MonitoringPrintPage />} />
+              <Route path="cetak/surat/:id" element={<LetterPrintPage />} />
             </Route>
           </Route>
           <Route element={<ProtectedRoute roles={ADMIN_ROLES} />}>
@@ -208,6 +211,7 @@ export default function AppRoutes() {
             <Route element={<ProtectedRoute roles={[...ADMIN_ROLES, ROLES.TEACHER]} />}>
               <Route element={<SchoolRoute />}>
                 <Route path="monitoring" element={<MonitoringPage />} />
+                <Route path="surat" element={<MyLettersPage />} />
               </Route>
             </Route>
           </Route>
