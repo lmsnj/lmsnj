@@ -17,6 +17,13 @@ export function formatSettingValue(setting, value) {
       return value.map((band) => `${band.label} ≥ ${band.min}`).join(', ')
     case 'weights':
       return value.map((item) => `${item.label} ${item.weight}%`).join(', ')
+    case 'indicators':
+      return value
+        .map((item) => {
+          const label = setting.indicators?.find((i) => i.code === item.code)?.label ?? item.code
+          return `${label} ${item.weight}%`
+        })
+        .join(', ')
     case 'fields':
       return (setting.fields ?? [])
         .map((field) => `${field.label} ${value[field.name]}${field.unit ? ` ${field.unit}` : ''}`)
@@ -56,10 +63,13 @@ export function totalWeight(items) {
 
 /**
  * Menu tanpa item yang fiturnya mati. Item menu boleh diberi `feature: '<kode>'`
- * (lihat layouts/navigation.js); item tanpa `feature` selalu tampil.
+ * (lihat layouts/navigation.js); item tanpa `feature` selalu tampil. Item dengan `access: '<kode>'`
+ * juga butuh izin khusus (`access[kode]` true), mis. Monitoring hanya untuk pimpinan.
  */
-export function filterNavByFeatures(nav, features) {
-  const visible = (item) => !item.feature || Boolean(features?.[item.feature])
+export function filterNavByFeatures(nav, features, access = {}) {
+  const visible = (item) =>
+    (!item.feature || Boolean(features?.[item.feature])) &&
+    (!item.access || Boolean(access?.[item.access]))
   return { ...nav, main: nav.main.filter(visible), more: (nav.more ?? []).filter(visible) }
 }
 
@@ -71,7 +81,7 @@ export function formatHistoryValue(value) {
     return value
       .map((item) => {
         if (typeof item !== 'object' || item === null) return String(item)
-        if ('weight' in item) return `${item.label} ${item.weight}%`
+        if ('weight' in item) return `${item.label ?? item.code} ${item.weight}%`
         if ('min' in item) return `${item.label} ≥ ${item.min}`
         return JSON.stringify(item)
       })

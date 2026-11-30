@@ -361,7 +361,7 @@ Uji coba dimulai dengan 3–4 guru mapel umum di beberapa kelas X, lalu diperlua
 - ☐ Tahap 5 — Kuis kartu QR (termasuk uji jarak baca di kelas sebenarnya)
 - ☐ Tahap 6 — LKPD cetak ber-QR + foto massal
 - ☐ Tahap 7 — Bobot nilai & laporan terpadu
-- ☐ Tahap 8 — Monitoring progres guru & laporan aktivitas (bisa dikerjakan segera setelah Tahap 1)
+- ☑ Tahap 8 — Monitoring progres guru & laporan aktivitas (`apps/monitoring`; indikator & bobot dinamis dari katalog, target per kelas-mapel per pekan)
 - ☐ Uji regresi setelah setiap tahap: semua fitur lama tetap berjalan, dan mematikan fitur baru mengembalikan LMS persis seperti sebelumnya
 - ☐ Uji sekolah kedua (data contoh): fitur bisa dinyalakan dan diatur tanpa mengubah kode
 

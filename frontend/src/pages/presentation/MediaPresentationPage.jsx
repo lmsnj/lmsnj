@@ -7,6 +7,7 @@ import PresentationStatus from '../../components/presentation/PresentationStatus
 import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
 import usePresentationBack from '../../hooks/usePresentationBack'
+import usePresentationLog from '../../hooks/usePresentationLog'
 import MediaPlayer from '../../mpi/MediaPlayer'
 
 // Tombol Lanjut/Kembali di pemutar media diberi penanda data-present (StepPlayer), jadi remote
@@ -21,6 +22,7 @@ function pressButton(root, ...names) {
 
 function Presentation({ material, settings, media, reload }) {
   const back = usePresentationBack()
+  usePresentationLog(material.id, settings.features?.monitoring)
   const { user } = useAuth()
   const stageRef = useRef(null)
 

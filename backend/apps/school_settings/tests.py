@@ -49,7 +49,13 @@ class RegistryTests(APITestCase):
                 [{"label": "Tugas", "weight": 50}, {"label": "Kuis", "weight": 40}],  # jumlah 90
                 [{"label": "", "weight": 100}],
             ],
-            "monitoring.indikator_guru": [[{"label": "Presensi", "weight": 100}]],  # label tetap
+            "monitoring.indikator_guru": [
+                [{"label": "Presensi", "weight": 100}],  # bentuk lama (tanpa kode)
+                [{"code": "presensi", "weight": 60}, {"code": "materi", "weight": 30}],  # jumlah 90
+                [{"code": "presensi", "weight": 50}, {"code": "presensi", "weight": 50}],  # ganda
+                [{"code": "materi", "weight": 100, "target": 0}],  # target di bawah batas
+                [{"code": "lainnya", "weight": 100}],
+            ],
             "lkpd.kompresi_foto": [{"max_px": 100, "quality": 70}, {"max_px": 1600}],
         }
         for key, values in bad.items():

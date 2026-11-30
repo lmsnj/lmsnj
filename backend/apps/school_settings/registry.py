@@ -12,6 +12,8 @@ Jenis isian (`kind`) dan bentuk nilainya:
 - weights  : [{"label", "weight"}] jumlah bobot 100; `fixed` = label tidak boleh diubah
 - fields   : {nama: angka} dengan batas per nama (`fields`)
 - mode     : kode mode kelas yang aktif di tabel ClassMode (pilihan dibaca dari database)
+- indicators: [{"code", "weight", "target"?}] indikator dari `INDICATORS` (dipilih bebas, tidak boleh
+            ganda), jumlah bobot 100; `target` hanya untuk indikator berjenis hitungan
 """
 
 from dataclasses import dataclass, field
@@ -69,6 +71,8 @@ class Setting:
             data["unit"] = self.unit
         if self.kind == "weights":
             data["fixed"] = self.fixed
+        if self.kind == "indicators":
+            data["indicators"] = [i.as_dict() for i in INDICATORS]
         if self.fields:
             data["fields"] = [
                 {"name": n, "label": label, "min": lo, "max": hi, "unit": unit}
@@ -93,6 +97,62 @@ def _bands(*pairs):
 
 def _weights(*pairs):
     return [{"label": label, "weight": weight} for label, weight in pairs]
+
+
+@dataclass(frozen=True)
+class Indicator:
+    """Indikator keaktifan guru yang bisa dihitung dari data LMS (Monitoring, Tahap 8).
+
+    `counted` = capaian berupa jumlah (materi, tugas, ...) yang dibandingkan dengan target
+    `target` per kelas-mapel per pekan; selain itu capaian = rasio yang targetnya diambil dari
+    jadwal mengajar (pertemuan / hari mengajar). Cara menghitung ada di apps/monitoring/scores.py.
+    """
+
+    code: str
+    label: str
+    help: str
+    counted: bool = False
+    target: float = 1
+
+    def as_dict(self):
+        data = {"code": self.code, "label": self.label, "help": self.help, "counted": self.counted}
+        if self.counted:
+            data["target"] = self.target
+        return data
+
+
+INDICATORS = (
+    Indicator("presensi", "Presensi diisi", "Pertemuan terjadwal yang presensinya sudah diisi."),
+    Indicator(
+        "nilai",
+        "Penilaian diinput",
+        "Penilaian langsung yang dibuat + tugas yang sudah dinilai.",
+        counted=True,
+        target=1,
+    ),
+    Indicator("materi", "Materi dibuat", "Materi pembelajaran baru.", counted=True, target=1),
+    Indicator(
+        "kuis",
+        "Kuis & asesmen",
+        "Lembar asesmen yang dibuat + sesi Kuis QR yang diselesaikan.",
+        counted=True,
+        target=0.5,
+    ),
+    Indicator("tugas", "Tugas diberikan", "Tugas baru untuk siswa.", counted=True, target=0.5),
+    Indicator("aktivitas", "Hari aktif di LMS", "Hari mengajar yang ada aktivitas guru di LMS."),
+)
+INDICATORS_BY_CODE = {i.code: i for i in INDICATORS}
+TARGET_MIN, TARGET_MAX = 0.1, 50
+
+
+def _indicators(*pairs):
+    rows = []
+    for code, weight in pairs:
+        row = {"code": code, "weight": weight}
+        if INDICATORS_BY_CODE[code].counted:
+            row["target"] = INDICATORS_BY_CODE[code].target
+        rows.append(row)
+    return rows
 
 
 SETTINGS = [
@@ -257,15 +317,20 @@ SETTINGS = [
             ("waka_kurikulum", "Waka Kurikulum"),
             ("waka_kesiswaan", "Waka Kesiswaan"),
             ("lainnya", "Jabatan lainnya"),
+            ("admin_sekolah", "Admin Sekolah"),
         ),
+        help="Jabatan ditetapkan di daftar Akses Pimpinan di bawah. Guru biasa tidak pernah bisa membuka.",
     ),
     Setting(
         "monitoring.indikator_guru",
         "monitoring",
-        "Bobot indikator keaktifan guru",
-        "weights",
-        _weights(("Presensi", 40), ("Nilai", 30), ("Materi", 20), ("Kuis", 10)),
-        fixed=True,
+        "Indikator & bobot keaktifan guru",
+        "indicators",
+        _indicators(("presensi", 40), ("nilai", 30), ("materi", 20), ("kuis", 10)),
+        help=(
+            "Pilih indikator yang dihitung, bobotnya (jumlah 100%), dan target per kelas-mapel per pekan. "
+            "Capaian setiap indikator maksimal 100%; skor = jumlah bobot × capaian."
+        ),
     ),
     Setting(
         "monitoring.ambang_status",
@@ -293,6 +358,17 @@ SETTINGS = [
         "minggu_ini",
         options=(("minggu_ini", "Minggu ini"), ("bulan_ini", "Bulan ini"), ("semester_ini", "Semester ini")),
     ),
+    Setting(
+        "monitoring.batas_kehadiran",
+        "monitoring",
+        "Peringatan kehadiran siswa rendah",
+        "int",
+        75,
+        min=1,
+        max=100,
+        unit="%",
+        help="Siswa dengan kehadiran di bawah batas ini muncul di Peringatan.",
+    ),
 ]
 
 FEATURES = [
@@ -307,6 +383,11 @@ FEATURES = [
     ),
     Feature("kuis_qr", "Kuis Kartu QR", "Kuis satu kelas memakai kartu QR, dipindai HP guru."),
     Feature("lkpd_foto", "LKPD Ber-QR & Foto Massal", "Bukti tugas kertas difoto dan masuk ke akun siswa."),
+    Feature(
+        "monitoring",
+        "Monitoring Progres Guru",
+        "Kepala Sekolah & Waka melihat keaktifan guru, kelas, dan siswa; aktivitas mulai dicatat.",
+    ),
 ]
 
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
@@ -405,6 +486,36 @@ def _check_weights(setting, value):
     return cleaned
 
 
+def _is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _check_indicators(setting, value):
+    if not isinstance(value, list) or not value or len(value) > len(INDICATORS):
+        raise ValidationError(f"Pilih 1 sampai {len(INDICATORS)} indikator.")
+    cleaned = []
+    for item in value:
+        indicator = INDICATORS_BY_CODE.get(item.get("code")) if isinstance(item, dict) else None
+        if indicator is None:
+            raise ValidationError("Indikator tidak dikenal.")
+        weight = item.get("weight")
+        if not _is_int(weight) or not 0 <= weight <= 100:
+            raise ValidationError(f"Bobot {indicator.label} harus bilangan bulat 0–100.")
+        row = {"code": indicator.code, "weight": weight}
+        if indicator.counted:
+            target = item.get("target", indicator.target)
+            if not _is_number(target) or not TARGET_MIN <= target <= TARGET_MAX:
+                raise ValidationError(f"Target {indicator.label} harus angka {TARGET_MIN}–{TARGET_MAX}.")
+            row["target"] = round(float(target), 2)
+        cleaned.append(row)
+    if len({row["code"] for row in cleaned}) != len(cleaned):
+        raise ValidationError("Indikator tidak boleh dipilih dua kali.")
+    total = sum(row["weight"] for row in cleaned)
+    if total != 100:
+        raise ValidationError(f"Jumlah bobot harus 100% (sekarang {total}%).")
+    return cleaned
+
+
 def _check_fields(setting, value):
     if not isinstance(value, dict) or set(value) != {f[0] for f in setting.fields}:
         raise ValidationError("Isian tidak lengkap.")
@@ -434,6 +545,7 @@ CHECKERS = {
     "weights": _check_weights,
     "fields": _check_fields,
     "mode": _check_mode,
+    "indicators": _check_indicators,
 }
 
 

@@ -1,4 +1,5 @@
 import {
+  Activity,
   BookOpen,
   CalendarClock,
   CalendarDays,
@@ -37,11 +38,21 @@ import { ROLES } from '../utils/constants'
  * - `more`  : item di bagian "Lainnya" pada sidebar.
  * - `feature`: kode fitur baru (registry.py backend); item hanya tampil jika fitur itu menyala di
  *              sekolah aktif (disaring DashboardLayout lewat utils/settings.js::filterNavByFeatures).
+ * - `access`: izin khusus selain peran, mis. 'monitoring' = hanya jabatan pimpinan yang diberi akses
+ *             (dicek DashboardLayout lewat /api/monitoring/access/; backend tetap memeriksa).
  */
 const PROFILE = { label: 'Profil Saya', icon: UserRound, to: '/profil' }
 const CHAT = { label: 'Ruang Obrolan', icon: MessagesSquare, to: '/obrolan', badge: 'chat' }
 const TIMETABLE = { label: 'Jadwal Pelajaran', icon: CalendarDays }
 const ANNOUNCEMENTS = { label: 'Pengumuman', icon: Megaphone, to: '/pengumuman' }
+// Monitoring progres guru (Mapel Umum Tahap 8): Kepala Sekolah, Waka, Super Admin (sesuai pengaturan).
+const MONITORING = {
+  label: 'Monitoring Guru',
+  icon: Activity,
+  to: '/monitoring',
+  feature: 'monitoring',
+  access: 'monitoring',
+}
 
 // Studio Media Interaktif; di mode yayasan = Pustaka Media global.
 const MEDIA_STUDIO = { label: 'Media Interaktif', icon: Sparkles, to: '/admin/media-interaktif' }
@@ -58,6 +69,7 @@ const ADMIN_MAIN = [
 const ADMIN_MORE = [
   { ...TIMETABLE, to: '/admin/jadwal' },
   { label: 'Statistik Sekolah', icon: ChartNoAxesCombined, to: '/admin/statistik' },
+  MONITORING,
   { label: 'Laporan Nilai', icon: ChartColumn, to: '/admin/laporan' },
   { label: 'Rekap Presensi', icon: UserCheck, to: '/admin/presensi' },
   { label: 'Status Pembayaran', icon: Wallet, to: '/admin/pembayaran' },
@@ -124,6 +136,7 @@ export const NAVIGATION = {
       { label: 'Laporan Kelas Wali', icon: ChartColumn, to: '/guru/laporan' },
       { label: 'Presensi Kelas Wali', icon: UserCheck, to: '/guru/presensi' },
       { label: 'Kartu Ujian Kelas Wali', icon: IdCard, to: '/guru/ujian' },
+      MONITORING,
       PROFILE,
     ],
   },

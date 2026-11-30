@@ -6,6 +6,7 @@ import PresentationStatus from '../../components/presentation/PresentationStatus
 import { ContentSlide, EndSlide, TitleSlide } from '../../components/presentation/Slides'
 import useFetch from '../../hooks/useFetch'
 import usePresentationBack from '../../hooks/usePresentationBack'
+import usePresentationLog from '../../hooks/usePresentationLog'
 import { buildSlides, moveSlide } from '../../utils/presentation'
 
 function Slide({ slide, material, dark }) {
@@ -16,6 +17,7 @@ function Slide({ slide, material, dark }) {
 
 function Presentation({ material, settings }) {
   const back = usePresentationBack()
+  usePresentationLog(material.id, settings.features?.monitoring)
   const slides = buildSlides(material)
   const [index, setIndex] = useState(0)
   const slide = slides[index]

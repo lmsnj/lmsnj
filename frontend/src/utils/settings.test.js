@@ -86,6 +86,13 @@ test('menu fitur yang mati tidak tampil', () => {
   assert.equal(filterNavByFeatures(nav, null).main.length, 1)
 })
 
+test('menu berizin khusus hanya tampil jika fitur menyala DAN akses diberikan', () => {
+  const nav = { main: [{ label: 'Monitoring', feature: 'monitoring', access: 'monitoring' }] }
+  assert.equal(filterNavByFeatures(nav, { monitoring: true }).main.length, 0)
+  assert.equal(filterNavByFeatures(nav, { monitoring: false }, { monitoring: true }).main.length, 0)
+  assert.equal(filterNavByFeatures(nav, { monitoring: true }, { monitoring: true }).main.length, 1)
+})
+
 test('teks nilai di riwayat', () => {
   assert.equal(formatHistoryValue(null), 'Bawaan')
   assert.equal(formatHistoryValue(true), 'Ya')
@@ -93,6 +100,7 @@ test('teks nilai di riwayat', () => {
   assert.equal(formatHistoryValue(['a', 'b']), 'a, b')
   assert.equal(formatHistoryValue([{ label: 'A', min: 90 }]), 'A ≥ 90')
   assert.equal(formatHistoryValue([{ label: 'Tugas', weight: 30 }]), 'Tugas 30%')
+  assert.equal(formatHistoryValue([{ code: 'presensi', weight: 40 }]), 'presensi 40%')
   assert.equal(formatHistoryValue({ max_px: 1600, quality: 70 }), 'max_px: 1600, quality: 70')
 })
 

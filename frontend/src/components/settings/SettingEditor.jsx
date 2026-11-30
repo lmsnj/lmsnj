@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
+import { newIndicatorRow, unusedIndicators } from '../../utils/monitoring'
 import { totalWeight } from '../../utils/settings'
 import Button from '../Button'
 import { inputClass } from '../TextField'
@@ -11,7 +12,7 @@ const toNumber = (text) => (text === '' ? '' : Number(text))
 
 /**
  * Isian satu pengaturan sesuai jenisnya (lihat registry.py di backend):
- * int, choice, bool, multi, bands, weights, fields. Nilai dikirim apa adanya; batas & aturan
+ * int, choice, bool, multi, bands, weights, indicators, fields. Nilai dikirim apa adanya; batas & aturan
  * diperiksa di backend dan pesannya ditampilkan halaman.
  */
 export default function SettingEditor({ setting, value, onChange, disabled }) {
@@ -129,6 +130,15 @@ export default function SettingEditor({ setting, value, onChange, disabled }) {
         />
       )
     }
+    case 'indicators':
+      return (
+        <IndicatorsEditor
+          catalog={setting.indicators}
+          rows={value}
+          onChange={onChange}
+          disabled={disabled}
+        />
+      )
     case 'fields':
       return (
         <div className="flex flex-wrap gap-4">
@@ -157,6 +167,106 @@ export default function SettingEditor({ setting, value, onChange, disabled }) {
     default:
       return <p className="text-sm text-slate-500">Jenis isian tidak dikenal.</p>
   }
+}
+
+// Indikator keaktifan guru (Monitoring): dipilih dari katalog backend, bobot + target per pekan.
+function IndicatorsEditor({ catalog, rows, onChange, disabled }) {
+  const [adding, setAdding] = useState('')
+  const byCode = Object.fromEntries(catalog.map((indicator) => [indicator.code, indicator]))
+  const unused = unusedIndicators(catalog, rows)
+  const total = totalWeight(rows)
+  const update = (index, patch) =>
+    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+  const add = () => {
+    const indicator = byCode[adding || unused[0]?.code]
+    if (!indicator) return
+    onChange([...rows, newIndicatorRow(indicator)])
+    setAdding('')
+  }
+  return (
+    <div className="space-y-2">
+      {rows.map((row, index) => {
+        const indicator = byCode[row.code]
+        return (
+          <div
+            key={row.code}
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg p-2 ring-1 ring-slate-200"
+          >
+            <div className="min-w-44 flex-1">
+              <p className="text-sm font-medium text-slate-800">{indicator?.label ?? row.code}</p>
+              {indicator?.help && <p className="text-xs text-slate-500">{indicator.help}</p>}
+            </div>
+            <label className="flex items-center gap-1 text-sm text-slate-500">
+              Bobot
+              <input
+                type="number"
+                inputMode="numeric"
+                aria-label={`Bobot ${indicator?.label ?? row.code}`}
+                value={row.weight}
+                disabled={disabled}
+                onChange={(event) => update(index, { weight: toNumber(event.target.value) })}
+                className={`${fieldClass} max-w-20`}
+              />
+              %
+            </label>
+            {indicator?.counted ? (
+              <label className="flex items-center gap-1 text-sm text-slate-500">
+                Target
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.5"
+                  aria-label={`Target ${indicator.label} per kelas-mapel per pekan`}
+                  value={row.target ?? ''}
+                  disabled={disabled}
+                  onChange={(event) => update(index, { target: toNumber(event.target.value) })}
+                  className={`${fieldClass} max-w-20`}
+                />
+                / kelas-mapel / pekan
+              </label>
+            ) : (
+              <span className="text-xs text-slate-400">Target dari jadwal mengajar</span>
+            )}
+            <button
+              type="button"
+              disabled={disabled || rows.length <= 1}
+              onClick={() => onChange(rows.filter((_, i) => i !== index))}
+              className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+              aria-label={`Hapus indikator ${indicator?.label ?? row.code}`}
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+        )
+      })}
+      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+        {unused.length > 0 && (
+          <span className="flex items-center gap-2">
+            <select
+              aria-label="Indikator yang akan ditambahkan"
+              value={adding || unused[0].code}
+              disabled={disabled}
+              onChange={(event) => setAdding(event.target.value)}
+              className={`${fieldClass} max-w-52`}
+            >
+              {unused.map((indicator) => (
+                <option key={indicator.code} value={indicator.code}>
+                  {indicator.label}
+                </option>
+              ))}
+            </select>
+            <Button size="sm" variant="secondary" disabled={disabled} onClick={add}>
+              <Plus className="size-3.5" aria-hidden="true" />
+              Tambah indikator
+            </Button>
+          </span>
+        )}
+        <span className={total === 100 ? 'text-brand-700' : 'font-semibold text-red-600'}>
+          Jumlah: {total}% {total !== 100 && '(harus 100%)'}
+        </span>
+      </div>
+    </div>
+  )
 }
 
 // Daftar baris "label + angka" (predikat, status, bobot).

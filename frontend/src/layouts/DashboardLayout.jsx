@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { monitoringApi } from '../api/monitoring'
 import { schoolSettingsApi } from '../api/schoolSettings'
 import ChatToasts from '../components/ChatToasts'
 import ErrorBoundary from '../components/ErrorBoundary'
@@ -16,6 +17,9 @@ import SidebarLayout from './SidebarLayout'
 
 // Sekolah dikirim lewat header X-School; params useFetch hanya pemicu muat ulang.
 const loadEffectiveSettings = () => schoolSettingsApi.effective()
+// Izin menu Monitoring; hanya ditanyakan jika fiturnya menyala (fitur mati = tanpa request baru).
+const loadMonitoringAccess = ({ enabled }) =>
+  enabled ? monitoringApi.access().catch(() => null) : Promise.resolve(null)
 
 // Akun yang belum terdaftar di sekolah mana pun tidak punya data untuk ditampilkan.
 function NoSchoolNotice({ role }) {
@@ -47,7 +51,13 @@ export default function DashboardLayout() {
   // saat pindah sekolah; gagal dimuat = fitur baru dianggap mati (aplikasi tetap seperti biasa).
   const settings = useFetch(loadEffectiveSettings, { school: school?.id ?? null, user: user.id })
   const features = settings.data?.features
-  const nav = filterNavByFeatures(navigationFor(user.role, school), features)
+  const monitoring = useFetch(loadMonitoringAccess, {
+    enabled: Boolean(features?.monitoring),
+    school: school?.id ?? null,
+    user: user.id,
+  })
+  const access = { monitoring: Boolean(monitoring.data?.allowed) }
+  const nav = filterNavByFeatures(navigationFor(user.role, school), features, access)
   // Pesan obrolan baru: badge menu, isi lonceng, dan pemberitahuan melayang. Di Ruang Obrolan
   // sendiri pemberitahuan melayang tidak perlu (daftar percakapan sudah terlihat).
   const chat = useChatNotifications({ showToasts: location.pathname !== '/obrolan' })

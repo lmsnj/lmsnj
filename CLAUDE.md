@@ -70,6 +70,8 @@ lms-smknj/
 │   │   ├── branding/        # Identitas sekolah (nama, slogan, nama aplikasi, logo) yang diatur admin
 │   │   ├── grading/         # Penilaian langsung (nilai tanpa pengumpulan); scales.py = aturan skala, services.py
 │   │   ├── qr_quiz/         # Kuis kartu QR: peta kartu, sesi, jawaban pindai; services.py = nilai -> penilaian langsung
+│   │   ├── monitoring/      # Monitoring progres guru (Tahap 8): access.py = siapa boleh membuka, services.py =
+│   │   │                    #   hitungan (baca saja), scores.py = skor murni, activity.py = middleware log
 │   │   ├── school_settings/ # Pengaturan Pembelajaran & saklar fitur per sekolah; registry.py = daftar kunci + bawaan,
 │   │   │                    #   services.py = get_setting (kelas -> mapel -> kategori -> sekolah -> bawaan)
 │   │   └── schools/         # Sekolah (multi-sekolah); context.py = sekolah aktif (header X-School / X-School-Code),
@@ -234,6 +236,26 @@ Pola yang wajib dipakai ulang:
   Halaman kelas `/guru/kelas/:id/kuis-qr` (`QrQuizPage`: sesi, `QuizFormModal`, `CardMapModal`); cetak set kartu
   `/cetak/kartu-qr?dari=&sampai=` (`QrCardsPrintPage`, pustaka `qrcode`, A5 = 2 / A6 = 4 per A4; tombol juga di tab Kuis
   QR Pengaturan Pembelajaran). Uji baca banyak QR dengan gambar buatan sudah lolos; jarak baca di kelas asli belum diuji.
+  **Monitoring progres guru** (Tahap 8, `apps/monitoring`, fitur `monitoring`): pimpinan melihat keaktifan guru.
+  Akses (`access.py`): fitur menyala DAN jabatan ada di `monitoring.jabatan_akses` — `superadmin` (peran), `admin_sekolah`
+  (peran, bawaan TIDAK dicentang), atau jabatan `LeadershipAccess` (school, user, position kepala_sekolah/waka_kurikulum/
+  waka_kesiswaan/lainnya, is_active; akun guru tetap guru; dikelola admin di tab Monitoring Pengaturan Pembelajaran,
+  `LeadershipPanel`). Guru biasa & siswa 403. Indikator DINAMIS: `monitoring.indikator_guru` jenis isian `indicators` =
+  [{code, weight, target?}] dari katalog `registry.INDICATORS` (presensi, nilai, materi, kuis, tugas, aktivitas; indikator
+  `counted` punya target per kelas-mapel per pekan, lainnya target dari jadwal). Indikator baru = tambah di `INDICATORS` +
+  hitungannya di `services.counted_sources`/`teacher_progress`. Skor (`scores.py`, murni): capaian = tercapai/target maks.
+  100%, indikator tanpa target (mis. guru tanpa jadwal) dilewati & bobotnya dibagi ulang, status dari
+  `monitoring.ambang_status`. Pertemuan terjadwal = blok jam jadwal aktif (`schedule.services._lesson_blocks`, sama dengan
+  "Buat sesi dari jadwal"; pelajaran hari ini yang belum mulai tidak dihitung), tercatat = ada sesi pengampu di tanggal itu
+  yang berpresensi; tanpa jadwal aktif = sesi yang dibuat guru. Konten dihitung untuk PEMBUATNYA di kelas-mapel tersaring
+  (tim ikut). Periode `periods.py` (minggu/bulan/semester ini, rentang; akhir maks. hari ini). `ActivityLog` hanya untuk
+  aktivitas yang tidak tercatat di tabel lain (login, buka materi, presentasi, isi penilaian langsung, kuis QR), ditulis
+  `activity.ActivityLogMiddleware` setelah respons 2xx (respons tidak diubah, error ditelan, hanya jika fitur menyala,
+  aksi+objek sama dalam 10 menit = sekali); presentasi lewat `POST /api/monitoring/log/` (`usePresentationLog`). Frontend:
+  menu `MONITORING` (`feature` + `access: 'monitoring'`, izin dari `/api/monitoring/access/` di `DashboardLayout`),
+  halaman `/monitoring` (`pages/monitoring/`: Ringkasan, Progres Guru + `TeacherDetailModal` riwayat, Per Kelas + siswa,
+  Peringatan), ekspor Excel (`export.py`), cetak/PDF `/cetak/monitoring` (kop Identitas + tanda tangan diketik), fungsi
+  murni `utils/monitoring.js`.
   Aturan fitur Mapel Umum: hanya MENAMBAH (tabel/endpoint/halaman baru), fitur lama tidak diubah, fitur baru dibungkus
   feature flag, migrasi bisa rollback, satu tahap per branch.
 - **TeachingAssignment** (pengampu): `teacher` + `subject` + `classroom` (semua PROTECT, kombinasi unik) → unit utama tempat materi & tugas ditempelkan. `weekly_hours` = JP resmi per minggu (opsional, dari distribusi JP).
@@ -811,6 +833,10 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | CRU    | `/api/class-modes/` (tanpa hapus; `code` tetap) | Baca: login. Tambah/ubah: Super Admin |
 | CRUD   | `/api/subject-categories/` (`name`, `is_active`, `mode` = mode bawaan kategori), `.../reorder/` (`categories`) | Admin (sekolah aktif) |
 | GET/PUT/POST | `/api/subject-profiles/`, `/api/subject-profiles/{subject_id}/` (`category`, `mode`; null = kosongkan), `/api/subject-profiles/bulk/` (`subjects`, `category`?, `mode`?) | Admin |
+| GET    | `/api/monitoring/access/` | Login: `{allowed, feature, position}` (untuk menu) |
+| POST   | `/api/monitoring/log/` (`action: "presentasi"`, `material`) | Guru/admin: catat mode presentasi (tanpa fitur = diabaikan, 204) |
+| GET    | `/api/monitoring/{options,summary,teachers,alerts,export}/`, `/api/monitoring/teachers/{id}/`, `.../classrooms/{id}/`, `.../students/{id}/` (`period`, `date_from`, `date_to`, `major`, `category`, `classroom`, `teacher`) | Fitur `monitoring` menyala + jabatan di `monitoring.jabatan_akses` |
+| CRUD   | `/api/monitoring/leaders/` (`user`, `position`, `note`, `is_active`) | Admin (sekolah aktif): jabatan pimpinan |
 | GET    | `/api/dashboard/statistics/`      | Admin (sekolah aktif): data grafik Statistik Sekolah — siswa per kelas, pengumpulan & kehadiran 8 minggu, rata-rata nilai per kelas (`apps/dashboard/statistics.py`) |
 | GET    | `/api/dashboard/`                 | Login; isi sesuai peran (admin: statistik & hal yang perlu ditindaklanjuti; guru: perlu dinilai & tenggat 7 hari; siswa: tugas tertunda, nilai & materi terbaru) |
 
@@ -861,5 +887,6 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   - [x] Tahap 3: Penilaian langsung (`apps/grading`, fitur `penilaian_langsung`)
   - [x] Tahap 4: Mode presentasi kelas
   - [x] Tahap 5: Kuis kartu QR (`apps/qr_quiz`, fitur `kuis_qr`; uji jarak baca di kelas asli menyusul)
+  - [x] Tahap 8: Monitoring progres guru (`apps/monitoring`, fitur `monitoring`, indikator & bobot dinamis)
 - [x] Tim pengampu & berbagi materi (MAT-TEAM-A..C): satu jalur belajar per kelas-mapel untuk beberapa
       guru, salin materi ke kelas lain, gabungkan materi kembar

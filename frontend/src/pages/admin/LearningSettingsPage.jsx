@@ -23,6 +23,7 @@ import { ROLES } from '../../utils/constants'
 import { getErrorMessage } from '../../utils/errors'
 import { formatDate } from '../../utils/media'
 import GradeTypesPanel from './GradeTypesPanel'
+import LeadershipPanel from './LeadershipPanel'
 import SubjectCategoriesPanel from './SubjectCategoriesPanel'
 import {
   formatHistoryValue,
@@ -360,6 +361,10 @@ export default function LearningSettingsPage() {
               <Printer className="size-4" aria-hidden="true" /> Cetak Kartu QR
             </Link>
           </div>
+        )}
+        {/* Jabatan pimpinan yang boleh membuka Monitoring (Tahap 8). */}
+        {tab === 'monitoring' && target.scope === 'school' && (
+          <LeadershipPanel onChanged={changed} />
         )}
         {/* Kategori & mode tiap mapel hanya diatur dari cakupan sekolah (Tahap 2). */}
         {tab === 'kategori' && target.scope === 'school' && (

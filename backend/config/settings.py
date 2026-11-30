@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "apps.school_settings",
     "apps.grading",
     "apps.qr_quiz",
+    "apps.monitoring",
 ]
 
 MIDDLEWARE = [
@@ -85,6 +86,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Monitoring (Tahap 8): hanya menulis log aktivitas setelah respons selesai, tidak mengubahnya.
+    "apps.monitoring.activity.ActivityLogMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

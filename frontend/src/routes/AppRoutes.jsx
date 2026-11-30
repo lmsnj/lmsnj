@@ -54,6 +54,8 @@ const QrCardsPrintPage = lazy(() => import('../pages/QrCardsPrintPage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
 const ReportPage = lazy(() => import('../pages/ReportPage'))
 const StatisticsPage = lazy(() => import('../pages/admin/StatisticsPage'))
+const MonitoringPage = lazy(() => import('../pages/monitoring/MonitoringPage'))
+const MonitoringPrintPage = lazy(() => import('../pages/monitoring/MonitoringPrintPage'))
 const SessionsPage = lazy(() => import('../pages/SessionsPage'))
 const TimetablePage = lazy(() => import('../pages/TimetablePage'))
 const AssessmentEditorPage = lazy(() => import('../pages/guru/AssessmentEditorPage'))
@@ -102,6 +104,7 @@ export default function AppRoutes() {
             <Route element={<SchoolRoute />}>
               <Route path="cetak/kartu-ujian/:id" element={<ExamCardsPrintPage />} />
               <Route path="cetak/kartu-qr" element={<QrCardsPrintPage />} />
+              <Route path="cetak/monitoring" element={<MonitoringPrintPage />} />
             </Route>
           </Route>
           <Route element={<ProtectedRoute roles={ADMIN_ROLES} />}>
@@ -201,6 +204,12 @@ export default function AppRoutes() {
               <Route path="pengumuman" element={<AnnouncementsPage />} />
             </Route>
             <Route path="obrolan" element={<ChatPage />} />
+            {/* Monitoring guru: pimpinan (akun admin/guru berjabatan); hak akses dicek backend. */}
+            <Route element={<ProtectedRoute roles={[...ADMIN_ROLES, ROLES.TEACHER]} />}>
+              <Route element={<SchoolRoute />}>
+                <Route path="monitoring" element={<MonitoringPage />} />
+              </Route>
+            </Route>
           </Route>
         </Route>
 
