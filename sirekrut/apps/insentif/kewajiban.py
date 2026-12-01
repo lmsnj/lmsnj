@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from .models import Dasar, KlaimInsentif, StatusKlaim
 
 SAH = {StatusKlaim.DISETUJUI, StatusKlaim.DIBAYAR}
+LABEL_PEMICU = {"mendaftar": "mengirim formulir pendaftaran", "diterima": "diterima", "daftar_ulang": "daftar ulang"}
 PROSES = {StatusKlaim.MENUNGGU_SYARAT, StatusKlaim.SIAP}
 
 
@@ -67,6 +68,19 @@ class BarisKewajiban:
     tidak_sah: list = field(default_factory=list)  # disetujui tapi belum dibenarkan orang tua, ditolak, batal
     target: int = 0
     penggantian: int = 0
+    penggantian_jika_lancar: int = 0  # bila SEMUA siswa yang masih diproses akhirnya sah
+
+    @property
+    def n_proses(self):
+        return len(self.proses)
+
+    @property
+    def n_tercatat(self):
+        return self.n_sah + self.n_proses
+
+    @property
+    def kurang_jika_lancar(self):
+        return max(self.target - self.n_tercatat, 0)
 
     @property
     def n_sah(self):
@@ -104,6 +118,7 @@ def rekap_kewajiban(periode, skema, user=None):
                 elif k.dasar == Dasar.PEREKRUT:
                     baris.tidak_sah.append(k)
         baris.penggantian = hitung_penggantian(skema, baris.n_sah)
+        baris.penggantian_jika_lancar = hitung_penggantian(skema, baris.n_sah + baris.n_proses)
         hasil.append(baris)
     return hasil
 
@@ -112,7 +127,7 @@ def alasan_belum_sah(skema, klaim):
     if klaim.status in (StatusKlaim.BATAL, StatusKlaim.DITOLAK):
         return klaim.get_status_display()
     if klaim.status == StatusKlaim.MENUNGGU_SYARAT:
-        return "Siswa belum memenuhi syarat (mis. belum daftar ulang)"
+        return f"Belum {LABEL_PEMICU.get(skema.pemicu, 'memenuhi syarat')}, belum dihitung"
     if klaim.status == StatusKlaim.SIAP:
         return "Menunggu persetujuan"
     if skema.kewajiban_butuh_konfirmasi and klaim.konfirmasi != KlaimInsentif.Konfirmasi.YA:

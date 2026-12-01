@@ -8,20 +8,12 @@
     {% if kewajiban %}
     <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
       <div class="flex flex-wrap items-end justify-between gap-3">
-        <div><p class="text-sm text-gray-500">Kewajiban: siswa sah</p><p class="text-3xl font-extrabold">{{ kewajiban.n_sah }} <span class="text-lg text-gray-400">/ {{ kewajiban.target }}</span></p></div>
+        <div><p class="text-sm text-gray-500">Kewajiban: siswa sah (sudah {% if skema.pemicu == "daftar_ulang" %}daftar ulang{% else %}{{ skema.get_pemicu_display|lower }}{% endif %})</p><p class="text-3xl font-extrabold">{{ kewajiban.n_sah }} <span class="text-lg text-gray-400">/ {{ kewajiban.target }}</span></p></div>
         <p class="text-right text-sm {% if kewajiban.terpenuhi %}font-bold text-emerald-700{% else %}text-red-700{% endif %}">{% if kewajiban.terpenuhi %}Terpenuhi ✓{% else %}Penggantian bila berakhir hari ini: <strong>{{ kewajiban.penggantian|rupiah }}</strong>{% endif %}</p>
       </div>
       <div class="mt-3 h-2.5 rounded-full bg-gray-100"><div class="h-2.5 rounded-full {% if kewajiban.terpenuhi %}bg-emerald-500{% else %}bg-amber-500{% endif %}" style="width: {{ kewajiban.persen }}%"></div></div>
       {% if not kewajiban.terpenuhi and kewajiban.n_sah %}<p class="mt-2 text-sm text-red-700">Kurang {{ kewajiban.kurang }} siswa × {{ skema.kewajiban_denda_per_siswa|rupiah }} = <strong>{{ kewajiban.penggantian|rupiah }}</strong></p>{% endif %}
-      <div class="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
-        <p class="font-semibold">Ketentuan kewajiban guru bersertifikasi</p>
-        <ul class="mt-1 list-disc space-y-1 pl-5">
-          <li>Guru yang sudah <strong>sertifikasi wajib membawa minimal {{ kewajiban.target }} siswa/siswi</strong> pada periode {{ periode.nama }}.</li>
-          <li>Bila tidak terpenuhi, mengganti <strong>{{ skema.kewajiban_denda_per_siswa|rupiah }} per siswa</strong> dikalikan sisa kekurangannya. {% widthratio skema.kewajiban_denda_per_siswa 1 2 as contoh_ganti %}Contoh: target {{ kewajiban.target }}, mendapat {{ kewajiban.target|add:"-2" }} siswa → kurang 2 × {{ skema.kewajiban_denda_per_siswa|rupiah }} = <strong>{{ contoh_ganti|rupiah }}</strong>.</li>
-          <li>Bila tidak membawa siswa sama sekali, mengganti <strong>{{ skema.kewajiban_denda_nol|rupiah }}</strong>.</li>
-          <li>Siswa dihitung sah setelah daftar ulang{% if skema.kewajiban_butuh_konfirmasi %}, dibenarkan orang tuanya lewat WA,{% endif %} dan disetujui panitia. Angka di atas sementara sampai periode berakhir.</li>
-        </ul>
-      </div>
+      {% include "insentif/_ketentuan_kewajiban.html" with b=kewajiban %}
     </section>
     {% endif %}
 

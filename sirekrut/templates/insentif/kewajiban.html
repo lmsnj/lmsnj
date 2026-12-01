@@ -17,7 +17,7 @@
     <a href="?format=xlsx" class="flex items-center justify-center rounded-2xl bg-white p-4 text-sm font-semibold text-utama shadow-sm ring-1 ring-utama/40">Ekspor Excel</a>
   </div>
   <p class="mb-4 text-sm text-gray-600">Aturan: minimal <strong>{{ skema.kewajiban_target }} siswa</strong>; kurang dari itu mengganti <strong>{{ skema.kewajiban_denda_per_siswa|rupiah }}</strong> per siswa; tidak membawa sama sekali mengganti <strong>{{ skema.kewajiban_denda_nol|rupiah }}</strong>.
-    Siswa dihitung <strong>sah</strong> hanya bila klaimnya lulus semua tahap persetujuan{% if skema.kewajiban_butuh_konfirmasi %} dan dibenarkan orang tua{% endif %}. Angka bersifat sementara sampai periode berakhir.</p>
+    Siswa dihitung <strong>sah</strong> hanya bila klaimnya lulus semua tahap persetujuan{% if skema.kewajiban_butuh_konfirmasi %} dan dibenarkan orang tua{% endif %}. Siswa yang sudah mendaftar tetapi <strong>tidak {% if skema.pemicu == "daftar_ulang" %}daftar ulang{% else %}{{ skema.get_pemicu_display|lower }}{% endif %}</strong> (mundur/pindah) tidak dihitung dan menambah kekurangan guru tersebut. Angka bersifat sementara sampai periode berakhir.</p>
 {% endif %}
 <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
   <table class="min-w-full text-sm">

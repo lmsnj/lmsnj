@@ -217,3 +217,23 @@ class KetentuanKewajibanTampilTest(KewajibanGuruTest):
         self.assertContains(r, "Rp400.000")  # contoh kurang 2
         self.assertContains(r, "Rp1.000.000")
         self.assertContains(r, "Kurang 4 siswa × Rp200.000 = <strong>Rp800.000</strong>", html=False)
+
+
+class KeteranganDaftarUlangTest(KewajibanGuruTest):
+    """5 siswa sudah mendaftar, tetapi 1 belum daftar ulang → yang sah baru 4."""
+
+    def test_siswa_belum_daftar_ulang_dijelaskan(self):
+        for i in range(1, 5):
+            self.siswa(i)
+        calon_dari_link(self.p, self.prk, "Siswa Kelima", "081233330555")  # mendaftar, belum daftar ulang
+        b = kewajiban.rekap_kewajiban(self.p, self.skema, user=self.guru)[0]
+        self.assertEqual((b.n_sah, b.n_proses, b.penggantian, b.penggantian_jika_lancar), (4, 1, 200000, 0))
+        self.client.login(username="guru_rpl", password=PASSWORD)
+        for nama in ("insentif:bawaan", "insentif:kewajiban_saya"):
+            r = self.client.get(reverse(nama))
+            self.assertContains(r, "Belum daftar ulang, belum dihitung")
+            self.assertContains(r, "masih diproses")
+            self.assertContains(r, "kewajiban Anda <strong>terpenuhi</strong>", html=False)
+            self.assertContains(r, "Setiap siswa yang tidak daftar ulang menambah penggantian Rp200.000")
+            self.assertContains(r, "1 orang tidak daftar ulang → yang sah hanya 4")
+            self.assertContains(r, "lebih dari 5 siswa")

@@ -1,0 +1,33 @@
+{% load sirekrut %}
+{# Status & ketentuan kewajiban guru bersertifikasi. Parameter: b (BarisKewajiban), skema, periode #}
+{% if skema.pemicu == "mendaftar" %}{% firstof "mengirim formulir pendaftaran" as syarat %}{% elif skema.pemicu == "diterima" %}{% firstof "diterima (lulus seleksi)" as syarat %}{% else %}{% firstof "daftar ulang" as syarat %}{% endif %}
+
+<div class="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+  <div class="rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-100"><p class="text-xl font-extrabold text-emerald-700">{{ b.n_sah }}</p><p class="text-xs text-gray-600">sah (sudah dihitung)</p></div>
+  <div class="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-100"><p class="text-xl font-extrabold text-amber-700">{{ b.n_proses }}</p><p class="text-xs text-gray-600">masih diproses<br>(belum dihitung)</p></div>
+  <div class="rounded-xl bg-gray-50 p-3 ring-1 ring-gray-100"><p class="text-xl font-extrabold text-gray-500">{{ b.tidak_sah|length }}</p><p class="text-xs text-gray-600">tidak dihitung</p></div>
+</div>
+
+{% if not b.terpenuhi and b.n_proses %}
+<div class="mt-3 rounded-xl bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-sky-200">
+  {% if b.penggantian_jika_lancar == 0 %}
+    Bila {% if b.n_proses == 1 %}<strong>1 siswa</strong> yang masih diproses itu{% else %}<strong>{{ b.n_proses }} siswa</strong> yang masih diproses <strong>semuanya</strong>{% endif %} {{ syarat }} dan disetujui, kewajiban Anda <strong>terpenuhi</strong>.
+  {% else %}
+    Bila {% if b.n_proses == 1 %}1 siswa yang masih diproses itu{% else %}{{ b.n_proses }} siswa yang masih diproses semuanya{% endif %} {{ syarat }} dan disetujui, Anda tetap kurang {{ b.kurang_jika_lancar }} siswa → penggantian <strong>{{ b.penggantian_jika_lancar|rupiah }}</strong>.
+  {% endif %}
+  <strong>Setiap siswa yang tidak {{ syarat }} menambah penggantian {{ skema.kewajiban_denda_per_siswa|rupiah }}.</strong>
+</div>
+{% endif %}
+
+<div class="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+  <p class="font-semibold">Ketentuan kewajiban guru bersertifikasi</p>
+  <ul class="mt-1 list-disc space-y-1 pl-5">
+    <li>Guru yang sudah <strong>sertifikasi wajib membawa minimal {{ b.target }} siswa/siswi</strong> pada periode {{ periode.nama }}.</li>
+    <li>Bila tidak terpenuhi, mengganti <strong>{{ skema.kewajiban_denda_per_siswa|rupiah }} per siswa</strong> dikalikan sisa kekurangannya. {% widthratio skema.kewajiban_denda_per_siswa 1 2 as contoh_ganti %}Contoh: target {{ b.target }}, mendapat {{ b.target|add:"-2" }} siswa → kurang 2 × {{ skema.kewajiban_denda_per_siswa|rupiah }} = <strong>{{ contoh_ganti|rupiah }}</strong>.</li>
+    <li>Bila tidak membawa siswa sama sekali, mengganti <strong>{{ skema.kewajiban_denda_nol|rupiah }}</strong>.</li>
+    <li>Siswa baru dihitung <strong>sah</strong> setelah <strong>{{ syarat }}</strong>{% if skema.kewajiban_butuh_konfirmasi %}, dibenarkan orang tuanya lewat WA,{% endif %} dan disetujui panitia. Siswa yang baru mengisi minat atau baru mendaftar <strong>belum dihitung</strong>.</li>
+    <li><strong>Penting:</strong> siswa yang sudah mendaftar tetapi <strong>tidak {{ syarat }}</strong> (mengundurkan diri, pindah sekolah, tidak datang) <strong>tidak dihitung</strong>. Contoh: Anda membawa {{ b.target }} siswa yang mendaftar, tetapi 1 orang tidak {{ syarat }} → yang sah hanya {{ b.target|add:"-1" }} → kurang 1 × {{ skema.kewajiban_denda_per_siswa|rupiah }} = <strong>{{ skema.kewajiban_denda_per_siswa|rupiah }}</strong>.</li>
+    <li><strong>Saran:</strong> bawa <strong>lebih dari {{ b.target }} siswa</strong> (mis. {{ b.target|add:"2" }}) sebagai cadangan, pantau status tiap siswa di bawah, dan bantu ingatkan orang tuanya agar {{ syarat }} tepat waktu.</li>
+    <li>Angka di atas sementara sampai periode berakhir.</li>
+  </ul>
+</div>
