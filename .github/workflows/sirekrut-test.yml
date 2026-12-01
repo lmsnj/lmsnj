@@ -5,6 +5,7 @@ name: Test SIREKRUT
 on:
   push:
     paths: ['sirekrut/**', '.github/workflows/sirekrut-test.yml']
+    branches-ignore: [multi-sekolah]  # di multi-sekolah test dijalankan oleh deploy-cpanel.yml
   pull_request:
     paths: ['sirekrut/**']
   workflow_dispatch:

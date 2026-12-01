@@ -1,0 +1,64 @@
+# Deploy otomatis ke cPanel setiap push ke multi-sekolah:
+#   1) test SIREKRUT harus lulus,
+#   2) cPanel "Update from Remote" + "Deploy HEAD Commit" lewat UAPI (menjalankan .cpanel.yml: backend LMS + SIREKRUT).
+# Butuh secrets: CPANEL_HOST, CPANEL_USER, CPANEL_TOKEN (lihat sirekrut/README.md bagian "Deploy otomatis").
+# Selama secrets belum diisi, langkah deploy dilewati (tidak membuat merah).
+name: Deploy otomatis cPanel
+
+on:
+  push:
+    branches: [multi-sekolah]
+    paths-ignore: ['frontend/**', 'docs/**', '**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cpanel
+  cancel-in-progress: false
+
+jobs:
+  test-sirekrut:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sirekrut
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: sirekrut/requirements*.txt
+      - run: pip install -r requirements-produksi.txt
+      - run: python manage.py check
+      - run: python manage.py test
+
+  deploy:
+    needs: test-sirekrut
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.CPANEL_HOST }}
+      USER: ${{ secrets.CPANEL_USER }}
+      TOKEN: ${{ secrets.CPANEL_TOKEN }}
+      REPO: /home/sigmatek/repositories/lmsnj
+      BRANCH: multi-sekolah
+    steps:
+      - name: Lewati bila secrets belum diisi
+        if: env.TOKEN == ''
+        run: echo "::warning::Secrets CPANEL_* belum diisi; deploy otomatis dilewati. Deploy manual dari cPanel."
+      - name: Update from Remote + Deploy HEAD Commit
+        if: env.TOKEN != ''
+        run: |
+          set -e
+          panggil() {
+            curl -sS --fail --max-time 120 -H "Authorization: cpanel $USER:$TOKEN" --get \
+              "https://$HOST:2083/execute/$1" --data-urlencode "repository_root=$REPO" "${@:2}" > hasil.json
+            python3 - "$1" <<'PY'
+          import json, sys
+          d = json.load(open("hasil.json"))
+          print(sys.argv[1], "->", "berhasil" if d.get("status") == 1 else d.get("errors"))
+          sys.exit(0 if d.get("status") == 1 else 1)
+          PY
+          }
+          panggil VersionControl/update --data-urlencode "branch=$BRANCH"
+          panggil VersionControlDeployment/create
+          echo "Deploy dijadwalkan cPanel. Hasil: ~/sirekrut/logs/deploy.log & ~/.cpanel/logs/ di server."

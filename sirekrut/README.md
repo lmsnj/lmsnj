@@ -381,8 +381,18 @@ Persiapan sekali di cPanel:
    (+ `kirim_wa` tiap menit bila memakai gateway WA), dan cadangan harian
    `0 1 * * * cp /home/sigmatek/sirekrut/db.sqlite3 ~/backup/sirekrut-$(date +\%F).sqlite3; tar czf ~/backup/sirekrut-privat-$(date +\%F).tgz -C ~ sirekrut_private`.
 
-Pembaruan berikutnya: push ke `multi-sekolah` → tunggu centang hijau **Test SIREKRUT** →
-cPanel **Update from Remote** → **Deploy HEAD Commit** (LMS & SIREKRUT sekaligus).
+**Deploy otomatis** (`.github/workflows/deploy-cpanel.yml`): setiap push ke `multi-sekolah`, GitHub
+menjalankan test SIREKRUT; bila lulus, cPanel diminta *Update from Remote* + *Deploy HEAD Commit* lewat API
+(menjalankan `.cpanel.yml`: backend LMS + SIREKRUT). Persiapan sekali:
+1. cPanel → **Manage API Tokens → Create**: nama `github-deploy`, tanpa tanggal kedaluwarsa (atau catat
+   tanggalnya). Salin token (hanya tampil sekali).
+2. GitHub repo `lmsnj` → *Settings → Secrets and variables → Actions → New repository secret*:
+   `CPANEL_HOST` = alamat cPanel tanpa `https://` dan tanpa port (mis. `sigmateknologi.my.id`),
+   `CPANEL_USER` = `sigmatek`, `CPANEL_TOKEN` = token langkah 1.
+3. GitHub → *Actions → Deploy otomatis cPanel → Run workflow* untuk uji pertama.
+
+Selama secrets belum diisi, langkah deploy dilewati (deploy manual tetap bisa). Bila gagal “Could not
+connect”, hosting memblokir port 2083 dari luar: minta hosting membukanya untuk GitHub Actions.
 
 ### Build CSS Tailwind (disarankan sebelum produksi)
 Unduh Tailwind standalone CLI v3.4 untuk OS Anda, lalu dari root proyek:
