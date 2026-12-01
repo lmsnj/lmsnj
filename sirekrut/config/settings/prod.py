@@ -5,10 +5,11 @@ Aktifkan dengan DJANGO_SETTINGS_MODULE=config.settings.prod (passenger_wsgi.py s
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F401,F403
-from .base import SECRET_KEY, env
+from .base import env
 
 DEBUG = False
 
+SECRET_KEY = env("SECRET_KEY", default="")
 if not SECRET_KEY or SECRET_KEY.startswith("dev-only"):
     raise ImproperlyConfigured("SECRET_KEY wajib diisi di .env untuk produksi.")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
