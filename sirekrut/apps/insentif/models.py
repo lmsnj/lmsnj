@@ -276,6 +276,12 @@ class TahapPersetujuan(SekolahScopedModel):
         self.sekolah_id = self.skema.sekolah_id
         super().save(*args, **kwargs)
 
+    @property
+    def label_peran(self):
+        from apps.akun.models import Peran
+
+        return dict(Peran.choices).get(self.peran, self.peran)
+
     def __str__(self):
         return f"{self.urutan}. {self.nama}"
 

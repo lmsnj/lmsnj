@@ -252,6 +252,9 @@ class AturanForm(forms.ModelForm):
         self.fields["jurusan"].empty_label = "Semua jurusan"
         self.fields["gelombang"].queryset = Gelombang.objects.filter(periode=periode).order_by("tgl_buka")
         self.fields["gelombang"].empty_label = "Semua gelombang"
+        from .models import Dasar
+
+        self.fields["dasar"].choices = [("", "Semua (langsung & PJ sekolah)")] + list(Dasar.choices)
 
 
 class TahapForm(forms.ModelForm):

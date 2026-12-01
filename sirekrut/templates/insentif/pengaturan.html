@@ -67,7 +67,7 @@
       <p class="mt-1 text-sm text-gray-600">Atur siapa saja yang harus menyetujui, berurutan. Tiap tahap bisa berdasarkan <strong>peran</strong> (mis. Kepala Sekolah) atau <strong>orang tertentu</strong> (mis. Bendahara), dan bisa hanya berlaku mulai nominal tertentu. Satu orang tidak boleh menyetujui dua tahap pada klaim yang sama. Tanpa tahap: cukup disetujui Ketua Humas/Admin.</p>
       <ol class="mt-3 divide-y divide-gray-100 text-sm">
         {% for t in tahap %}<li class="flex items-start justify-between gap-3 py-2"><span><span class="font-semibold">{{ t.urutan }}. {{ t.nama }}</span>
-          <span class="block text-xs text-gray-500">{% if t.peran %}Peran: {{ t.peran }}{% endif %}{% for u in t.pengguna.all %}{% if forloop.first and t.peran %} · {% endif %}{{ u|nama_user }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if t.nominal_minimal %} · hanya untuk klaim ≥ {{ t.nominal_minimal|rupiah }}{% endif %}</span></span>
+          <span class="block text-xs text-gray-500">{% if t.peran %}Peran: {{ t.label_peran }}{% endif %}{% for u in t.pengguna.all %}{% if forloop.first and t.peran %} · {% endif %}{{ u|nama_user }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if t.nominal_minimal %} · hanya untuk klaim ≥ {{ t.nominal_minimal|rupiah }}{% endif %}</span></span>
           <form method="post">{% csrf_token %}<input type="hidden" name="bagian" value="hapus_tahap"><input type="hidden" name="pk" value="{{ t.pk }}"><button class="text-xs text-red-600 hover:underline">hapus</button></form></li>
         {% empty %}<li class="py-2 text-gray-500">Belum ada tahap (bawaan: satu persetujuan Ketua Humas/Admin).</li>{% endfor %}
       </ol>

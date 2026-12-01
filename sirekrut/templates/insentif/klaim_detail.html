@@ -99,7 +99,7 @@
           <span class="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full text-[11px] font-bold {% if t.keputusan %}bg-emerald-100 text-emerald-700{% elif t == tahap_kini and klaim.status == 'siap' %}bg-amber-100 text-amber-800{% else %}bg-gray-100 text-gray-500{% endif %}">{% if t.keputusan %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
           <div><p class="font-medium">{{ t.nama }}</p>
             {% if t.keputusan %}<p class="text-xs text-gray-500">{{ t.keputusan.petugas|nama_user }} · {{ t.keputusan.created_at|date:"j M Y H:i" }}{% if t.keputusan.catatan %} · {{ t.keputusan.catatan }}{% endif %}</p>
-            {% elif t == tahap_kini and klaim.status == 'siap' %}<p class="text-xs text-amber-700">Menunggu keputusan{% if t.tahap %}{% if t.tahap.peran %} · peran {{ t.tahap.get_peran_display|default:t.tahap.peran }}{% endif %}{% for u in t.tahap.pengguna.all %} · {{ u|nama_user }}{% endfor %}{% endif %}</p>{% endif %}
+            {% elif t == tahap_kini and klaim.status == 'siap' %}<p class="text-xs text-amber-700">Menunggu keputusan{% if t.tahap %}{% if t.tahap.peran %} · peran {{ t.tahap.label_peran }}{% endif %}{% for u in t.tahap.pengguna.all %} · {{ u|nama_user }}{% endfor %}{% endif %}</p>{% endif %}
           </div>
         </li>
         {% endfor %}
