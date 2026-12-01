@@ -48,6 +48,13 @@
       <div class="rounded-xl bg-amber-50 p-3"><p class="text-2xl font-extrabold text-amber-700">{{ hasil.duplikat|length }}</p><p class="text-xs">dobel dilewati</p></div>
       <div class="rounded-xl bg-red-50 p-3"><p class="text-2xl font-extrabold text-red-700">{{ hasil.galat|length }}</p><p class="text-xs">baris bermasalah</p></div>
     </div>
+    {% if token_simpan %}
+      <form method="post" class="mt-4 rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200">{% csrf_token %}
+        <input type="hidden" name="simpan_token" value="{{ token_simpan }}">
+        <p class="text-sm text-emerald-900">Hasil sudah sesuai? Simpan berkas yang sama tanpa perlu mengunggah ulang.{% if hasil.galat or hasil.duplikat %} Baris bermasalah/dobel tetap dilewati.{% endif %}</p>
+        <button class="mt-3 rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Simpan sekarang ({{ hasil.dibuat|add:hasil.diperbarui }} data)</button>
+      </form>
+    {% endif %}
     {% if hasil.galat %}
       <h3 class="mt-4 text-sm font-semibold">Baris bermasalah (perbaiki lalu import ulang)</h3>
       <ul class="mt-1 max-h-64 overflow-y-auto text-sm text-red-700">{% for b, p in hasil.galat %}<li>Baris {{ b }}: {{ p }}</li>{% endfor %}</ul>

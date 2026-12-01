@@ -74,11 +74,58 @@ class PusatImporView(SekolahScopedMixin, View):
 class ImporView(_ImporMixin, View):
     template_name = "core/impor.html"
 
-    def render_halaman(self, form, hasil=None):
+    def render_halaman(self, form, hasil=None, token=""):
         return render(self.request, self.template_name, {
             "impor": self.impor, "form": form, "hasil": hasil, "sekolah": self.sekolah,
-            "periode": self.sekolah.periode_aktif, "kolom": self.impor.kolom,
+            "periode": self.sekolah.periode_aktif, "kolom": self.impor.kolom, "token_simpan": token,
         })
+
+    # ---- berkas yang sudah dicek disimpan sementara (privat) agar bisa langsung disimpan tanpa unggah ulang
+    KUNCI_SESI = "impor_tertunda"
+
+    def _tunda(self, berkas, opsi):
+        import secrets
+
+        from django.core.files.base import ContentFile
+
+        from apps.pendaftaran.models import PenyimpananPrivat
+
+        berkas.seek(0)
+        token = secrets.token_urlsafe(16)
+        ext = berkas.name[berkas.name.rfind("."):].lower()
+        path = PenyimpananPrivat().save(f"impor_sementara/{token}{ext}", ContentFile(berkas.read()))
+        tunda = self.request.session.get(self.KUNCI_SESI, {})
+        for lama in list(tunda.values()):  # satu berkas tertunda per pengguna cukup
+            PenyimpananPrivat().delete(lama["path"])
+        self.request.session[self.KUNCI_SESI] = {token: {
+            "kode": self.impor.kode, "path": path, "nama": berkas.name, "sekolah": self.sekolah.pk,
+            "opsi": {k: (getattr(v, "pk", v) if v not in (None, "") else None) for k, v in opsi.items()}}}
+        return token
+
+    def _simpan_tertunda(self, token, ktx):
+        from django.core.files import File
+
+        from apps.pendaftaran.models import PenyimpananPrivat
+
+        data = self.request.session.get(self.KUNCI_SESI, {}).get(token)
+        if not data or data["kode"] != self.impor.kode or data["sekolah"] != self.sekolah.pk:
+            raise ValidationError("Berkas hasil cek sudah tidak tersedia. Silakan unggah ulang.")
+        form = buat_form_impor(self.impor, ktx)
+        opsi = {}
+        for k, v in data["opsi"].items():
+            if k in form.fields:
+                opsi[k] = form.fields[k].clean(v) if v not in (None, "") else None
+        ktx.opsi = opsi
+        storage = PenyimpananPrivat()
+        try:
+            with storage.open(data["path"], "rb") as f:
+                berkas = File(f, name=data["nama"])
+                berkas.size = storage.size(data["path"])
+                hasil = self.impor.jalankan(berkas, ktx, uji=False)
+        finally:
+            storage.delete(data["path"])
+            self.request.session.pop(self.KUNCI_SESI, None)
+        return hasil
 
     def get(self, request, **kwargs):
         return self.periode_belum_ada() or self.render_halaman(buat_form_impor(self.impor, self.konteks()))
@@ -87,6 +134,14 @@ class ImporView(_ImporMixin, View):
         if (r := self.periode_belum_ada()):
             return r
         ktx = self.konteks()
+        if request.POST.get("simpan_token"):
+            try:
+                hasil = self._simpan_tertunda(request.POST["simpan_token"], ktx)
+            except ValidationError as e:
+                messages.error(request, " ".join(e.messages))
+                return redirect(request.path)
+            messages.success(request, f"{hasil.dibuat} data baru dan {hasil.diperbarui} data diperbarui.")
+            return self.render_halaman(buat_form_impor(self.impor, ktx), hasil)
         form = buat_form_impor(self.impor, ktx, request.POST, request.FILES)
         if not form.is_valid():
             return self.render_halaman(form)
@@ -97,12 +152,15 @@ class ImporView(_ImporMixin, View):
         except ValidationError as e:
             form.add_error("berkas", e)
             return self.render_halaman(form)
+        token = ""
         if hasil.uji:
-            messages.info(request, "Mode cek: belum ada data yang disimpan. Bila hasilnya sudah sesuai, "
-                                   "hilangkan centang “Cek dulu” lalu unggah lagi.")
+            if hasil.dibuat or hasil.diperbarui:
+                token = self._tunda(d["berkas"], ktx.opsi)
+            messages.info(request, "Mode cek: belum ada data yang disimpan. Bila hasilnya sudah sesuai, klik "
+                                   "“Simpan sekarang” di hasil cek.")
         elif hasil.dibuat or hasil.diperbarui:
             messages.success(request, f"{hasil.dibuat} data baru dan {hasil.diperbarui} data diperbarui.")
-        return self.render_halaman(buat_form_impor(self.impor, ktx), hasil)
+        return self.render_halaman(buat_form_impor(self.impor, ktx), hasil, token)
 
 
 class ImporTemplateView(_ImporMixin, View):

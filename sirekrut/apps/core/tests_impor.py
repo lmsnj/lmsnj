@@ -223,3 +223,36 @@ class PusatImporTest(TestCase):
         r = self.kirim("perekrut", xlsx(["Kategori"], [["alumni"]]))
         self.assertContains(r, "Kolom wajib tidak ditemukan")
         self.assertEqual(Jurusan.objects.for_sekolah(self.s).count(), 2)
+
+
+class SimpanTanpaUnggahUlangTest(TestCase):
+    def setUp(self):
+        self.s, self.p, *_ = siapkan_sekolah("alfa")
+        buat_user("humas", Peran.ADMIN_SEKOLAH, self.s)
+        self.client.login(username="humas", password=PASSWORD)
+
+    def test_cek_lalu_simpan_sekarang(self):
+        url = reverse("impor:jenis", args=["tim"])
+        berkas = xlsx(judul("tim"), [["Guru Satu", "Kajur RPL", "", "", "", "", "", "ya"],
+                                      ["Guru Dua", "Waka Kurikulum", "", "", "", "", "", ""]])
+        r = self.client.post(url, {"berkas": berkas, "uji": "on"})
+        token = r.context["token_simpan"]
+        self.assertTrue(token)
+        self.assertContains(r, "Simpan sekarang (2 data)")
+        self.assertFalse(User.objects.filter(username="guru_satu").exists())
+        r = self.client.post(url, {"simpan_token": token})
+        self.assertEqual(r.context["hasil"].dibuat, 2)
+        self.assertContains(r, "guru_satu")  # sandi awal ditampilkan sekali
+        self.assertTrue(User.objects.get(username="guru_satu").profil.wajib_rekrut)
+        # token sekali pakai
+        r = self.client.post(url, {"simpan_token": token}, follow=True)
+        self.assertContains(r, "sudah tidak tersedia")
+        self.assertEqual(User.objects.filter(username__startswith="guru_").count(), 2)
+
+    def test_opsi_ikut_tersimpan(self):
+        prk = Perekrut.objects.create(periode=self.p, nama="Guru BK Mitra")
+        url = reverse("impor:jenis", args=["calon"])
+        berkas = xlsx(judul("calon"), [["Ani", "P", "", "", "", "", "", "081266660001", "", "", "", "", "", "", "ya", ""]])
+        token = self.client.post(url, {"berkas": berkas, "uji": "on", "sumber": prk.sumber.pk}).context["token_simpan"]
+        self.client.post(url, {"simpan_token": token})
+        self.assertEqual(Calon.objects.get(nama="Ani").sumber, prk.sumber)
