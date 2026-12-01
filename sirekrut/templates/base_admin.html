@@ -140,6 +140,7 @@
   <div class="border-t border-gray-100 px-4 py-3">
     <p class="truncate text-sm font-semibold">{{ user.get_full_name|default:user.username }}</p>
     <p class="mb-2 truncate text-xs text-gray-500">{{ user.profil.get_peran_display }}</p>
+    <a href="{% url 'akun:ganti_sandi' %}" class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-600 hover:bg-gray-50">{% include "partials/_ikon.html" with n="pengaturan" kelas="h-4 w-4" %} Ganti sandi</a>
     <form method="post" action="{% url 'akun:keluar' %}">
       {% csrf_token %}
       <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-600 hover:bg-red-50 hover:text-red-600">

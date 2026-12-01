@@ -204,3 +204,76 @@ class SandiAnggotaView(TimMixin, View):
         u.save(update_fields=["password"])
         messages.success(request, f"Kata sandi {u.username} diganti.")
         return redirect("tim:list")
+
+
+# ------------------------------------------------------------------ aksi massal: kirim akun via WA, (non)aktifkan, hapus
+
+
+def _sandi_acak():
+    import secrets
+
+    from .impor import HURUF_SANDI
+
+    return "".join(secrets.choice(HURUF_SANDI) for _ in range(10))
+
+
+def pesan_akun(request, sekolah, u, sandi):
+    from apps.core.utils import url_absolut
+    from django.urls import reverse
+
+    return (f"Assalamu'alaikum {u.get_full_name() or u.username}. Berikut akun SIREKRUT {sekolah.nama} Anda:\n"
+            f"Alamat: {url_absolut(request, reverse('akun:masuk'))}\nUsername: {u.username}\nSandi: {sandi}\n\n"
+            "Setelah masuk, segera ganti sandi lewat menu Ganti sandi (kiri bawah). Jangan bagikan akun ini.")
+
+
+def alasan_tidak_bisa_hapus(u):
+    from apps.insentif.models import PersetujuanKlaim, StatusKlaim
+
+    if PersetujuanKlaim.objects.filter(petugas=u).exists():
+        return "pernah memutuskan klaim insentif (jejak keuangan)"
+    if u.perekrut_akun.filter(klaim__status__in=[StatusKlaim.DISETUJUI, StatusKlaim.DIBAYAR]).exists():
+        return "punya insentif yang sudah disetujui/dibayar"
+    return ""
+
+
+class TimAksiView(TimMixin, View):
+    permission_required = "akun.change_profil"
+
+    def post(self, request):
+        from apps.core.utils import link_wa
+
+        aksi = request.POST.get("aksi")
+        ids = [i for i in request.POST.getlist("pilih") if i.isdigit()]
+        target = list(self.anggota().filter(pk__in=ids).exclude(pk=request.user.pk).exclude(is_superuser=True))
+        if not target:
+            messages.error(request, "Centang minimal satu akun (akun Anda sendiri tidak ikut diproses).")
+            return redirect("tim:list")
+        if aksi == "wa":
+            baris = []
+            for u in target:
+                sandi = _sandi_acak()
+                u.set_password(sandi)
+                u.save(update_fields=["password"])
+                isi = pesan_akun(request, self.sekolah, u, sandi)
+                baris.append({"user": u, "sandi": sandi, "isi": isi, "wa": link_wa(u.profil.no_wa, isi)})
+            return render(request, "akun/tim_wa.html", {"baris": baris, "sekolah": self.sekolah})
+        if aksi in ("nonaktifkan", "aktifkan"):
+            User.objects.filter(pk__in=[u.pk for u in target]).update(is_active=(aksi == "aktifkan"))
+            messages.success(request, f"{len(target)} akun di{'aktifkan' if aksi == 'aktifkan' else 'nonaktifkan'}.")
+            return redirect("tim:list")
+        if aksi in ("hapus", "hapus_konfirmasi"):
+            if not request.user.has_perm("akun.delete_profil"):
+                raise PermissionDenied("Anda tidak berhak menghapus akun.")
+            boleh = [u for u in target if not alasan_tidak_bisa_hapus(u)]
+            tolak = [(u, alasan_tidak_bisa_hapus(u)) for u in target if alasan_tidak_bisa_hapus(u)]
+            if aksi == "hapus":
+                return render(request, "akun/tim_hapus.html", {"boleh": boleh, "tolak": tolak, "sekolah": self.sekolah})
+            nama = ", ".join(u.username for u in boleh)
+            User.objects.filter(pk__in=[u.pk for u in boleh]).delete()
+            if boleh:
+                messages.success(request, f"{len(boleh)} akun dihapus: {nama}.")
+            for u, alasan in tolak:
+                messages.warning(request, f"{u.username} tidak dihapus ({alasan}); dinonaktifkan saja.")
+                User.objects.filter(pk=u.pk).update(is_active=False)
+            return redirect("tim:list")
+        return redirect("tim:list")

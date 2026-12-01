@@ -1,0 +1,15 @@
+{% extends "base_admin.html" %}
+{% block title %}Ganti Sandi{% endblock %}
+{% block judul_halaman %}Ganti Sandi{% endblock %}
+{% block content %}
+<div class="max-w-md rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+  <form method="post" class="space-y-4" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      <div><label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <p class="text-xs text-gray-500">Minimal 8 karakter, jangan hanya angka, dan jangan mirip username.</p>
+    <button class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Simpan sandi baru</button>
+  </form>
+</div>
+{% endblock %}

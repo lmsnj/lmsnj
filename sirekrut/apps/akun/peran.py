@@ -56,7 +56,7 @@ IZIN_PERAN = {
     Peran.ADMIN_SEKOLAH: _izin(AKSI_PENUH, MODEL_SEKOLAH) | {("sekolah", "view_sekolah")} | IZIN_IMPORT_EXPORT | IZIN_LAPORAN
     | IZIN_ATUR_WA
     | _izin(AKSI_PENUH, MODEL_INSENTIF) | IZIN_SETUJUI_INSENTIF
-    | {("akun", "view_profil"), ("akun", "add_profil"), ("akun", "change_profil")},
+    | {("akun", "view_profil"), ("akun", "add_profil"), ("akun", "change_profil"), ("akun", "delete_profil")},
     # Kepala Sekolah: hanya lihat (read-only)
     Peran.KEPALA_SEKOLAH: _izin(("view",), MODEL_SEKOLAH) | {("sekolah", "view_sekolah")} | IZIN_LAPORAN
     | _izin(("view",), MODEL_INSENTIF),

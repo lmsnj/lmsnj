@@ -1,0 +1,30 @@
+{% extends "base_admin.html" %}
+{% load sirekrut %}
+{% block title %}Kirim Akun via WA{% endblock %}
+{% block judul_halaman %}Kirim Akun via WhatsApp{% endblock %}
+{% block content %}
+<a href="{% url 'tim:list' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">← Tim</a>
+<div class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+  Sandi baru sudah dibuat untuk {{ baris|length }} akun (sandi lama tidak berlaku). <strong>Halaman ini hanya tampil sekali</strong>:
+  klik <strong>Kirim WA</strong> satu per satu sekarang. Tombol yang sudah diklik berubah abu-abu.
+</div>
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100" x-data="{ terkirim: {} }">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-500"><tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Username</th><th class="px-4 py-3">Sandi baru</th><th class="px-4 py-3 text-right">Kirim</th></tr></thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for b in baris %}
+      <tr>
+        <td class="px-4 py-3"><p class="font-semibold">{{ b.user|nama_user }}</p><p class="text-xs text-gray-500">{{ b.user.profil.jabatan|default:b.user.profil.get_peran_display }}{% if b.user.profil.no_wa %} · {{ b.user.profil.no_wa|wa_tampil }}{% endif %}</p></td>
+        <td class="px-4 py-3 font-mono">{{ b.user.username }}</td>
+        <td class="px-4 py-3 font-mono">{{ b.sandi }}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right">
+          {% if b.wa %}<a href="{{ b.wa }}" target="_blank" rel="noopener" @click="terkirim[{{ forloop.counter }}] = true" :class="terkirim[{{ forloop.counter }}] ? 'bg-gray-300' : 'bg-emerald-600'" class="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-white">{% include "partials/_ikon.html" with n="wa" kelas="h-3.5 w-3.5" %} Kirim WA</a>
+          {% else %}<button type="button" @click="navigator.clipboard.writeText($refs.isi{{ forloop.counter }}.value); terkirim[{{ forloop.counter }}] = true" class="rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-semibold text-white" x-text="terkirim[{{ forloop.counter }}] ? 'Tersalin ✓' : 'Salin pesan (no. WA kosong)'">Salin pesan</button>
+            <textarea x-ref="isi{{ forloop.counter }}" class="hidden">{{ b.isi }}</textarea>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

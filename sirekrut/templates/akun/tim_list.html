@@ -1,28 +1,45 @@
 {% extends "base_admin.html" %}
-{% load sirekrut %}
+{% load sirekrut l10n %}
 {% block title %}Tim{% endblock %}
 {% block judul_halaman %}Kelola Tim{% endblock %}
 {% block content %}
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-  <p class="text-sm text-gray-500">Anggota tim {{ sekolah.nama }}. Isi no. WhatsApp agar pengingat tugas & follow-up bisa dikirim.</p>
+  <p class="text-sm text-gray-500">Anggota tim {{ sekolah.nama }}. Isi no. WhatsApp agar akun, pengingat tugas &amp; follow-up bisa dikirim.</p>
   {% if perms.akun.add_profil %}<div class="flex gap-2"><a href="{% url 'impor:jenis' 'tim' %}" class="rounded-lg px-4 py-2 text-sm font-semibold text-utama ring-1 ring-utama/40 hover:bg-utama/5">Import Excel/Word</a><a href="{% url 'tim:tambah' %}" class="rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">+ Tambah anggota</a></div>{% endif %}
 </div>
-<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
-  <table class="min-w-full text-sm">
-    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500"><tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Jabatan / peran</th><th class="px-4 py-3">No. WA</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead>
-    <tbody class="divide-y divide-gray-100">
-      {% for u in object_list %}
-      <tr class="{% if not u.is_active %}opacity-50{% endif %}">
-        <td class="px-4 py-3"><p class="font-semibold">{{ u|nama_user }}{% if u.pk == user.pk %} <span class="text-xs text-gray-400">(Anda)</span>{% endif %}</p><p class="text-xs text-gray-500">{{ u.username }}{% if u.email %} · {{ u.email }}{% endif %}{% if not u.is_active %} · nonaktif{% endif %}</p></td>
-        <td class="px-4 py-3">{% if u.profil.jabatan %}<p class="font-medium">{{ u.profil.jabatan }}</p>{% endif %}<p class="text-xs text-gray-500">{{ u.profil.get_peran_display }}{% if u.profil.wajib_rekrut %} · <span class="font-semibold text-amber-700">wajib rekrut</span>{% endif %}</p></td>
-        <td class="px-4 py-3">{{ u.profil.no_wa|wa_tampil|default:"—" }}</td>
-        <td class="whitespace-nowrap px-4 py-3 text-right text-xs">
-          {% if perms.akun.change_profil %}<a href="{% url 'tim:ubah' u.pk %}" class="font-medium text-gray-600 hover:underline">Ubah</a>
-          {% if not u.is_superuser %}<a href="{% url 'tim:sandi' u.pk %}" class="ml-2 font-medium text-gray-600 hover:underline">Atur sandi</a>{% endif %}{% endif %}
-        </td>
-      </tr>
-      {% empty %}<tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">Belum ada anggota.</td></tr>{% endfor %}
-    </tbody>
-  </table>
-</div>
+<form method="post" action="{% url 'tim:aksi' %}" x-data="{ n: 0, hitung() { this.n = $root.querySelectorAll('.pilih:checked').length } }">
+  {% csrf_token %}
+  {% if perms.akun.change_profil %}
+  <div class="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-gray-100">
+    <span class="mr-2 text-gray-600"><strong x-text="n">0</strong> dipilih</span>
+    <button name="aksi" value="wa" :disabled="!n" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white disabled:opacity-40">{% include "partials/_ikon.html" with n="wa" kelas="h-4 w-4" %} Kirim akun via WA</button>
+    <button name="aksi" value="nonaktifkan" :disabled="!n" class="rounded-lg px-3 py-1.5 font-semibold text-gray-700 ring-1 ring-gray-300 disabled:opacity-40">Nonaktifkan</button>
+    <button name="aksi" value="aktifkan" :disabled="!n" class="rounded-lg px-3 py-1.5 font-semibold text-gray-700 ring-1 ring-gray-300 disabled:opacity-40">Aktifkan</button>
+    {% if perms.akun.delete_profil %}<button name="aksi" value="hapus" :disabled="!n" class="rounded-lg px-3 py-1.5 font-semibold text-red-700 ring-1 ring-red-200 disabled:opacity-40">Hapus</button>{% endif %}
+    <span class="w-full text-xs text-gray-500 sm:ml-auto sm:w-auto">“Kirim akun via WA” membuat sandi baru lalu menyiapkan pesan WA berisi alamat login, username &amp; sandi.</span>
+  </div>
+  {% endif %}
+  <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500"><tr>
+        {% if perms.akun.change_profil %}<th class="px-4 py-3"><input type="checkbox" aria-label="Pilih semua" @change="$root.querySelectorAll('.pilih').forEach(c => c.checked = $event.target.checked); hitung()" class="h-4 w-4 rounded border-gray-300"></th>{% endif %}
+        <th class="px-4 py-3">Nama</th><th class="px-4 py-3">Jabatan / peran</th><th class="px-4 py-3">No. WA</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for u in object_list %}
+        <tr class="{% if not u.is_active %}opacity-50{% endif %}">
+          {% if perms.akun.change_profil %}<td class="px-4 py-3">{% if u.pk != user.pk and not u.is_superuser %}<input type="checkbox" name="pilih" value="{{ u.pk|unlocalize }}" @change="hitung()" class="pilih h-4 w-4 rounded border-gray-300 text-utama">{% endif %}</td>{% endif %}
+          <td class="px-4 py-3"><p class="font-semibold">{{ u|nama_user }}{% if u.pk == user.pk %} <span class="text-xs text-gray-400">(Anda)</span>{% endif %}</p><p class="text-xs text-gray-500">{{ u.username }}{% if u.email %} · {{ u.email }}{% endif %}{% if not u.is_active %} · nonaktif{% endif %}</p></td>
+          <td class="px-4 py-3">{% if u.profil.jabatan %}<p class="font-medium">{{ u.profil.jabatan }}</p>{% endif %}<p class="text-xs text-gray-500">{{ u.profil.get_peran_display }}{% if u.profil.wajib_rekrut %} · <span class="font-semibold text-amber-700">wajib rekrut</span>{% endif %}</p></td>
+          <td class="px-4 py-3">{{ u.profil.no_wa|wa_tampil|default:"—" }}</td>
+          <td class="whitespace-nowrap px-4 py-3 text-right text-xs">
+            {% if perms.akun.change_profil %}<a href="{% url 'tim:ubah' u.pk %}" class="font-medium text-gray-600 hover:underline">Ubah</a>
+            {% if not u.is_superuser %}<a href="{% url 'tim:sandi' u.pk %}" class="ml-2 font-medium text-gray-600 hover:underline">Atur sandi</a>
+              {% if u.pk != user.pk %}<button name="aksi" value="wa" onclick="this.form.querySelectorAll('.pilih').forEach(c => c.checked = c.value === '{{ u.pk|unlocalize }}')" class="ml-2 font-semibold text-emerald-700 hover:underline">Kirim WA</button>{% endif %}{% endif %}{% endif %}
+          </td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">Belum ada anggota.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</form>
 {% endblock %}

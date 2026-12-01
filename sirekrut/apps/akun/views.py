@@ -40,3 +40,24 @@ class MasukView(auth_views.LoginView):
 
 class KeluarView(auth_views.LogoutView):
     """Logout hanya lewat POST (Django 5)."""
+
+
+class GantiSandiView(auth_views.PasswordChangeView):
+    """Setiap pengguna (staf maupun perekrut) bisa mengganti sandinya sendiri."""
+
+    template_name = "akun/ganti_sandi.html"
+
+    def get_form(self, form_class=None):
+        from apps.core.forms import KELAS_INPUT
+
+        form = super().get_form(form_class)
+        for f in form.fields.values():
+            f.widget.attrs["class"] = KELAS_INPUT
+        return form
+
+    def get_success_url(self):
+        from django.contrib import messages
+        from django.urls import reverse
+
+        messages.success(self.request, "Sandi berhasil diganti.")
+        return reverse("root")
