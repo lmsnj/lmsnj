@@ -1,0 +1,39 @@
+{% extends "base_admin.html" %}
+{% load sirekrut l10n %}
+{% block title %}Kewajiban Rekrut Guru{% endblock %}
+{% block judul_halaman %}Kewajiban Rekrut Guru · {{ periode.nama }}{% endblock %}
+{% block content %}
+{% include "insentif/_tab.html" with aktif="kewajiban" %}
+{% if not skema or not skema.kewajiban_aktif %}
+  <div class="mb-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+    Kewajiban rekrut belum diaktifkan. {% if perms.insentif.change_skemainsentif %}<a href="{% url 'insentif:pengaturan' %}" class="font-semibold underline">Aktifkan di Pengaturan nominal</a> (target, penggantian per siswa, penggantian bila nol).{% endif %}
+    Guru yang wajib ditandai di <a href="{% url 'tim:list' %}" class="font-semibold underline">Tim</a> (centang “wajib membawa siswa”).
+  </div>
+{% else %}
+  <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-2xl font-extrabold">{{ rekap|length }}</p><p class="text-xs text-gray-500">guru wajib</p></div>
+    <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-2xl font-extrabold text-emerald-700">{{ n_terpenuhi }}</p><p class="text-xs text-gray-500">sudah memenuhi target {{ skema.kewajiban_target }} siswa</p></div>
+    <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-2xl font-extrabold text-red-700">{{ total_penggantian|rupiah }}</p><p class="text-xs text-gray-500">total penggantian sementara</p></div>
+    <a href="?format=xlsx" class="flex items-center justify-center rounded-2xl bg-white p-4 text-sm font-semibold text-utama shadow-sm ring-1 ring-utama/40">Ekspor Excel</a>
+  </div>
+  <p class="mb-4 text-sm text-gray-600">Aturan: minimal <strong>{{ skema.kewajiban_target }} siswa</strong>; kurang dari itu mengganti <strong>{{ skema.kewajiban_denda_per_siswa|rupiah }}</strong> per siswa; tidak membawa sama sekali mengganti <strong>{{ skema.kewajiban_denda_nol|rupiah }}</strong>.
+    Siswa dihitung <strong>sah</strong> hanya bila klaimnya lulus semua tahap persetujuan{% if skema.kewajiban_butuh_konfirmasi %} dan dibenarkan orang tua{% endif %}. Angka bersifat sementara sampai periode berakhir.</p>
+{% endif %}
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-500"><tr><th class="px-4 py-3">Guru</th><th class="px-4 py-3">Progres siswa sah</th><th class="px-4 py-3 text-right">Diproses</th><th class="px-4 py-3 text-right">Kurang</th><th class="px-4 py-3 text-right">Penggantian</th></tr></thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for b in rekap %}
+      <tr>
+        <td class="px-4 py-3"><p class="font-semibold">{{ b.user|nama_user }}</p><p class="text-xs text-gray-500">{{ b.user.profil.jabatan|default:"" }}{% if b.perekrut %} · <a href="{% url 'insentif:daftar' %}?perekrut={{ b.perekrut.pk|unlocalize }}" class="text-utama hover:underline">lihat klaim</a> · <a href="{% url 'referensi:detail' b.perekrut.pk|unlocalize %}" class="text-utama hover:underline">link &amp; QR</a>{% endif %}</p></td>
+        <td class="px-4 py-3"><div class="flex items-center gap-2"><div class="h-2 w-28 rounded-full bg-gray-100"><div class="h-2 rounded-full {% if b.terpenuhi %}bg-emerald-500{% else %}bg-amber-500{% endif %}" style="width: {{ b.persen|unlocalize }}%"></div></div><span class="whitespace-nowrap font-semibold">{{ b.n_sah }} / {{ b.target }}</span></div>
+          {% if b.sah %}<p class="mt-1 text-xs text-gray-500">{% for k in b.sah %}{{ k.calon.nama }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right">{{ b.proses|length }}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right">{{ b.kurang }}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right font-semibold {% if b.penggantian %}text-red-700{% else %}text-emerald-700{% endif %}">{% if b.penggantian %}{{ b.penggantian|rupiah }}{% else %}Terpenuhi{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">Belum ada guru yang ditandai wajib membawa siswa.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

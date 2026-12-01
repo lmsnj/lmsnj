@@ -144,6 +144,31 @@ class Command(BaseCommand):
             Perekrut.objects.create(periode=p, nama=f"Perekrut Demo {i}", kategori=kat,
                                     no_wa=f"62812020000{i:02d}", keterangan_hadiah="Apresiasi per calon yang daftar ulang.")
             for i, kat in enumerate(["alumni", "wali_santri", "guru", "guru_bk_mitra", "alumni"], 1)]
+        # Skema insentif contoh (Tahap 10): guru tidak mendapat insentif, jurusan baru lebih besar, bonus capaian.
+        from apps.insentif.models import AturanInsentif, BonusCapaian, SkemaInsentif
+
+        skema = SkemaInsentif.objects.create(
+            periode=p, is_aktif=True, nominal_dasar=100000, masa_tunggu_hari=14, kategori_dikecualikan=["guru"],
+            keterangan_publik="Insentif dicairkan setiap akhir bulan setelah siswa daftar ulang dan dikonfirmasi orang tua.")
+        jurusan_akhir = s.jurusan_set.order_by("-urutan", "-pk").first()
+        if jurusan_akhir:
+            AturanInsentif.objects.create(skema=skema, jurusan=jurusan_akhir, nominal=150000)
+        AturanInsentif.objects.create(skema=skema, kategori="guru_bk_mitra", nominal=75000)
+        BonusCapaian.objects.create(skema=skema, jumlah_minimal=5, jenis="per_siswa", nominal=25000)
+        # Alur persetujuan contoh: Ketua Humas memverifikasi, Kepala Sekolah menyetujui.
+        from apps.insentif.kewajiban import siapkan_perekrut_guru
+        from apps.insentif.models import TahapPersetujuan
+
+        TahapPersetujuan.objects.create(skema=skema, urutan=1, nama="Verifikasi Ketua Humas", peran=Peran.ADMIN_SEKOLAH)
+        TahapPersetujuan.objects.create(skema=skema, urutan=2, nama="Persetujuan Kepala Sekolah",
+                                        peran=Peran.KEPALA_SEKOLAH)
+        # Kewajiban guru sertifikasi: minimal 5 siswa, kurang Rp200.000/siswa, nol Rp1.000.000.
+        skema.kewajiban_aktif = True
+        skema.save()
+        panitia = self.users["panitia_demo"].profil
+        panitia.wajib_rekrut, panitia.jabatan = True, "Guru Produktif (sertifikasi)"
+        panitia.save()
+        siapkan_perekrut_guru(p)
 
         self.acara_lalu = Acara.objects.create(
             periode=p, nama="Pelatihan Desain Grafis untuk Siswa MTs", jenis="pelatihan",

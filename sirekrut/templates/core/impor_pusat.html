@@ -1,0 +1,18 @@
+{% extends "base_admin.html" %}
+{% block title %}Pusat Import{% endblock %}
+{% block judul_halaman %}Pusat Import Data{% endblock %}
+{% block content %}
+<p class="mb-5 max-w-3xl text-sm text-gray-600">
+  Masukkan banyak data sekaligus dari <strong>Excel</strong>, <strong>Word</strong> (tabel), atau <strong>CSV</strong>.
+  Unduh template, isi, lalu unggah. Setiap import bisa <strong>dicek dulu</strong> tanpa menyimpan, jadi aman dicoba.
+</p>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  {% for i in daftar %}
+  <a href="{% url 'impor:jenis' i.kode %}" class="group flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 hover:ring-utama">
+    <h2 class="font-bold group-hover:text-utama">{{ i.judul }}</h2>
+    <p class="mt-1 flex-1 text-sm text-gray-600">{{ i.keterangan }}</p>
+    <p class="mt-3 text-xs text-gray-500">{{ i.kolom|length }} kolom · Excel · Word · CSV</p>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

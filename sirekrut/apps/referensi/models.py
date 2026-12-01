@@ -1,6 +1,7 @@
 """Perekrut referensi (SPEC bag. 7.5): alumni, wali santri, guru, guru BK mitra, dll."""
 import secrets
 
+from django.conf import settings
 from django.db import models, transaction
 from django.urls import reverse
 
@@ -40,11 +41,25 @@ class Perekrut(DataPeriodeMixin, SekolahScopedModel):
     )
     sumber = models.OneToOneField(Sumber, on_delete=models.SET_NULL, null=True, blank=True, editable=False,
                                   related_name="perekrut", verbose_name="sumber")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="perekrut_akun",
+        verbose_name="akun guru/staf", help_text="Untuk guru/staf SMK yang punya akun (dipakai laporan kewajiban).")
+    sekolah_asal = models.ForeignKey(
+        "promosi.SekolahAsal", on_delete=models.SET_NULL, null=True, blank=True, related_name="pj_insentif",
+        verbose_name="PJ untuk sekolah asal",
+        help_text="Isi bila orang ini guru BK/penanggung jawab di MTs/SMP tersebut: semua siswa dari sekolah itu "
+                  "dihitung untuknya (sesuai kebijakan skema insentif).")
 
     class Meta:
         verbose_name = "perekrut"
         verbose_name_plural = "perekrut"
         ordering = ["nama"]
+        constraints = [
+            models.UniqueConstraint(fields=["periode", "sekolah_asal"], condition=models.Q(sekolah_asal__isnull=False),
+                                    name="satu_pj_per_sekolah_asal_per_periode"),
+            models.UniqueConstraint(fields=["periode", "user"], condition=models.Q(user__isnull=False),
+                                    name="satu_perekrut_per_akun_per_periode"),
+        ]
 
     def __str__(self):
         return self.nama

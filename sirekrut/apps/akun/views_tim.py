@@ -24,12 +24,17 @@ class _AnggotaForm(forms.Form):
     email = forms.EmailField(label="Email", required=False)
     no_wa = forms.CharField(label="No. WhatsApp", max_length=20, required=False,
                             help_text="Dipakai untuk pengingat tugas & follow-up.")
+    jabatan = forms.CharField(label="Jabatan", max_length=100, required=False,
+                              help_text="Mis. Waka Kurikulum, Kajur RPL.")
     peran = forms.ChoiceField(label="Peran", choices=PERAN_SEKOLAH)
+    wajib_rekrut = forms.BooleanField(label="Wajib membawa siswa (guru sertifikasi)", required=False,
+                                      help_text="Mendapat link/QR perekrut & dihitung di laporan Kewajiban Rekrut.")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for f in self.fields.values():
             f.widget.attrs.setdefault("class", KELAS_INPUT)
+        self.fields["wajib_rekrut"].widget.attrs["class"] = "h-4 w-4 rounded border-gray-300 text-utama"
 
     def clean_no_wa(self):
         no = self.cleaned_data.get("no_wa", "")
@@ -54,7 +59,7 @@ class TambahAnggotaForm(_AnggotaForm):
                                help_text="Huruf kecil/angka/garis bawah, mis. budi_humas.")
     password = forms.CharField(label="Kata sandi awal", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
 
-    field_order = ["nama", "username", "email", "no_wa", "peran", "password"]
+    field_order = ["nama", "jabatan", "username", "email", "no_wa", "peran", "wajib_rekrut", "password"]
 
     def clean_username(self):
         u = self.cleaned_data["username"].lower()
@@ -83,6 +88,14 @@ class SandiBaruForm(forms.Form):
     def clean_password(self):
         validate_password(self.cleaned_data["password"])
         return self.cleaned_data["password"]
+
+
+def _siapkan_perekrut(sekolah):
+    """Guru wajib rekrut otomatis mendapat link/QR perekrut di periode aktif."""
+    if sekolah.periode_aktif:
+        from apps.insentif.kewajiban import siapkan_perekrut_guru
+
+        siapkan_perekrut_guru(sekolah.periode_aktif)
 
 
 def _pisah_nama(nama):
@@ -128,8 +141,10 @@ class TambahAnggotaView(TimMixin, View):
             u = User.objects.create_user(username=d["username"], email=d["email"], password=d["password"],
                                          first_name=depan, last_name=belakang)
             profil = u.profil
-            profil.peran, profil.sekolah, profil.no_wa = d["peran"], self.sekolah, d["no_wa"]
+            profil.peran, profil.sekolah, profil.no_wa, profil.jabatan = d["peran"], self.sekolah, d["no_wa"], d["jabatan"]
+            profil.wajib_rekrut = d["wajib_rekrut"]
             profil.save()
+        _siapkan_perekrut(self.sekolah)
         messages.success(request, f"Akun {u.username} dibuat. Berikan username & kata sandi awal kepada yang bersangkutan.")
         return redirect("tim:list")
 
@@ -144,7 +159,8 @@ class UbahAnggotaView(TimMixin, View):
     def get(self, request, pk):
         u = self.ambil(pk)
         form = UbahAnggotaForm(user_pk=u.pk, initial={"nama": u.get_full_name(), "email": u.email,
-                                                      "no_wa": u.profil.no_wa, "peran": u.profil.peran,
+                                                      "no_wa": u.profil.no_wa, "jabatan": u.profil.jabatan,
+                                                      "wajib_rekrut": u.profil.wajib_rekrut, "peran": u.profil.peran,
                                                       "is_active": u.is_active})
         return self.render_form(form, u)
 
@@ -160,8 +176,10 @@ class UbahAnggotaView(TimMixin, View):
         u.first_name, u.last_name = _pisah_nama(d["nama"])
         u.email, u.is_active = d["email"], d["is_active"]
         u.save()
-        u.profil.peran, u.profil.no_wa = d["peran"], d["no_wa"]
+        u.profil.peran, u.profil.no_wa, u.profil.jabatan = d["peran"], d["no_wa"], d["jabatan"]
+        u.profil.wajib_rekrut = d["wajib_rekrut"]
         u.profil.save()
+        _siapkan_perekrut(self.sekolah)
         messages.success(request, "Data anggota diperbarui.")
         return redirect("tim:list")
 

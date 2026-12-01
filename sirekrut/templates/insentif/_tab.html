@@ -1,0 +1,6 @@
+<div class="mb-5 flex gap-1 overflow-x-auto rounded-xl bg-white p-1 text-sm shadow-sm ring-1 ring-gray-100">
+  <a href="{% url 'insentif:daftar' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'daftar' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Klaim per siswa</a>
+  {% if perms.insentif.view_klaiminsentif %}<a href="{% url 'insentif:rekap' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'rekap' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Rekap &amp; pencairan</a>
+  <a href="{% url 'insentif:kewajiban' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'kewajiban' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Kewajiban guru</a>{% endif %}
+  {% if perms.insentif.change_skemainsentif %}<a href="{% url 'insentif:pengaturan' %}" class="whitespace-nowrap rounded-lg px-4 py-2 {% if aktif == 'pengaturan' %}bg-utama text-white{% else %}text-gray-600 hover:bg-gray-50{% endif %}">Pengaturan nominal</a>{% endif %}
+</div>

@@ -1,4 +1,5 @@
 {% extends "base_public.html" %}
+{% load sirekrut %}
 {% block title %}Dashboard Perekrut – {{ sekolah.nama }}{% endblock %}
 {% block head_extra %}<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">{% endblock %}
 {% block content %}
@@ -21,6 +22,46 @@
     <div class="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200"><p class="font-semibold">🎁 Apresiasi</p><p class="mt-1 whitespace-pre-line">{{ perekrut.keterangan_hadiah }}</p></div>
   {% endif %}
 
+  {% if messages %}<div class="space-y-2">{% for m in messages %}<p class="rounded-xl px-4 py-3 text-sm {% if m.tags == 'error' %}bg-red-50 text-red-800{% else %}bg-emerald-50 text-emerald-800{% endif %}">{{ m }}</p>{% endfor %}</div>{% endif %}
+
+  {% if skema %}
+  <section id="insentif" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <p class="font-bold">Insentif Anda</p>
+    <div class="mt-3 grid grid-cols-2 gap-3 text-center">
+      <div class="rounded-xl bg-emerald-50 p-3"><p class="text-xl font-extrabold text-emerald-700">{{ total_cair }}</p><p class="text-xs text-gray-600">sudah dibayar</p></div>
+      <div class="rounded-xl bg-amber-50 p-3"><p class="text-xl font-extrabold text-amber-700">{{ total_menunggu }}</p><p class="text-xs text-gray-600">sedang diproses</p></div>
+    </div>
+    <div class="mt-4 rounded-xl bg-gray-50 p-3 text-sm text-gray-700">
+      <p>Dihitung saat siswa <strong>{{ skema.get_pemicu_display|lower }}</strong>{% if skema.nominal_dasar %}, mulai <strong>{{ skema.nominal_dasar|rupiah }}</strong> per siswa{% endif %}.</p>
+      {% if aturan_list %}<ul class="mt-2 list-disc pl-5">{% for a in aturan_list %}<li>{{ a.label }}: {{ a.nominal|rupiah }}</li>{% endfor %}</ul>{% endif %}
+      {% if bonus_list %}<ul class="mt-2 list-disc pl-5">{% for b in bonus_list %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+      {% if skema.keterangan_publik %}<p class="mt-2 whitespace-pre-line">{{ skema.keterangan_publik }}</p>{% endif %}
+      <p class="mt-2 text-xs text-gray-500">Agar cepat cair: pastikan siswa mendaftar lewat link/QR Anda. Panitia juga akan meminta konfirmasi orang tua lewat WA. Bukti tambahan (foto kunjungan, chat) bisa diunggah di bawah.</p>
+    </div>
+    <ul class="mt-4 divide-y divide-gray-100 text-sm">
+      {% for k in klaim_list %}
+      <li class="py-3" x-data="{ buka: false }">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-medium">{{ k.calon.nama_depan }}</span>
+          <span class="text-right"><span class="font-semibold">{% if k.nominal %}{{ k.nominal|rupiah }}{% else %}–{% endif %}</span>
+            <span class="ml-1 rounded-full px-2 py-0.5 text-xs font-semibold {% if k.status == 'dibayar' %}bg-emerald-100 text-emerald-700{% elif k.status == 'disetujui' %}bg-sky-100 text-sky-700{% elif k.status == 'ditolak' or k.status == 'batal' %}bg-red-100 text-red-700{% else %}bg-gray-100 text-gray-600{% endif %}">{{ k.get_status_display }}</span></span>
+        </div>
+        {% if k.status == 'ditolak' and k.catatan_verifikasi %}<p class="mt-1 text-xs text-red-700">Alasan: {{ k.catatan_verifikasi }}</p>{% endif %}
+        {% if k.status != 'dibayar' and k.status != 'disetujui' and k.status != 'batal' and k.status != 'ditolak' %}
+          <p class="mt-1 text-xs text-gray-500">{{ k.bukti.all|length }} bukti terlampir · <button type="button" class="font-semibold text-utama" @click="buka = !buka">Unggah bukti</button></p>
+          <form x-show="buka" x-cloak method="post" enctype="multipart/form-data" action="{% url 'publik:perekrut_bukti' sekolah.slug perekrut.token_dashboard k.pk %}" class="mt-2 space-y-2 rounded-xl bg-gray-50 p-3">
+            {% csrf_token %}
+            <input type="file" name="file" accept=".jpg,.jpeg,.png,.pdf" required class="block w-full text-xs">
+            <input type="text" name="keterangan" maxlength="200" placeholder="Keterangan, mis. foto kunjungan rumah" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+            <button class="rounded-lg bg-utama px-4 py-2 text-xs font-semibold text-white">Kirim bukti</button>
+          </form>
+        {% endif %}
+      </li>
+      {% empty %}<li class="py-3 text-gray-500">Belum ada siswa yang tercatat untuk insentif.</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <section class="rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-gray-100" x-data="{ tersalin: false }">
     <p class="font-bold">Link pribadi Anda</p>
     <p class="mt-1 text-xs text-gray-500">Bagikan ke calon murid atau orang tuanya. Setiap yang mengisi lewat link/QR ini tercatat sebagai ajakan Anda.</p>
@@ -37,7 +78,7 @@
     <ul class="divide-y divide-gray-100 text-sm">
       {% for c in calon_list %}
         <li class="flex items-center justify-between gap-2 py-2.5">
-          <span><span class="font-medium">{{ c.nama }}</span> <span class="text-xs text-gray-400">· {{ c.tanggal|date:"j M" }}</span></span>
+          <span><span class="font-medium">{{ c.nama }}</span>{% if c.pj %} <span class="text-[10px] font-semibold text-sky-700">dari {{ perekrut.sekolah_asal.nama }}</span>{% endif %} <span class="text-xs text-gray-400">· {{ c.tanggal|date:"j M" }}</span></span>
           <span class="rounded-full px-2 py-0.5 text-xs font-semibold {% if c.berhasil %}bg-emerald-100 text-emerald-700{% else %}bg-gray-100 text-gray-600{% endif %}">{{ c.status }}</span>
         </li>
       {% empty %}

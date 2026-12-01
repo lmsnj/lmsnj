@@ -20,6 +20,13 @@ MODEL_SEKOLAH = {
     "notifikasi": ["templatepesan", "logpesan"],
 }
 
+# Insentif = uang: tidak untuk Anggota; Kepala Sekolah hanya melihat.
+MODEL_INSENTIF = {
+    "insentif": ["skemainsentif", "aturaninsentif", "bonuscapaian", "jejakreferensi", "klaiminsentif", "buktiklaim",
+                 "pencairaninsentif"],
+}
+IZIN_SETUJUI_INSENTIF = {("insentif", "setujui_klaim")}
+
 # Izin khusus (Meta.permissions)
 IZIN_IMPORT_EXPORT = {("calon", "import_calon"), ("calon", "export_calon")}
 IZIN_LAPORAN = {("calon", "lihat_laporan")}
@@ -43,13 +50,16 @@ IZIN_PERAN = {
     | {("akun", f"{a}_profil") for a in AKSI_PENUH}
     | IZIN_IMPORT_EXPORT
     | IZIN_LAPORAN
-    | IZIN_ATUR_WA,
+    | IZIN_ATUR_WA
+    | _izin(AKSI_PENUH, MODEL_INSENTIF) | IZIN_SETUJUI_INSENTIF,
     # Ketua Humas / Admin Sekolah: kelola semua data sekolahnya
     Peran.ADMIN_SEKOLAH: _izin(AKSI_PENUH, MODEL_SEKOLAH) | {("sekolah", "view_sekolah")} | IZIN_IMPORT_EXPORT | IZIN_LAPORAN
     | IZIN_ATUR_WA
+    | _izin(AKSI_PENUH, MODEL_INSENTIF) | IZIN_SETUJUI_INSENTIF
     | {("akun", "view_profil"), ("akun", "add_profil"), ("akun", "change_profil")},
     # Kepala Sekolah: hanya lihat (read-only)
-    Peran.KEPALA_SEKOLAH: _izin(("view",), MODEL_SEKOLAH) | {("sekolah", "view_sekolah")} | IZIN_LAPORAN,
+    Peran.KEPALA_SEKOLAH: _izin(("view",), MODEL_SEKOLAH) | {("sekolah", "view_sekolah")} | IZIN_LAPORAN
+    | _izin(("view",), MODEL_INSENTIF),
     # Anggota tim / panitia: lihat data acuan. Status/catatan/bukti tugas yang
     # ditugaskan kepadanya boleh diubah (dicek per objek di rencana.views).
     # Anggota juga menginput & mem-follow-up calon (SPEC bag. 6).

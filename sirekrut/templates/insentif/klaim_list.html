@@ -1,0 +1,45 @@
+{% extends "base_admin.html" %}
+{% load sirekrut l10n %}
+{% block title %}Insentif Perekrut{% endblock %}
+{% block judul_halaman %}Insentif Perekrut{% endblock %}
+{% block content %}
+{% include "insentif/_tab.html" with aktif="daftar" %}
+{% if not skema or not skema.is_aktif %}
+  <div class="mb-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+    Skema insentif {{ periode.nama }} belum aktif, jadi nominal masih Rp0.
+    {% if perms.insentif.change_skemainsentif %}<a href="{% url 'insentif:pengaturan' %}" class="font-semibold underline">Atur nominal sekarang</a>.{% endif %}
+  </div>
+{% endif %}
+<div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <a href="?status=menunggu_syarat" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-2xl font-extrabold">{{ ringkas.menunggu_syarat.n }}</p><p class="text-xs text-gray-500">menunggu syarat siswa</p></a>
+  <a href="?status=siap" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-amber-300"><p class="text-2xl font-extrabold text-amber-700">{{ ringkas.siap.n }}</p><p class="text-xs text-gray-500">siap diverifikasi · {{ ringkas.siap.total|rupiah }}</p></a>
+  <a href="?status=disetujui" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-2xl font-extrabold text-sky-700">{{ ringkas.disetujui.n }}</p><p class="text-xs text-gray-500">disetujui, belum dibayar · {{ ringkas.disetujui.total|rupiah }}</p></a>
+  <a href="?status=dibayar" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><p class="text-2xl font-extrabold text-emerald-700">{{ ringkas.dibayar.n }}</p><p class="text-xs text-gray-500">dibayar · {{ ringkas.dibayar.total|rupiah }}</p></a>
+</div>
+{% if n_menunggu_saya %}
+  <a href="?saya=1" class="mb-4 flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">
+    <span>{{ n_menunggu_saya }} klaim menunggu keputusan Anda</span><span>Lihat →</span></a>
+{% endif %}
+<form method="get" class="mb-4 flex flex-wrap gap-2 text-sm">
+  <select name="status" class="rounded-lg border border-gray-300 px-3 py-2"><option value="">Semua status</option>{% for v, l in status_choices %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="perekrut" class="rounded-lg border border-gray-300 px-3 py-2"><option value="">Semua perekrut</option>{% for p in perekrut_list %}<option value="{{ p.pk|unlocalize }}" {% if p.pk|stringformat:"d" == perekrut_id %}selected{% endif %}>{{ p.nama }}</option>{% endfor %}</select>
+  <button class="rounded-lg bg-gray-800 px-4 py-2 font-semibold text-white">Saring</button>
+  <a href="{% url 'insentif:ekspor' %}" class="ml-auto rounded-lg px-4 py-2 font-semibold text-utama ring-1 ring-utama/40">Ekspor Excel</a>
+</form>
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-500"><tr><th class="px-4 py-3">Siswa</th><th class="px-4 py-3">Perekrut</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Orang tua</th><th class="px-4 py-3 text-right">Nominal</th></tr></thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for k in klaim_list %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-4 py-3"><a href="{% url 'insentif:detail' k.pk|unlocalize %}" class="font-semibold text-utama hover:underline">{{ k.calon.nama }}</a><p class="text-xs text-gray-500">{{ k.calon.jurusan_minat_1.kode|default:"" }}{% if k.tgl_pemicu %} · syarat {{ k.tgl_pemicu|date:"j M Y" }}{% endif %}</p></td>
+        <td class="px-4 py-3">{{ k.perekrut.nama }}<p class="text-xs text-gray-500">{% if k.dasar == 'pj_sekolah' %}PJ sekolah asal{% else %}{{ k.perekrut.get_kategori_display }}{% endif %}</p></td>
+        <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-xs font-semibold {% if k.status == 'siap' %}bg-amber-100 text-amber-800{% elif k.status == 'dibayar' %}bg-emerald-100 text-emerald-700{% elif k.status == 'disetujui' %}bg-sky-100 text-sky-700{% elif k.status == 'ditolak' or k.status == 'batal' %}bg-red-100 text-red-700{% else %}bg-gray-100 text-gray-600{% endif %}">{{ k.get_status_display }}</span></td>
+        <td class="px-4 py-3 text-xs">{% if k.konfirmasi == 'ya' %}<span class="font-semibold text-emerald-700">✓ membenarkan</span>{% elif k.konfirmasi == 'tidak' %}<span class="font-semibold text-red-700">✗ membantah</span>{% elif k.konfirmasi_dikirim_pada %}<span class="text-gray-500">link terkirim</span>{% else %}<span class="text-gray-400">belum</span>{% endif %}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right font-semibold">{{ k.nominal|rupiah }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">Belum ada klaim. Klaim dibuat otomatis untuk setiap calon yang punya perekrut.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base_admin.html" %}
+{% load sirekrut l10n notifikasi %}
+{% block title %}Klaim {{ klaim.calon.nama }}{% endblock %}
+{% block judul_halaman %}Klaim insentif: {{ klaim.calon.nama }}{% endblock %}
+{% block content %}
+<a href="{% url 'insentif:daftar' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">← Semua klaim</a>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-sm text-gray-500">Perekrut</p>
+          <p class="text-lg font-bold">{{ klaim.perekrut.nama }} <span class="text-sm font-normal text-gray-500">· {{ klaim.perekrut.get_kategori_display }}</span></p>
+          <p class="text-xs font-semibold {% if klaim.dasar == 'pj_sekolah' %}text-sky-700{% else %}text-gray-500{% endif %}">{{ klaim.get_dasar_display }}{% if klaim.dasar == 'pj_sekolah' and klaim.perekrut.sekolah_asal %}: {{ klaim.perekrut.sekolah_asal.nama }}{% endif %}</p>
+          <p class="mt-1 text-sm">Siswa: <a href="{% url 'calon:detail' klaim.calon.pk|unlocalize %}" class="font-semibold text-utama hover:underline">{{ klaim.calon.nama }}</a> · {{ klaim.calon.get_status_display }}{% if klaim.calon.nama_sekolah_asal %} · {{ klaim.calon.nama_sekolah_asal }}{% endif %}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-3xl font-extrabold">{{ klaim.nominal|rupiah }}</p>
+          <span class="rounded-full px-2 py-0.5 text-xs font-semibold {% if klaim.status == 'siap' %}bg-amber-100 text-amber-800{% elif klaim.status == 'dibayar' %}bg-emerald-100 text-emerald-700{% elif klaim.status == 'disetujui' %}bg-sky-100 text-sky-700{% elif klaim.status == 'ditolak' or klaim.status == 'batal' %}bg-red-100 text-red-700{% else %}bg-gray-100 text-gray-600{% endif %}">{{ klaim.get_status_display }}</span>
+        </div>
+      </div>
+      {% if klaim.rincian %}<p class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">{{ klaim.rincian }}</p>{% endif %}
+    </section>
+
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold">Bukti bahwa siswa ini dibawa perekrut</h2>
+        <span class="rounded-full px-3 py-1 text-xs font-bold {% if kekuatan == 'kuat' %}bg-emerald-100 text-emerald-800{% elif kekuatan == 'sedang' %}bg-amber-100 text-amber-800{% else %}bg-red-100 text-red-800{% endif %}">Bukti {{ kekuatan }}</span>
+      </div>
+      <p class="mt-1 text-sm text-gray-600">{{ alasan_kekuatan }}</p>
+      <ul class="mt-4 space-y-3">
+        {% for i in indikator %}
+        <li class="flex gap-3">
+          <span class="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-bold {% if i.hasil == 'ok' %}bg-emerald-100 text-emerald-700{% elif i.hasil == 'gagal' %}bg-red-100 text-red-700{% elif i.hasil == 'peringatan' %}bg-amber-100 text-amber-800{% else %}bg-gray-100 text-gray-500{% endif %}">{% if i.hasil == 'ok' %}✓{% elif i.hasil == 'gagal' %}✗{% elif i.hasil == 'peringatan' %}!{% else %}…{% endif %}</span>
+          <div><p class="text-sm font-semibold">{{ i.judul }}</p><p class="text-sm text-gray-600">{{ i.keterangan }}</p></div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h2 class="font-bold">Jejak atribusi</h2>
+      <p class="text-xs text-gray-500">Dicatat otomatis setiap kali siswa tercatat bersama seorang perekrut. Tidak bisa diubah.</p>
+      <ol class="mt-3 space-y-2 border-l-2 border-gray-100 pl-4 text-sm">
+        {% for j in jejak %}
+        <li><p><span class="font-semibold {% if j.perekrut_id != klaim.perekrut_id %}text-amber-700{% endif %}">{{ j.perekrut.nama }}</span> · {{ j.get_kanal_display }}</p>
+          <p class="text-xs text-gray-500">{{ j.waktu|date:"j M Y H:i" }}{% if j.petugas %} · oleh {{ j.petugas|nama_user }}{% endif %}{% if j.keterangan %} · {{ j.keterangan }}{% endif %}</p></li>
+        {% empty %}<li class="text-gray-500">Belum ada jejak.</li>{% endfor %}
+        <li class="text-xs text-gray-500">Siswa pertama kali terdata {{ klaim.calon.created_at|date:"j M Y H:i" }}{% if klaim.calon.sumber %} lewat {{ klaim.calon.sumber.nama }}{% endif %}.</li>
+      </ol>
+    </section>
+
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h2 class="font-bold">Bukti unggahan</h2>
+      <ul class="mt-2 divide-y divide-gray-100 text-sm">
+        {% for b in bukti %}
+          <li class="flex items-center justify-between gap-2 py-2"><span><a href="{% url 'insentif:bukti_file' b.pk|unlocalize %}" target="_blank" class="font-medium text-utama hover:underline">Lihat berkas</a> {% if b.keterangan %}· {{ b.keterangan }}{% endif %}</span>
+            <span class="text-xs text-gray-500">{% if b.dari_perekrut %}dari perekrut{% else %}{{ b.petugas|nama_user }}{% endif %} · {{ b.created_at|date:"j M Y" }}</span></li>
+        {% empty %}<li class="py-2 text-gray-500">Belum ada. Perekrut juga bisa mengunggah dari dashboard pribadinya.</li>{% endfor %}
+      </ul>
+      {% if perms.insentif.add_buktiklaim and not klaim.is_terkunci %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'insentif:unggah_bukti' klaim.pk|unlocalize %}" class="mt-3 grid gap-3 sm:grid-cols-2" novalidate>
+        {% csrf_token %}{{ form_bukti.non_field_errors }}
+        <div>{{ form_bukti.file }}{{ form_bukti.file.errors }}</div>
+        <div>{{ form_bukti.keterangan }}</div>
+        <button class="rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold text-white sm:col-span-2 sm:justify-self-start">Unggah bukti</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h2 class="font-bold">Konfirmasi orang tua</h2>
+      <p class="mt-1 text-sm">
+        {% if klaim.konfirmasi == 'ya' %}<span class="font-semibold text-emerald-700">✓ Membenarkan</span>
+        {% elif klaim.konfirmasi == 'tidak' %}<span class="font-semibold text-red-700">✗ Membantah</span>{% if klaim.konfirmasi_catatan %}: “{{ klaim.konfirmasi_catatan }}”{% endif %}
+        {% else %}Belum dijawab{% if klaim.konfirmasi_dikirim_pada %} (link dikirim {{ klaim.konfirmasi_dikirim_pada|date:"j M H:i" }}){% endif %}.{% endif %}
+      </p>
+      {% if not klaim.konfirmasi and klaim.status != 'batal' %}
+        <div class="mt-3">{% tombol_wa "insentif_konfirmasi" klaim "Kirim link konfirmasi ke wali" %}</div>
+        <p class="mt-2 break-all text-xs text-gray-400">{{ link_konfirmasi }}</p>
+        {% if boleh_setujui %}
+        <details class="mt-3 text-sm"><summary class="cursor-pointer font-medium text-gray-600">Catat jawaban dari telepon/tatap muka</summary>
+          <form method="post" action="{% url 'insentif:aksi' klaim.pk|unlocalize %}" class="mt-2 space-y-2">{% csrf_token %}
+            <input type="hidden" name="aksi" value="konfirmasi_manual">
+            <input name="catatan" maxlength="150" placeholder="Mis. ditelepon 12/3, ibu membenarkan" class="w-full rounded-lg border border-gray-300 px-3 py-2">
+            <div class="flex gap-2"><button name="jawaban" value="ya" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white">Membenarkan</button><button name="jawaban" value="tidak" class="rounded-lg px-3 py-1.5 font-semibold text-red-700 ring-1 ring-red-200">Membantah</button></div>
+          </form></details>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h2 class="font-bold">Alur persetujuan</h2>
+      <ol class="mt-3 space-y-2 text-sm">
+        {% for t in tahap_list %}
+        <li class="flex gap-2">
+          <span class="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full text-[11px] font-bold {% if t.keputusan %}bg-emerald-100 text-emerald-700{% elif t == tahap_kini and klaim.status == 'siap' %}bg-amber-100 text-amber-800{% else %}bg-gray-100 text-gray-500{% endif %}">{% if t.keputusan %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+          <div><p class="font-medium">{{ t.nama }}</p>
+            {% if t.keputusan %}<p class="text-xs text-gray-500">{{ t.keputusan.petugas|nama_user }} · {{ t.keputusan.created_at|date:"j M Y H:i" }}{% if t.keputusan.catatan %} · {{ t.keputusan.catatan }}{% endif %}</p>
+            {% elif t == tahap_kini and klaim.status == 'siap' %}<p class="text-xs text-amber-700">Menunggu keputusan{% if t.tahap %}{% if t.tahap.peran %} · peran {{ t.tahap.get_peran_display|default:t.tahap.peran }}{% endif %}{% for u in t.tahap.pengguna.all %} · {{ u|nama_user }}{% endfor %}{% endif %}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% if klaim.status == 'siap' %}
+        {% if boleh_putus %}
+          {% if masalah %}<ul class="mt-3 list-disc pl-5 text-sm text-red-700">{% for m in masalah %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+          <form method="post" action="{% url 'insentif:aksi' klaim.pk|unlocalize %}" class="mt-3 space-y-3">{% csrf_token %}
+            <textarea name="catatan" rows="3" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="{% if perlu_alasan %}Wajib: alasan menyetujui tanpa konfirmasi orang tua{% else %}Catatan (wajib bila menolak){% endif %}"></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button name="aksi" value="setujui" class="rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white {% if masalah %}opacity-50{% endif %}" {% if masalah %}disabled{% endif %}>Setujui {{ tahap_kini.nama|lower }}</button>
+              <button name="aksi" value="tolak" class="rounded-lg px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-200">Tolak</button>
+            </div>
+          </form>
+        {% else %}
+          <p class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">Tahap ini diputuskan oleh orang lain{% if riwayat_putusan %} (atau Anda sudah memutuskan tahap sebelumnya){% endif %}.</p>
+        {% endif %}
+      {% elif klaim.status == 'disetujui' or klaim.status == 'ditolak' %}
+        <p class="mt-3 text-sm text-gray-600">{{ klaim.get_status_display }} · {{ klaim.diverifikasi_pada|date:"j M Y H:i" }}</p>
+        {% if klaim.catatan_verifikasi %}<p class="mt-2 whitespace-pre-line rounded-lg bg-gray-50 p-2 text-sm">{{ klaim.catatan_verifikasi }}</p>{% endif %}
+        {% if boleh_setujui %}
+        <form method="post" action="{% url 'insentif:aksi' klaim.pk|unlocalize %}" class="mt-3">{% csrf_token %}<button name="aksi" value="buka" class="text-sm font-semibold text-gray-600 hover:underline">Buka kembali untuk diverifikasi ulang</button></form>
+        {% if klaim.status == 'disetujui' %}<a href="{% url 'insentif:cairkan' klaim.perekrut_id|unlocalize %}" class="mt-3 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Catat pencairan</a>{% endif %}
+        {% endif %}
+      {% elif klaim.status == 'dibayar' %}
+        <p class="mt-3 text-sm">Dibayar {{ klaim.pencairan.tanggal|date:"j M Y" }} · {{ klaim.pencairan.get_metode_display }}{% if klaim.pencairan.bukti %} · <a href="{% url 'insentif:pencairan_file' klaim.pencairan.pk|unlocalize %}" target="_blank" class="text-utama hover:underline">bukti</a>{% endif %}</p>
+      {% else %}
+        <p class="mt-3 text-sm text-gray-600">Belum bisa diputuskan: {{ klaim.get_status_display|lower }}.</p>
+      {% endif %}
+    </section>
+
+    {% if skema %}
+    <section class="rounded-2xl bg-gray-50 p-5 text-sm text-gray-600">
+      <p class="font-semibold text-gray-800">Aturan skema</p>
+      <p class="mt-1">Dihitung saat siswa {{ skema.get_pemicu_display|lower }}; masa tunggu {{ skema.masa_tunggu_hari }} hari{% if skema.wajib_konfirmasi_wali %}; wajib konfirmasi orang tua{% endif %}.</p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

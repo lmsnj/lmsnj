@@ -15,7 +15,7 @@ STATUS_DINAIKKAN_SAAT_HADIR = {StatusCalon.BARU, StatusCalon.DIHUBUNGI, StatusCa
 def daftarkan_peserta(acara, form, perekrut=None):
     """Form publik (MinatForm) → Calon (baru atau yang sudah ada) + PesertaAcara."""
     calon, _ = simpan_calon_publik(form, acara.sekolah, acara.periode, sumber=acara.sumber, perekrut=perekrut,
-                                   keterangan=f"Mendaftar acara {acara.nama}")
+                                   keterangan=f"Mendaftar acara {acara.nama}", kanal="acara")
     peserta, dibuat = PesertaAcara.objects.get_or_create(acara=acara, calon=calon)
     if dibuat:
         RiwayatFollowUp.objects.create(calon=calon, metode=RiwayatFollowUp.Metode.SISTEM,

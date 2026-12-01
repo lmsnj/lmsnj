@@ -6,15 +6,16 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
-from django.views.generic import CreateView, DeleteView, DetailView, FormView, ListView, TemplateView, UpdateView
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 
+from apps.core.views_impor import ImporTemplateView, ImporView
 from apps.core.mixins import PeriodeAktifMixin, SekolahScopedMixin
 from apps.promosi.models import SekolahAsal, Sumber
 from apps.rencana.forms import staf_sekolah
 from apps.sekolah.models import Jurusan
 
 from . import excel
-from .forms import CalonForm, FollowUpForm, ImportForm
+from .forms import CalonForm, FollowUpForm
 from .models import Calon, StatusCalon, ubah_status_calon
 from .pesan import link_wa_followup, pesan_followup
 
@@ -177,6 +178,9 @@ class CalonCreateView(SekolahScopedMixin, PeriodeAktifMixin, CreateView):
     def form_valid(self, form):
         form.instance.periode = self.periode
         form.terapkan_sekolah_asal(self.sekolah, form.instance)
+        if form.instance.perekrut_id:
+            form.instance._jejak_tertunda = {"perekrut": form.instance.perekrut, "kanal": "manual",
+                                             "petugas": self.request.user, "keterangan": "Dipilih saat input calon"}
         response = super().form_valid(form)
         messages.success(self.request, f"{self.object.nama} tersimpan.")
         if "simpan_lagi" in self.request.POST:
@@ -211,6 +215,10 @@ class CalonUpdateView(SekolahScopedMixin, UpdateView):
         status_baru = form.cleaned_data.get("status")
         form.terapkan_sekolah_asal(self.sekolah, form.instance)
         form.instance.status = status_lama  # perubahan status lewat jalur audit
+        perekrut_lama = Calon.objects.values_list("perekrut_id", flat=True).get(pk=self.object.pk)
+        if form.instance.perekrut_id and form.instance.perekrut_id != perekrut_lama:
+            form.instance._jejak_tertunda = {"perekrut": form.instance.perekrut, "kanal": "manual",
+                                             "petugas": self.request.user, "keterangan": "Diubah panitia"}
         self.object = form.save()
         if status_baru and status_baru != status_lama:
             ubah_status_calon(self.object, status_baru, petugas=self.request.user, catatan="Diubah lewat form data.")
@@ -283,30 +291,15 @@ class CalonDeleteView(SekolahScopedMixin, DeleteView):
 # ---------------------------------------------------------------- Import / Export
 
 
-class ImportView(SekolahScopedMixin, PeriodeAktifMixin, FormView):
-    permission_required = ("calon.import_calon", "calon.add_calon")
-    form_class = ImportForm
-    template_name = "calon/calon_import.html"
+class ImportView(ImporView):
+    """Import calon memakai kerangka Pusat Import (Excel / Word / CSV + mode cek)."""
 
-    def form_valid(self, form):
-        try:
-            hasil = excel.impor(form.cleaned_data["berkas"], self.sekolah, self.periode, self.request.user)
-        except ValidationError as e:
-            form.add_error("berkas", e)
-            return self.form_invalid(form)
-        if hasil.dibuat:
-            messages.success(self.request, f"{hasil.dibuat} calon berhasil diimpor.")
-        return self.render_to_response(self.get_context_data(form=ImportForm(), hasil=hasil))
+    kode = "calon"
 
 
-class TemplateImportView(SekolahScopedMixin, PeriodeAktifMixin, View):
-    permission_required = "calon.import_calon"
-
-    def get(self, request):
-        data = excel.buat_template(self.sekolah, self.periode)
-        resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        resp["Content-Disposition"] = 'attachment; filename="template-import-calon.xlsx"'
-        return resp
+class TemplateImportView(ImporTemplateView):
+    kode = "calon"
+    fmt = "xlsx"
 
 
 class ExportView(CalonBaseMixin, View):

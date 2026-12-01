@@ -1,0 +1,95 @@
+{% extends "base_admin.html" %}
+{% load sirekrut %}
+{% block title %}Pengaturan Insentif{% endblock %}
+{% block judul_halaman %}Pengaturan Insentif · {{ periode.nama }}{% endblock %}
+{% block content %}
+{% include "insentif/_tab.html" with aktif="pengaturan" %}
+<div class="grid gap-6 xl:grid-cols-2">
+  <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <h2 class="font-bold">1. Skema dasar</h2>
+    <p class="mt-1 text-sm text-gray-600">Berlaku untuk semua perekrut di periode ini. Perubahan langsung menghitung ulang klaim yang belum disetujui; klaim yang sudah disetujui tidak berubah.</p>
+    <form method="post" class="mt-4 space-y-4" novalidate>{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div>
+          {% if field.widget_type == 'checkbox' %}
+            <label class="flex items-start gap-2 text-sm font-medium">{{ field }} <span>{{ field.label }}</span></label>
+          {% elif field.widget_type == 'checkboxselectmultiple' %}
+            <p class="mb-1 text-sm font-medium">{{ field.label }}</p>
+            <div class="grid gap-1 text-sm sm:grid-cols-2">{% for c in field %}<label class="flex items-center gap-2">{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+          {% else %}
+            <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium">{{ field.label }}</label>{{ field }}
+          {% endif %}
+          {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+        </div>
+      {% endfor %}
+      <button class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Simpan skema</button>
+    </form>
+  </section>
+
+  <div class="space-y-6">
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h2 class="font-bold">2. Nominal khusus (dinamis)</h2>
+      <p class="mt-1 text-sm text-gray-600">Mis. jurusan yang sepi peminat dibuat lebih besar, gelombang awal lebih besar, atau guru BK mitra berbeda dengan alumni. Bila beberapa aturan cocok, yang syaratnya <strong>paling spesifik</strong> dipakai.</p>
+      <table class="mt-3 min-w-full text-sm">
+        <thead class="text-left text-xs text-gray-500"><tr><th class="py-1">Berlaku untuk</th><th class="py-1 text-right">Per siswa</th><th></th></tr></thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr><td class="py-2 text-gray-500">Lainnya (nominal dasar)</td><td class="py-2 text-right font-semibold">{{ skema.nominal_dasar|rupiah }}</td><td></td></tr>
+          {% for a in aturan %}
+          <tr><td class="py-2">{{ a.label }}</td><td class="py-2 text-right font-semibold">{{ a.nominal|rupiah }}</td>
+            <td class="py-2 text-right"><form method="post">{% csrf_token %}<input type="hidden" name="bagian" value="hapus_aturan"><input type="hidden" name="pk" value="{{ a.pk }}"><button class="text-xs text-red-600 hover:underline">hapus</button></form></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <form method="post" class="mt-4 grid gap-3 sm:grid-cols-2" novalidate>{% csrf_token %}
+        <input type="hidden" name="bagian" value="aturan">{{ form_aturan.non_field_errors }}
+        {% for field in form_aturan %}<div><label for="{{ field.id_for_label }}" class="mb-1 block text-xs font-medium">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+        <button class="rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold text-white sm:col-span-2 sm:justify-self-start">+ Tambah aturan</button>
+      </form>
+    </section>
+
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h2 class="font-bold">3. Bonus capaian</h2>
+      <p class="mt-1 text-sm text-gray-600">Penyemangat bagi perekrut yang membawa banyak siswa. Urutan siswa dihitung dari tanggal syarat tercapai.</p>
+      <ul class="mt-3 divide-y divide-gray-100 text-sm">
+        {% for b in bonus %}<li class="flex items-center justify-between py-2"><span>{{ b }}</span><form method="post">{% csrf_token %}<input type="hidden" name="bagian" value="hapus_bonus"><input type="hidden" name="pk" value="{{ b.pk }}"><button class="text-xs text-red-600 hover:underline">hapus</button></form></li>
+        {% empty %}<li class="py-2 text-gray-500">Belum ada bonus.</li>{% endfor %}
+      </ul>
+      <form method="post" class="mt-4 grid gap-3 sm:grid-cols-3" novalidate>{% csrf_token %}
+        <input type="hidden" name="bagian" value="bonus">{{ form_bonus.non_field_errors }}
+        {% for field in form_bonus %}<div><label for="{{ field.id_for_label }}" class="mb-1 block text-xs font-medium">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+        <button class="rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold text-white sm:col-span-3 sm:justify-self-start">+ Tambah bonus</button>
+      </form>
+    </section>
+
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <h2 class="font-bold">4. Alur persetujuan</h2>
+      <p class="mt-1 text-sm text-gray-600">Atur siapa saja yang harus menyetujui, berurutan. Tiap tahap bisa berdasarkan <strong>peran</strong> (mis. Kepala Sekolah) atau <strong>orang tertentu</strong> (mis. Bendahara), dan bisa hanya berlaku mulai nominal tertentu. Satu orang tidak boleh menyetujui dua tahap pada klaim yang sama. Tanpa tahap: cukup disetujui Ketua Humas/Admin.</p>
+      <ol class="mt-3 divide-y divide-gray-100 text-sm">
+        {% for t in tahap %}<li class="flex items-start justify-between gap-3 py-2"><span><span class="font-semibold">{{ t.urutan }}. {{ t.nama }}</span>
+          <span class="block text-xs text-gray-500">{% if t.peran %}Peran: {{ t.peran }}{% endif %}{% for u in t.pengguna.all %}{% if forloop.first and t.peran %} · {% endif %}{{ u|nama_user }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if t.nominal_minimal %} · hanya untuk klaim ≥ {{ t.nominal_minimal|rupiah }}{% endif %}</span></span>
+          <form method="post">{% csrf_token %}<input type="hidden" name="bagian" value="hapus_tahap"><input type="hidden" name="pk" value="{{ t.pk }}"><button class="text-xs text-red-600 hover:underline">hapus</button></form></li>
+        {% empty %}<li class="py-2 text-gray-500">Belum ada tahap (bawaan: satu persetujuan Ketua Humas/Admin).</li>{% endfor %}
+      </ol>
+      <form method="post" class="mt-4 grid gap-3 sm:grid-cols-2" novalidate>{% csrf_token %}
+        <input type="hidden" name="bagian" value="tahap">
+        {% if form_tahap.non_field_errors %}<div class="text-sm text-red-700 sm:col-span-2">{{ form_tahap.non_field_errors }}</div>{% endif %}
+        {% for field in form_tahap %}
+          <div class="{% if field.name == 'pengguna' %}sm:col-span-2{% endif %}">
+            <label class="mb-1 block text-xs font-medium">{{ field.label }}</label>
+            {% if field.name == 'pengguna' %}<div class="grid max-h-40 gap-1 overflow-y-auto rounded-lg border border-gray-200 p-2 text-sm sm:grid-cols-2">{% for c in field %}<label class="flex items-center gap-2">{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+            {% else %}{{ field }}{% endif %}
+            {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+          </div>
+        {% endfor %}
+        <button class="rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold text-white sm:col-span-2 sm:justify-self-start">+ Tambah tahap</button>
+      </form>
+    </section>
+
+    <section class="rounded-2xl bg-gray-50 p-5 text-sm text-gray-700">
+      <p class="font-semibold">Contoh perhitungan</p>
+      <p class="mt-1">Nominal dasar Rp100.000, aturan “DPB: Rp150.000”, bonus “+Rp25.000 per siswa mulai siswa ke-5”. Perekrut membawa 6 siswa daftar ulang, satu di antaranya DPB → 5×Rp100.000 + Rp150.000 + 2×Rp25.000 (siswa ke-5 &amp; ke-6) = <strong>Rp700.000</strong>.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

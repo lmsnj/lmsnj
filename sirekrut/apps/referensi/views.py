@@ -21,7 +21,22 @@ from .models import Perekrut
 class PerekrutForm(SekolahFormMixin, forms.ModelForm):
     class Meta:
         model = Perekrut
-        fields = ["nama", "kategori", "no_wa", "keterangan_hadiah", "is_aktif"]
+        fields = ["nama", "kategori", "no_wa", "sekolah_asal", "keterangan_hadiah", "is_aktif"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.promosi.models import SekolahAsal
+
+        self.fields["sekolah_asal"].queryset = SekolahAsal.objects.for_sekolah(self.sekolah)
+        self.fields["sekolah_asal"].empty_label = "— Bukan PJ sekolah —"
+
+    def clean_sekolah_asal(self):
+        sa = self.cleaned_data.get("sekolah_asal")
+        periode = self.instance.periode if self.instance.periode_id else getattr(self.sekolah, "periode_aktif", None)
+        if sa and periode and Perekrut.objects.filter(periode=periode, sekolah_asal=sa).exclude(
+                pk=self.instance.pk).exists():
+            raise forms.ValidationError(f"{sa.nama} sudah punya PJ di periode ini.")
+        return sa
 
     def clean_no_wa(self):
         no = self.cleaned_data.get("no_wa", "")
@@ -147,6 +162,12 @@ class PerekrutDeleteView(SekolahScopedMixin, DeleteView):
                      "kembali_url": reverse_lazy("referensi:list")}
 
     def form_valid(self, form):
+        from apps.insentif.models import StatusKlaim
+
+        if self.object.klaim.filter(status__in=[StatusKlaim.DISETUJUI, StatusKlaim.DIBAYAR]).exists():
+            messages.error(self.request, "Perekrut ini punya insentif yang sudah disetujui/dibayar, jadi tidak bisa "
+                                         "dihapus (catatan keuangan). Nonaktifkan saja.")
+            return redirect("referensi:detail", pk=self.object.pk)
         messages.success(self.request, "Perekrut dihapus.")
         return super().form_valid(form)
 
@@ -179,7 +200,26 @@ class DashboardPerekrutView(View):
              "berhasil": c.status in STATUS_PENDAFTAR}
             for c in p.calon_set.only("nama", "status", "created_at").order_by("-created_at")
         ]
+        if p.sekolah_asal_id:  # PJ sekolah: semua siswa dari sekolahnya
+            from apps.calon.models import Calon
+
+            dari_sekolah = Calon.objects.filter(periode=p.periode, sekolah_asal_id=p.sekolah_asal_id).exclude(
+                perekrut=p).only("nama", "status", "created_at").order_by("-created_at")
+            calon += [{"nama": c.nama_depan, "tanggal": c.created_at, "status": LABEL_STATUS_PEREKRUT.get(c.status, "Terdata"),
+                       "berhasil": c.status in STATUS_PENDAFTAR, "pj": True} for c in dari_sekolah]
+        from apps.insentif.layanan import ringkasan, rp
+        from apps.insentif.models import KlaimInsentif, SkemaInsentif
+
+        skema = SkemaInsentif.objects.filter(periode=p.periode, is_aktif=True).first()
+        klaim = list(KlaimInsentif.objects.filter(perekrut=p).select_related("calon").prefetch_related("bukti")
+                     .order_by("status", "-tgl_pemicu")) if skema else []
+        ring = ringkasan(KlaimInsentif.objects.filter(perekrut=p)) if skema else {}
         resp = render(request, "referensi/publik/dashboard.html", {
+            "skema": skema, "klaim_list": klaim, "ring": ring,
+            "aturan_list": list(skema.aturan.select_related("jurusan", "gelombang")) if skema else [],
+            "bonus_list": list(skema.bonus.all()) if skema else [],
+            "total_cair": rp(ring.get("dibayar", {}).get("total", 0)) if skema else "",
+            "total_menunggu": rp(sum(ring.get(s, {}).get("total", 0) for s in ("siap", "disetujui"))) if skema else "",
             "sekolah": sekolah, "perekrut": p, "link_ref": link_ref, "calon_list": calon,
             "qr_uri": qr_data_uri(link_ref, box_size=7), "link_bagikan": link_wa_bagikan(sekolah, link_ref),
         })

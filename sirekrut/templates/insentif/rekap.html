@@ -1,0 +1,38 @@
+{% extends "base_admin.html" %}
+{% load sirekrut l10n %}
+{% block title %}Rekap Insentif{% endblock %}
+{% block judul_halaman %}Rekap &amp; Pencairan Insentif{% endblock %}
+{% block content %}
+{% include "insentif/_tab.html" with aktif="rekap" %}
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-500"><tr><th class="px-4 py-3">Perekrut</th><th class="px-4 py-3 text-right">Menunggu syarat</th><th class="px-4 py-3 text-right">Siap diverifikasi</th><th class="px-4 py-3 text-right">Disetujui</th><th class="px-4 py-3 text-right">Dibayar</th><th class="px-4 py-3"></th></tr></thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for r in rekap %}
+      <tr>
+        <td class="px-4 py-3"><a href="{% url 'insentif:daftar' %}?perekrut={{ r.perekrut.pk|unlocalize }}" class="font-semibold hover:text-utama">{{ r.perekrut.nama }}</a><p class="text-xs text-gray-500">{{ r.perekrut.get_kategori_display }}{% if r.perekrut.no_wa %} · {{ r.perekrut.no_wa|wa_tampil }}{% endif %}</p></td>
+        <td class="whitespace-nowrap px-4 py-3 text-right">{{ r.ring.menunggu_syarat.n }}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right">{{ r.ring.siap.n }} · {{ r.ring.siap.total|rupiah }}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right font-semibold text-sky-700">{{ r.ring.disetujui.n }} · {{ r.ring.disetujui.total|rupiah }}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right text-emerald-700">{{ r.ring.dibayar.n }} · {{ r.ring.dibayar.total|rupiah }}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right">{% if r.ring.disetujui.n and perms.insentif.setujui_klaim %}<a href="{% url 'insentif:cairkan' r.perekrut.pk|unlocalize %}" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Cairkan</a>{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">Belum ada perekrut dengan klaim.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="mb-2 mt-8 font-bold">Riwayat pencairan</h2>
+<div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-500"><tr><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Perekrut</th><th class="px-4 py-3">Metode</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3">Dicatat</th></tr></thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for pc in pencairan %}
+      <tr><td class="whitespace-nowrap px-4 py-3">{{ pc.tanggal|date:"j M Y" }}</td><td class="px-4 py-3">{{ pc.perekrut.nama }}{% if pc.keterangan %}<p class="text-xs text-gray-500">{{ pc.keterangan }}</p>{% endif %}</td>
+        <td class="px-4 py-3">{{ pc.get_metode_display }}{% if pc.bukti %} · <a href="{% url 'insentif:pencairan_file' pc.pk|unlocalize %}" target="_blank" class="text-utama hover:underline">bukti</a>{% endif %}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right font-semibold">{{ pc.total|rupiah }}</td><td class="px-4 py-3 text-xs text-gray-500">{{ pc.petugas|nama_user }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">Belum ada pencairan.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

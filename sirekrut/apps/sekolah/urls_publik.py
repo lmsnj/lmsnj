@@ -4,6 +4,7 @@ from django.urls import path
 from apps.acara import views_publik as acara_publik
 from apps.calon import views_publik as calon_publik
 from apps.pendaftaran import views_publik as daftar
+from apps.insentif import views_publik as insentif_publik
 from apps.referensi.views import DashboardPerekrutView
 
 from . import views
@@ -22,6 +23,8 @@ urlpatterns = [
     path("status/", daftar.CekStatusView.as_view(), name="cek_status"),
     path("kartu/<str:no>/", daftar.KartuView.as_view(), name="kartu"),
     path("perekrut/<str:token>/", DashboardPerekrutView.as_view(), name="perekrut_dashboard"),
+    path("perekrut/<str:token>/bukti/<int:pk>/", insentif_publik.BuktiPerekrutView.as_view(), name="perekrut_bukti"),
+    path("konfirmasi/<str:token>/", insentif_publik.KonfirmasiOrangTuaView.as_view(), name="konfirmasi_perekrut"),
     path("acara/", acara_publik.AcaraPublikListView.as_view(), name="acara_list"),
     path("acara/<int:pk>/", acara_publik.AcaraDaftarView.as_view(), name="acara_daftar"),
     path("acara/<int:pk>/terdaftar/", acara_publik.AcaraTerdaftarView.as_view(), name="acara_terdaftar"),

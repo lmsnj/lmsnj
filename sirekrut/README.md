@@ -17,6 +17,7 @@ Spesifikasi lengkap ada di [`SPEC.md`](SPEC.md).
 | 7 | Dashboard & Laporan: kartu, funnel, grafik vs target + hijau/kuning/merah, per sumber/sekolah/jurusan/wilayah, perekrut, kinerja tim, rekomendasi, export Excel, cetak laporan bulanan | ✅ Selesai |
 | 8 | Notifikasi WA & Langganan: template pesan, mode link (tercatat) & gateway Fonnte/Wablas (antrian, jeda, batas harian), log, pengingat tugas & follow-up, langganan trial/aktif/habis (hanya-baca), kelola tim | ✅ Selesai |
 | 9 | Siap Produksi: hardening (kunci login, honeypot, HTTPS/cookie, halaman error, system check), WhiteNoise, cache DB, passenger_wsgi, panduan cPanel, seed_demo, test menyeluruh | ✅ Selesai (Tailwind belum di-build, lihat di bawah) |
+| 10 | Pusat Import (Excel/Word/CSV + mode cek) untuk pendaftaran kolektif, calon, sekolah asal, perekrut, jurusan & kuota, akun tim; jabatan tim; Insentif Perekrut: nominal dinamis (jurusan/gelombang/kategori), bonus capaian, jejak atribusi, konfirmasi orang tua via WA, bukti unggahan, verifikasi & pencairan | ✅ Selesai |
 
 ## Kebutuhan
 
@@ -195,14 +196,63 @@ no. WA, nonaktifkan, atur ulang sandi.
 panel sekolah **hanya-baca** (banner merah), WA otomatis berhenti; halaman publik tetap
 tampil, formulir publik ditutup hanya bila dinonaktifkan.
 
+## Mencoba Tahap 10 (Pusat Import & Insentif Perekrut) di browser
+
+**Pusat Import** (menu *Pengaturan → Pusat Import*): unduh template **Excel atau Word**, isi, unggah.
+Centang **Cek dulu** untuk melihat hasil tanpa menyimpan, lalu unggah lagi tanpa centang.
+
+| Jenis | Catatan |
+|---|---|
+| Pendaftaran kolektif | Satu MTs/guru BK/perekrut mendaftarkan banyak siswa: langsung bernomor, status *Menunggu verifikasi*, berkas menyusul. Pilih asal sekolah, perekrut, sumber, gelombang untuk seluruh rombongan. NISN/nama+WA dobel dilewati, kuota jurusan dicek. |
+| Calon murid | Seperti sebelumnya + kolom kode perekrut; kini juga Word/CSV. |
+| Sekolah asal, perekrut, jurusan & kuota | Nama/kode yang sudah ada diperbarui (sekolah asal, jurusan) atau dilewati (perekrut). |
+| Akun tim | Semua Waka & Kajur sekaligus, kolom **Jabatan**; sandi awal acak ditampilkan sekali. |
+
+**Insentif Perekrut** (menu *Insentif Perekrut*):
+
+1. *Pengaturan nominal*: aktifkan skema, pilih pemicu (mendaftar/diterima/**daftar ulang**), nominal dasar,
+   masa tunggu, wajib konfirmasi orang tua, kategori yang dikecualikan. Tambah **aturan nominal khusus**
+   per jurusan/gelombang/kategori (yang paling spesifik dipakai) dan **bonus capaian** (per siswa mulai
+   siswa ke-N, atau bonus sekali).
+2. Klaim dibuat **otomatis** untuk setiap calon yang punya perekrut dan ikut berubah bersama status siswa
+   (mundur → batal). Nominal dihitung ulang sampai klaim disetujui (lalu dikunci).
+3. Halaman klaim menampilkan **bukti atribusi** dan penilaian *kuat/sedang/lemah*:
+   jejak link/QR perekrut (otomatis, tidak bisa diubah), siswa sudah terdata sebelum perekrut,
+   diklaim >1 perekrut, no. WA perekrut = keluarga siswa, **konfirmasi orang tua** (tombol WA berisi link
+   satu-klik; atau dicatat manual dari telepon), bukti unggahan (panitia atau perekrut dari dashboardnya).
+4. Setujui (wajib alasan bila orang tua belum mengonfirmasi; ditolak otomatis bila orang tua membantah) →
+   *Rekap & pencairan* → **Cairkan** dengan bukti transfer → status *Dibayar*. Ekspor Excel tersedia.
+5. Perekrut melihat insentif & mengunggah bukti di dashboard pribadinya (link token).
+
+**PJ sekolah asal** (guru BK/penanggung jawab di MTs/SMP): di form perekrut isi *PJ untuk sekolah asal*.
+Semua siswa dari sekolah itu otomatis dihitung untuk PJ (klaim dasar *PJ sekolah*), cair setelah syarat
+(bawaan: **daftar ulang**). Kebijakan bila siswa juga dibawa perekrut lain diatur di skema
+(PJ dapat bila tanpa perekrut lain / keduanya dapat / PJ tidak dihitung). Satu PJ per sekolah per periode.
+Bukti: asal sekolah cocok, ijazah/SKL terverifikasi atau formulir, konfirmasi orang tua.
+
+**Persetujuan dinamis** (*Pengaturan nominal → 4. Alur persetujuan*): tahap berurutan, masing-masing
+berdasarkan **peran** (mis. Kepala Sekolah) dan/atau **orang tertentu** (mis. Bendahara), opsional hanya untuk
+klaim mulai nominal tertentu. Satu orang hanya boleh memutuskan satu tahap per klaim, dan **tidak ada yang boleh
+memutuskan klaim miliknya sendiri**. Pemutus melihat “N klaim menunggu keputusan Anda”. Tanpa tahap = satu
+persetujuan Ketua Humas/Admin.
+
+**Kewajiban rekrut guru** (mis. guru sertifikasi): centang *Wajib membawa siswa* di Tim (atau kolom di import
+akun tim) → guru otomatis punya link/QR perekrut dan menu **Kewajiban Rekrut Saya**. Aktifkan & atur angkanya di
+skema: minimal N siswa (bawaan 5), penggantian per siswa yang kurang (Rp200.000), penggantian bila nol
+(Rp1.000.000). Siswa dihitung **sah** hanya bila klaimnya lulus semua tahap persetujuan **dan** (bawaan)
+dibenarkan orang tua; yang masih diproses ditampilkan terpisah. Rekap & ekspor di *Insentif → Kewajiban guru*.
+
+Data demo (`seed_demo`) sudah berisi skema contoh: Rp100.000 per siswa daftar ulang, jurusan terakhir
+Rp150.000, guru BK mitra Rp75.000, guru tidak mendapat insentif, bonus +Rp25.000 mulai siswa ke-5.
+
 ## Peran & hak akses
 
 | Peran | Hak |
 |---|---|
 | Super Admin (CV) | Kelola semua sekolah & langganan, pilih sekolah yang dikelola, Admin Django (tidak terkena mode hanya-baca) |
-| Ketua Humas / Admin Sekolah | Kelola semua data sekolahnya; wizard; import/export Excel; pengaturan WA & template; kelola tim |
-| Kepala Sekolah | Lihat saja + laporan & export Excel |
-| Anggota Tim / Panitia | Lihat; input & follow-up calon; absensi & WA acara; verifikasi berkas & ubah status pendaftaran; ubah tugas yang ditugaskan kepadanya |
+| Ketua Humas / Admin Sekolah | Kelola semua data sekolahnya; wizard; Pusat Import; pengaturan WA & template; kelola tim; atur, setujui & cairkan insentif perekrut |
+| Kepala Sekolah | Lihat saja + laporan & export Excel (termasuk melihat insentif, tanpa menyetujui) |
+| Anggota Tim / Panitia | Lihat (kecuali insentif); input & follow-up calon; absensi & WA acara; verifikasi berkas & ubah status pendaftaran; ubah tugas yang ditugaskan kepadanya |
 
 Izin disimpan sebagai Django Groups dan disinkronkan otomatis setiap `migrate`
 (lihat `apps/akun/peran.py`).

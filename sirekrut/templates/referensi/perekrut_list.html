@@ -31,7 +31,7 @@
       {% for p in object_list %}
       <tr class="{% if not p.is_aktif %}opacity-60{% endif %}">
         <td class="px-4 py-3 text-lg">{% if p.jml_calon %}{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}<span class="text-sm text-gray-400">{{ forloop.counter }}</span>{% endif %}{% endif %}</td>
-        <td class="px-4 py-3"><a href="{% url 'referensi:detail' p.pk %}" class="font-semibold hover:text-utama">{{ p.nama }}</a><p class="text-xs text-gray-500">{{ p.get_kategori_display }} · <code>{{ p.kode_ref }}</code>{% if not p.is_aktif %} · nonaktif{% endif %}</p></td>
+        <td class="px-4 py-3"><a href="{% url 'referensi:detail' p.pk %}" class="font-semibold hover:text-utama">{{ p.nama }}</a><p class="text-xs text-gray-500">{{ p.get_kategori_display }}{% if p.sekolah_asal %} · <span class="font-semibold text-sky-700">PJ {{ p.sekolah_asal.nama }}</span>{% endif %}{% if p.user %} · akun guru{% endif %} · <code>{{ p.kode_ref }}</code>{% if not p.is_aktif %} · nonaktif{% endif %}</p></td>
         <td class="px-4 py-3 text-right font-semibold"><a href="{% url 'calon:list' %}?perekrut={{ p.pk|unlocalize }}" class="hover:text-utama">{{ p.jml_calon }}</a></td>
         <td class="px-4 py-3 text-right font-semibold">{{ p.jml_pendaftar }}</td>
         <td class="px-4 py-3 text-right font-semibold text-utama">{{ p.jml_daftar_ulang }}</td>

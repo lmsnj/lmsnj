@@ -38,7 +38,7 @@ class SeedDemoTest(TestCase):
         self.assertEqual(p.gelombang_set.count(), 3)
         self.assertEqual(Calon.objects.filter(sekolah=s).count(), 60)
         self.assertEqual(s.sekolahasal_set.count(), 15)
-        self.assertEqual(p.perekrut_set.count(), 5)
+        self.assertEqual(p.perekrut_set.count(), 6)  # 5 perekrut + 1 guru wajib rekrut
         self.assertEqual(p.acara_set.count(), 2)
         self.assertEqual(p.target_bulanan.count(), 8)
         self.assertEqual(p.target_bulanan.last().target_calon_kumulatif, 700)
@@ -122,6 +122,23 @@ class AlurMenyeluruhTest(TestCase):
         r = self.client.get(f"/s/{s.slug}/")
         self.assertContains(r, "Daftar Online Sekarang")
         self.assertContains(r, "Kehidupan asrama")
+
+    def test_insentif_dan_pusat_impor_dengan_data_demo(self):
+        from apps.insentif.models import KlaimInsentif
+
+        self.masuk("humas_demo")
+        for nama in ("insentif:daftar", "insentif:rekap", "insentif:pengaturan", "impor:pusat"):
+            self.assertEqual(self.client.get(reverse(nama)).status_code, 200, nama)
+        klaim = KlaimInsentif.objects.all()
+        self.assertTrue(klaim.exists())
+        for k in klaim[:5]:
+            self.assertEqual(self.client.get(reverse("insentif:detail", args=[k.pk])).status_code, 200)
+        guru = klaim.filter(perekrut__kategori="guru").first()
+        if guru:
+            self.assertEqual(guru.nominal, 0)
+        self.client.logout()
+        self.masuk("panitia_demo")
+        self.assertEqual(self.client.get(reverse("insentif:daftar")).status_code, 403)
 
     def test_dashboard_berisi_angka_demo(self):
         self.masuk("humas_demo")

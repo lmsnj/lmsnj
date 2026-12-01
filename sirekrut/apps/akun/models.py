@@ -32,6 +32,11 @@ class Profil(BaseModel):
         help_text="Wajib untuk semua peran kecuali Super Admin.",
     )
     no_wa = models.CharField("no. WhatsApp", max_length=20, blank=True)
+    jabatan = models.CharField("jabatan", max_length=100, blank=True,
+                               help_text="Mis. Waka Humas, Waka Kurikulum, Kajur RPL.")
+    wajib_rekrut = models.BooleanField(
+        "wajib membawa siswa (guru sertifikasi)", default=False,
+        help_text="Otomatis mendapat link/QR perekrut dan dihitung di laporan Kewajiban Rekrut.")
 
     class Meta:
         verbose_name = "profil"

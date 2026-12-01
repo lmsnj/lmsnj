@@ -112,8 +112,10 @@ def cari_calon_untuk(p):
     return dobel[0] if dobel else None
 
 
-def _hubungkan_calon(p):
-    """Pendaftaran → Calon (pakai data calon lama bila nama & no. WA cocok)."""
+def _hubungkan_calon(p, kanal="link_daftar"):
+    """Pendaftaran → Calon (pakai data calon lama bila nama & no. WA cocok).
+
+    `kanal` = jenis jejak perekrut yang dicatat (None: dicatat sendiri oleh pemanggil)."""
     calon = cari_calon_untuk(p)
     sa = SekolahAsal.objects.for_sekolah(p.sekolah).filter(nama__iexact=p.asal_sekolah.strip()).first()
     sumber = cari_sumber(p.sekolah, p.periode, p.kode_src)
@@ -121,13 +123,16 @@ def _hubungkan_calon(p):
     if sumber is None and perekrut is not None:
         sumber = perekrut.sumber
     if calon is None:
-        calon = Calon.objects.create(
+        calon = Calon(
             sekolah=p.sekolah, periode=p.periode, nama=p.nama_lengkap, jenis_kelamin=p.jenis_kelamin,
             sekolah_asal=sa, sekolah_asal_lain="" if sa else p.asal_sekolah, kelas="IX",
             jurusan_minat_1=p.jurusan_pilihan_1, jurusan_minat_2=p.jurusan_pilihan_2,
             nama_wali=p.nama_wali_utama, no_wa_wali=p.no_wa_utama, alamat_desa=p.desa, kecamatan=p.kecamatan,
             kabupaten=p.kabupaten, persetujuan_data=True, sumber=sumber, perekrut=perekrut,
         )
+        if perekrut and kanal:
+            calon._jejak_tertunda = {"perekrut": perekrut, "kanal": kanal, "keterangan": "Tercatat saat pendaftaran"}
+        calon.save()
         RiwayatFollowUp.objects.create(calon=calon, metode=RiwayatFollowUp.Metode.SISTEM,
                                        hasil="Terdata dari pendaftaran online")
     else:
@@ -135,6 +140,9 @@ def _hubungkan_calon(p):
             calon.sumber = sumber
         if perekrut and not calon.perekrut_id:
             calon.perekrut = perekrut
+        if perekrut and kanal:
+            from apps.insentif.layanan import catat_jejak
+            catat_jejak(calon, perekrut, kanal, keterangan="Tercatat saat pendaftaran")
         calon.save()
     return calon
 
