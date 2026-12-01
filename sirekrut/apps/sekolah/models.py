@@ -56,6 +56,9 @@ class Sekolah(BaseModel):
         help_text="Diunduh calon setelah mengisi form minat. Maks. 5 MB.",
     )
     is_pesantren = models.BooleanField("di lingkungan pesantren", default=False)
+    buka_daftar_perekrut = models.BooleanField(
+        "buka pendaftaran relawan/perekrut", default=True,
+        help_text="Formulir publik bagi alumni, guru BK, wali santri, dll. untuk mendaftar sebagai perekrut.")
     status_langganan = models.CharField(
         "status langganan", max_length=10, choices=StatusLangganan.choices, default=StatusLangganan.TRIAL
     )

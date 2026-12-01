@@ -20,7 +20,7 @@ class SekolahForm(TailwindFormMixin, forms.ModelForm):
         model = Sekolah
         fields = [
             "nama", "slug", "jenjang", "alamat", "kabupaten", "no_wa_humas", "email",
-            "logo", "warna_utama", "deskripsi_singkat", "brosur_pdf", "is_pesantren",
+            "logo", "warna_utama", "deskripsi_singkat", "brosur_pdf", "is_pesantren", "buka_daftar_perekrut",
             "status_langganan", "tgl_berakhir_langganan", "wa_mode",
         ]
         widgets = {

@@ -250,6 +250,13 @@ nama mirip dari sekolah asal yang sama ditahan untuk dicek panitia. Siswa yang s
 orang lain (nama pengklaim tidak ditampilkan); di form calon panel, kolom perekrut terkunci kecuali untuk
 Ketua Humas/Admin, dan setiap pemindahan tercatat di jejak atribusi. Peran Perekrut tidak bisa melihat data lain.
 
+**Pendaftaran relawan mandiri**: bagikan link `/s/<slug>/jadi-perekrut/` (ada di *Perekrut → Pendaftaran
+relawan*, plus QR & tombol bagikan WA; juga tampil di halaman promosi). Pendaftar mengisi data diri, opsional
+memilih MTs/SMP tempatnya menjadi PJ, serta membuat username & sandi sendiri (disimpan ter-hash). Humas cukup
+mencentang lalu **Setujui** (bisa sekaligus banyak; kategori bisa dikoreksi) → akun login + link/QR pribadi
+langsung aktif, lalu tombol *Kirim info akun via WA*. No. WA/username dobel ditolak, ada honeypot & batas kiriman.
+Buka/tutup lewat data sekolah (*buka pendaftaran relawan/perekrut*).
+
 Data demo (`seed_demo`) sudah berisi skema contoh: Rp100.000 per siswa daftar ulang, jurusan terakhir
 Rp150.000, guru BK mitra Rp75.000, guru tidak mendapat insentif, bonus +Rp25.000 mulai siswa ke-5.
 

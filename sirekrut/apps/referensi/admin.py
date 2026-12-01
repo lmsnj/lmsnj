@@ -1,6 +1,14 @@
 from django.contrib import admin
 
-from .models import Perekrut
+from .models import PendaftaranPerekrut, Perekrut
+
+
+@admin.register(PendaftaranPerekrut)
+class PendaftaranPerekrutAdmin(admin.ModelAdmin):
+    list_display = ("nama", "kategori", "no_wa", "status", "created_at", "sekolah")
+    list_filter = ("sekolah", "status", "kategori")
+    search_fields = ("nama", "no_wa", "username")
+    exclude = ("sekolah", "password_hash")
 
 
 @admin.register(Perekrut)

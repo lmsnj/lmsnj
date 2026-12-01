@@ -101,3 +101,41 @@ class Perekrut(DataPeriodeMixin, SekolahScopedModel):
     @property
     def path_dashboard(self):
         return reverse("publik:perekrut_dashboard", kwargs={"slug": self.sekolah.slug, "token": self.token_dashboard})
+
+
+class PendaftaranPerekrut(DataPeriodeMixin, SekolahScopedModel):
+    """Pengajuan menjadi relawan/perekrut lewat formulir publik; Humas cukup menyetujui."""
+
+    class Status(models.TextChoices):
+        MENUNGGU = "menunggu", "Menunggu persetujuan"
+        DISETUJUI = "disetujui", "Disetujui"
+        DITOLAK = "ditolak", "Ditolak"
+
+    periode = models.ForeignKey("sekolah.PeriodeRekrutmen", on_delete=models.CASCADE,
+                                related_name="pendaftaran_perekrut", verbose_name="periode")
+    nama = models.CharField("nama lengkap", max_length=150)
+    kategori = models.CharField("kategori", max_length=20, choices=Perekrut.Kategori.choices,
+                                default=Perekrut.Kategori.ALUMNI)
+    no_wa = models.CharField("no. WhatsApp", max_length=20)
+    keterangan = models.CharField("keterangan diri", max_length=200, blank=True,
+                                  help_text="Mis. alumni RPL 2018, guru BK MTs X, wali santri kelas XI.")
+    sekolah_asal = models.ForeignKey("promosi.SekolahAsal", on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name="+", verbose_name="ingin menjadi PJ sekolah")
+    alamat = models.CharField("desa/kecamatan", max_length=150, blank=True)
+    username = models.CharField("username yang diminta", max_length=150)
+    password_hash = models.CharField(max_length=128, editable=False)
+    status = models.CharField("status", max_length=10, choices=Status.choices, default=Status.MENUNGGU)
+    catatan_panitia = models.CharField("catatan panitia", max_length=200, blank=True)
+    diproses_oleh = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                      related_name="+", verbose_name="diproses oleh")
+    diproses_pada = models.DateTimeField("diproses pada", null=True, blank=True)
+    perekrut = models.OneToOneField(Perekrut, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="pendaftaran", verbose_name="perekrut")
+
+    class Meta:
+        verbose_name = "pendaftaran perekrut"
+        verbose_name_plural = "pendaftaran perekrut"
+        ordering = ["status", "-created_at"]
+
+    def __str__(self):
+        return f"{self.nama} ({self.get_status_display()})"

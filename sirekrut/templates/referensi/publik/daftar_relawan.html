@@ -1,0 +1,40 @@
+{% extends "base_public.html" %}
+{% block title %}Jadi Relawan Perekrut – {{ sekolah.nama }}{% endblock %}
+{% block content %}
+<section class="bg-utama text-white">
+  <div class="mx-auto max-w-2xl px-4 py-8">
+    <p class="text-sm text-white/80">{{ sekolah.nama }}</p>
+    <h1 class="text-2xl font-extrabold">Jadi Relawan Perekrut</h1>
+    <p class="mt-1 text-sm text-white/85">Bantu kenalkan sekolah kami kepada calon murid. Alumni, guru BK, wali santri, dan siapa pun boleh mendaftar.</p>
+  </div>
+</section>
+<div class="mx-auto -mt-5 max-w-2xl px-4 pb-12">
+  <div class="rounded-2xl bg-white p-5 shadow-lg ring-1 ring-gray-100 sm:p-6">
+    {% if not buka %}
+      <p class="text-gray-700">Pendaftaran relawan sedang ditutup. Silakan hubungi panitia{% if sekolah.no_wa_humas %} di WA {{ sekolah.no_wa_humas }}{% endif %}.</p>
+    {% else %}
+      <ol class="mb-5 list-decimal space-y-1 pl-5 text-sm text-gray-600">
+        <li>Isi formulir ini dan buat username &amp; kata sandi.</li>
+        <li>Panitia memeriksa dan menyetujui (Anda dikabari lewat WA).</li>
+        <li>Masuk, dapatkan link &amp; QR pribadi, lalu masukkan siswa yang Anda ajak.</li>
+      </ol>
+      <form method="post" class="space-y-4" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="hidden" aria-hidden="true">{{ form.website }}</div>
+        {% for field in form %}{% if field.name != 'website' %}
+          <div>
+            {% if field.widget_type == 'checkbox' %}
+              <label class="flex items-start gap-2 text-sm">{{ field }} <span>{{ field.label }}</span></label>
+            {% else %}
+              <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium">{{ field.label }}{% if field.field.required %} <span class="text-red-500">*</span>{% endif %}</label>{{ field }}
+            {% endif %}
+            {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+          </div>
+        {% endif %}{% endfor %}
+        <button class="w-full rounded-xl bg-utama px-4 py-3 font-semibold text-white">Kirim pendaftaran</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

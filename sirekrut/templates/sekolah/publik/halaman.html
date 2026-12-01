@@ -232,6 +232,7 @@
       {% if gelombang_dibuka %}<a href="{% url 'publik:daftar' sekolah.slug %}" class="rounded-xl bg-utama px-6 py-3 font-bold text-white shadow hover:brightness-110">Daftar Online Sekarang</a>{% endif %}
       {% if periode %}<a href="{% url 'publik:cek_status' sekolah.slug %}" class="font-semibold text-utama hover:underline">Cek status pendaftaran</a>{% endif %}
       {% if sekolah.brosur_pdf %}<a href="{{ sekolah.brosur_pdf.url }}" target="_blank" rel="noopener" class="font-semibold text-utama hover:underline">⬇ Unduh brosur (PDF)</a>{% endif %}
+      {% if periode and sekolah.buka_daftar_perekrut %}<a href="{% url 'publik:jadi_perekrut' sekolah.slug %}" class="font-semibold text-utama hover:underline">Jadi relawan perekrut</a>{% endif %}
     </div>
   </div>
 </section>

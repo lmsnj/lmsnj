@@ -1,0 +1,12 @@
+{% extends "base_public.html" %}
+{% block title %}Terima kasih – {{ sekolah.nama }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md px-4 py-12">
+  <div class="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-gray-100">
+    <h1 class="text-xl font-extrabold">Pendaftaran terkirim 🙏</h1>
+    <p class="mt-2 text-gray-600">Terima kasih sudah bersedia membantu {{ sekolah.nama }}. Panitia akan memeriksa dan mengabari Anda lewat WhatsApp.</p>
+    <p class="mt-4 text-sm text-gray-500">Setelah disetujui, masuk dengan username &amp; kata sandi yang Anda buat.</p>
+    <a href="{% url 'akun:masuk' %}" class="mt-5 inline-block rounded-xl bg-utama px-5 py-2.5 font-semibold text-white">Halaman masuk</a>
+  </div>
+</div>
+{% endblock %}

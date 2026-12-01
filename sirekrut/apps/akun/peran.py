@@ -14,7 +14,7 @@ MODEL_SEKOLAH = {
     "rencana": ["targetbulanan", "targetsumber", "tugas"],
     "promosi": ["sekolahasal", "sumber", "kontenpromosi", "fotogaleri", "testimoni", "faq"],
     "calon": ["calon", "riwayatfollowup"],
-    "referensi": ["perekrut"],
+    "referensi": ["perekrut", "pendaftaranperekrut"],
     "acara": ["acara", "pesertaacara"],
     "pendaftaran": ["pendaftaran", "berkaspendaftaran", "riwayatstatuspendaftaran"],
     "notifikasi": ["templatepesan", "logpesan"],

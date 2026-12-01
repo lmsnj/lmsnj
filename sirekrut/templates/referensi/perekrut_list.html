@@ -4,6 +4,10 @@
 {% block judul_halaman %}Perekrut Referensi{% endblock %}
 {% block content %}
 <div class="mb-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+  {% if perms.referensi.add_perekrut and perms.akun.add_profil %}
+  <a href="{% url 'referensi:pengajuan' %}" class="mb-4 flex items-center justify-between rounded-xl {% if n_pengajuan %}bg-amber-50 text-amber-900 ring-1 ring-amber-200{% else %}bg-gray-50 text-gray-700{% endif %} px-4 py-3 text-sm font-semibold">
+    <span>{% if n_pengajuan %}{{ n_pengajuan }} pendaftar relawan menunggu persetujuan{% else %}Pendaftaran relawan mandiri: bagikan link, tinggal setujui{% endif %}</span><span>Buka →</span></a>
+  {% endif %}
   <p class="text-sm text-gray-600">Alumni, wali santri, guru, dan guru BK mitra bisa membantu mengajak calon murid. Setiap perekrut punya <strong>link &amp; QR pribadi</strong> serta <strong>dashboard</strong> (tanpa login) untuk memantau hasilnya.</p>
   <div class="mt-4 grid grid-cols-3 gap-3 text-center sm:max-w-md">
     <div class="rounded-xl bg-gray-50 p-3"><p class="text-xl font-extrabold">{{ object_list|length }}</p><p class="text-xs text-gray-500">perekrut</p></div>

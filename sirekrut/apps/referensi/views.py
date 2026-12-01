@@ -74,6 +74,10 @@ class PerekrutListView(SekolahScopedMixin, PeriodeAktifMixin, ListView):
         daftar = list(ctx["object_list"])
         ctx["total_calon"] = sum(p.jml_calon for p in daftar)
         ctx["total_pendaftar"] = sum(p.jml_pendaftar for p in daftar)
+        from .models import PendaftaranPerekrut
+
+        ctx["n_pengajuan"] = PendaftaranPerekrut.objects.filter(
+            periode=self.periode, status=PendaftaranPerekrut.Status.MENUNGGU).count()
         return ctx
 
 

@@ -5,6 +5,7 @@ from apps.acara import views_publik as acara_publik
 from apps.calon import views_publik as calon_publik
 from apps.pendaftaran import views_publik as daftar
 from apps.insentif import views_publik as insentif_publik
+from apps.referensi import views_relawan
 from apps.referensi.views import DashboardPerekrutView
 
 from . import views
@@ -24,6 +25,8 @@ urlpatterns = [
     path("kartu/<str:no>/", daftar.KartuView.as_view(), name="kartu"),
     path("perekrut/<str:token>/", DashboardPerekrutView.as_view(), name="perekrut_dashboard"),
     path("perekrut/<str:token>/bukti/<int:pk>/", insentif_publik.BuktiPerekrutView.as_view(), name="perekrut_bukti"),
+    path("jadi-perekrut/", views_relawan.DaftarRelawanView.as_view(), name="jadi_perekrut"),
+    path("jadi-perekrut/terima-kasih/", views_relawan.TerimaKasihRelawanView.as_view(), name="relawan_terima_kasih"),
     path("konfirmasi/<str:token>/", insentif_publik.KonfirmasiOrangTuaView.as_view(), name="konfirmasi_perekrut"),
     path("acara/", acara_publik.AcaraPublikListView.as_view(), name="acara_list"),
     path("acara/<int:pk>/", acara_publik.AcaraDaftarView.as_view(), name="acara_daftar"),
