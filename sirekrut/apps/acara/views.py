@@ -28,12 +28,15 @@ class AcaraListView(SekolahScopedMixin, PeriodeAktifMixin, ListView):
     template_name = "acara/acara_list.html"
 
     def get_queryset(self):
-        return (
+        qs = (
             super().get_queryset().filter(periode=self.periode)
             .annotate(jml_peserta=Count("peserta", distinct=True),
                       jml_hadir=Count("peserta", filter=Q(peserta__hadir=True), distinct=True))
             .order_by("-tanggal", "-jam_mulai")
         )
+        from apps.core.utils import saring_cari
+
+        return saring_cari(qs, self.request.GET.get("q"), ["nama", "lokasi"])
 
 
 class AcaraDetailView(SekolahScopedMixin, DetailView):

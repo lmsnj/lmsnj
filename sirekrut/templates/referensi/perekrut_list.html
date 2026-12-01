@@ -17,6 +17,7 @@
 </div>
 
 <form method="get" class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+  {% include "partials/_cari.html" with placeholder="Cari nama, kode, sekolah asal, no. WA…" %}
   <select name="kategori" onchange="this.form.submit()" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5">
     <option value="">Semua kategori</option>
     {% for v, l in kategori_choices %}<option value="{{ v }}" {% if request.GET.kategori == v %}selected{% endif %}>{{ l }}</option>{% endfor %}

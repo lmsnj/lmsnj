@@ -7,6 +7,10 @@
   <p class="text-sm text-gray-500">Anggota tim {{ sekolah.nama }}. Isi no. WhatsApp agar akun, pengingat tugas &amp; follow-up bisa dikirim.</p>
   {% if perms.akun.add_profil %}<div class="flex gap-2"><a href="{% url 'impor:jenis' 'tim' %}" class="rounded-lg px-4 py-2 text-sm font-semibold text-utama ring-1 ring-utama/40 hover:bg-utama/5">Import Excel/Word</a><a href="{% url 'tim:tambah' %}" class="rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">+ Tambah anggota</a></div>{% endif %}
 </div>
+<form method="get" class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+  {% include "partials/_cari.html" with placeholder="Cari nama, username, email, no. WA…" %}
+  {% if request.GET.q %}<a href="?" class="text-gray-500 hover:text-utama">Hapus pencarian</a>{% endif %}
+</form>
 <form method="post" action="{% url 'tim:aksi' %}" x-data="{ n: 0, hitung() { this.n = $root.querySelectorAll('.pilih:checked').length } }">
   {% csrf_token %}
   {% if perms.akun.change_profil %}

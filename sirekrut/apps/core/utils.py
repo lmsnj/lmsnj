@@ -123,3 +123,24 @@ def url_situs(path, request=None):
     if request is not None:
         return url_absolut(request, path)
     return (settings.SITE_URL or "") + path
+
+
+def saring_cari(qs, q, kolom, kolom_wa=()):
+    """
+    Saring queryset dengan kata kunci `q` (tidak peka huruf besar) pada `kolom`.
+    Nomor WA di `kolom_wa` juga cocok bila diketik 0812…/812…/62812… .
+    Kata kunci kosong → queryset apa adanya.
+    """
+    from django.db.models import Q
+
+    q = (q or "").strip()
+    if not q:
+        return qs
+    syarat = Q()
+    for k in kolom:
+        syarat |= Q(**{f"{k}__icontains": q})
+    digit = re.sub(r"\D", "", q)
+    if kolom_wa and len(digit) >= 4:
+        for k in kolom_wa:
+            syarat |= Q(**{f"{k}__icontains": digit}) | Q(**{f"{k}__icontains": normalisasi_wa(digit)})
+    return qs.filter(syarat).distinct()

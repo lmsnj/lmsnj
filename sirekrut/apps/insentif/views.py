@@ -102,6 +102,10 @@ class KlaimListView(AksesKlaimMixin, SekolahScopedMixin, PeriodeAktifMixin, View
         perekrut = request.GET.get("perekrut", "")
         if perekrut.isdigit():
             qs = qs.filter(perekrut_id=perekrut)
+        from apps.core.utils import saring_cari
+
+        qs = saring_cari(qs, request.GET.get("q"), ["calon__nama", "perekrut__nama", "calon__nama_wali"],
+                         ["calon__no_wa_wali"])
         siap = list(semua.filter(status=StatusKlaim.SIAP).select_related("perekrut"))
         menunggu_saya = [k.pk for k in siap if layanan.boleh_memutuskan(request.user, k)]
         if request.GET.get("saya"):

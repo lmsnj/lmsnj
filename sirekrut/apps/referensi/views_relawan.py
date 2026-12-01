@@ -15,7 +15,7 @@ from django.views import View
 from apps.core.forms import KELAS_INPUT
 from apps.core.mixins import PeriodeAktifMixin, SekolahScopedMixin
 from apps.core.qr import qr_data_uri
-from apps.core.utils import lewat_batas, link_wa, normalisasi_wa, url_absolut, validasi_no_wa
+from apps.core.utils import lewat_batas, link_wa, normalisasi_wa, saring_cari, url_absolut, validasi_no_wa
 from apps.promosi.models import SekolahAsal
 from apps.sekolah.models import Sekolah
 
@@ -130,6 +130,7 @@ class PengajuanListView(SekolahScopedMixin, PeriodeAktifMixin, View):
         jumlah = {s: qs.filter(status=s).count() for s in PendaftaranPerekrut.Status.values}
         if status in PendaftaranPerekrut.Status.values:
             qs = qs.filter(status=status)
+        qs = saring_cari(qs, request.GET.get("q"), ["nama", "sekolah_asal__nama"], ["no_wa"])
         qs = list(qs.select_related("sekolah_asal", "perekrut"))
         for p in qs:
             p.wa_info = link_wa_disetujui(request, p) if p.status == PendaftaranPerekrut.Status.DISETUJUI else ""

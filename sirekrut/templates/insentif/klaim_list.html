@@ -21,6 +21,7 @@
     <span>{{ n_menunggu_saya }} klaim menunggu keputusan Anda</span><span>Lihat →</span></a>
 {% endif %}
 <form method="get" class="mb-4 flex flex-wrap gap-2 text-sm">
+  {% include "partials/_cari.html" with placeholder="Cari nama siswa, wali, perekrut…" %}
   <select name="status" class="rounded-lg border border-gray-300 px-3 py-2"><option value="">Semua status</option>{% for v, l in status_choices %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="perekrut" class="rounded-lg border border-gray-300 px-3 py-2"><option value="">Semua perekrut</option>{% for p in perekrut_list %}<option value="{{ p.pk|unlocalize }}" {% if p.pk|stringformat:"d" == perekrut_id %}selected{% endif %}>{{ p.nama }}</option>{% endfor %}</select>
   <button class="rounded-lg bg-gray-800 px-4 py-2 font-semibold text-white">Saring</button>

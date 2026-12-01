@@ -6,6 +6,10 @@
   <p class="text-sm text-gray-500">Pelatihan, lomba, dan open house untuk siswa MTs/SMP. Pendaftar otomatis masuk data calon.</p>
   {% if perms.acara.add_acara %}<a href="{% url 'acara:tambah' %}" class="inline-flex items-center gap-1 rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">{% include "partials/_ikon.html" with n="tambah" kelas="h-4 w-4" %} Tambah Acara</a>{% endif %}
 </div>
+<form method="get" class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+  {% include "partials/_cari.html" with placeholder="Cari nama acara, lokasi…" %}
+  {% if request.GET.q %}<a href="?" class="text-gray-500 hover:text-utama">Hapus pencarian</a>{% endif %}
+</form>
 <div class="grid gap-4 md:grid-cols-2">
   {% for a in object_list %}
   <a href="{% url 'acara:detail' a.pk %}" class="flex gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100 hover:ring-utama {% if a.sudah_lewat %}opacity-80{% endif %}">

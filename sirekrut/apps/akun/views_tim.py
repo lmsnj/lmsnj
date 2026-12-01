@@ -117,7 +117,10 @@ class TimListView(TimMixin, ListView):
     template_name = "akun/tim_list.html"
 
     def get_queryset(self):
-        return self.anggota()
+        from apps.core.utils import saring_cari
+
+        return saring_cari(self.anggota(), self.request.GET.get("q"),
+                           ["username", "first_name", "last_name", "email", "profil__jabatan"], ["profil__no_wa"])
 
 
 class TambahAnggotaView(TimMixin, View):

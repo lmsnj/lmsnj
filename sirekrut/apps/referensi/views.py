@@ -74,6 +74,9 @@ class PerekrutListView(SekolahScopedMixin, PeriodeAktifMixin, ListView):
         kategori = self.request.GET.get("kategori")
         if kategori in Perekrut.Kategori.values:
             qs = qs.filter(kategori=kategori)
+        from apps.core.utils import saring_cari
+
+        qs = saring_cari(qs, self.request.GET.get("q"), ["nama", "kode_ref", "sekolah_asal__nama"], ["no_wa"])
         return qs.order_by("-jml_daftar_ulang", "-jml_pendaftar", "-jml_calon", "nama")
 
     def get_context_data(self, **kwargs):
