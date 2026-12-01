@@ -242,6 +242,14 @@ skema: minimal N siswa (bawaan 5), penggantian per siswa yang kurang (Rp200.000)
 (Rp1.000.000). Siswa dihitung **sah** hanya bila klaimnya lulus semua tahap persetujuan **dan** (bawaan)
 dibenarkan orang tua; yang masih diproses ditampilkan terpisah. Rekap & ekspor di *Insentif → Kewajiban guru*.
 
+**Akun perekrut & kunci klaim**: perekrut bisa punya akun login sendiri (peran **Perekrut**; dibuat dari
+detail perekrut → *Buat akun login perekrut*, dari Tim, atau import akun tim). Guru wajib rekrut memakai akunnya
+sendiri. Menu **Siswa Bawaan Saya**: daftar siswa bawaan + status klaim + link/QR, dan **Tambah siswa bawaan**
+(NISN wajib). Satu siswa hanya bisa diklaim satu orang: dikenali lewat NISN, atau no. WA wali + nama mirip, dan
+nama mirip dari sekolah asal yang sama ditahan untuk dicek panitia. Siswa yang sudah diklaim tidak bisa diklaim
+orang lain (nama pengklaim tidak ditampilkan); di form calon panel, kolom perekrut terkunci kecuali untuk
+Ketua Humas/Admin, dan setiap pemindahan tercatat di jejak atribusi. Peran Perekrut tidak bisa melihat data lain.
+
 Data demo (`seed_demo`) sudah berisi skema contoh: Rp100.000 per siswa daftar ulang, jurusan terakhir
 Rp150.000, guru BK mitra Rp75.000, guru tidak mendapat insentif, bonus +Rp25.000 mulai siswa ke-5.
 

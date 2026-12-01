@@ -12,4 +12,5 @@ urlpatterns = [
     path("<int:pk>/hapus/", views.PerekrutDeleteView.as_view(), name="hapus"),
     path("<int:pk>/qr.png", views.PerekrutQRView.as_view(), name="qr"),
     path("<int:pk>/ganti-token/", views.PerekrutGantiTokenView.as_view(), name="ganti_token"),
+    path("<int:pk>/buat-akun/", views.PerekrutBuatAkunView.as_view(), name="buat_akun"),
 ]

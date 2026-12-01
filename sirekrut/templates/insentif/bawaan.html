@@ -1,0 +1,49 @@
+{% extends "base_admin.html" %}
+{% load sirekrut %}
+{% block title %}Siswa Bawaan Saya{% endblock %}
+{% block judul_halaman %}Siswa Bawaan Saya · {{ periode.nama }}{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    {% if kewajiban %}
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div><p class="text-sm text-gray-500">Kewajiban: siswa sah</p><p class="text-3xl font-extrabold">{{ kewajiban.n_sah }} <span class="text-lg text-gray-400">/ {{ kewajiban.target }}</span></p></div>
+        <p class="text-right text-sm {% if kewajiban.terpenuhi %}font-bold text-emerald-700{% else %}text-red-700{% endif %}">{% if kewajiban.terpenuhi %}Terpenuhi ✓{% else %}Penggantian bila berakhir hari ini: <strong>{{ kewajiban.penggantian|rupiah }}</strong>{% endif %}</p>
+      </div>
+      <div class="mt-3 h-2.5 rounded-full bg-gray-100"><div class="h-2.5 rounded-full {% if kewajiban.terpenuhi %}bg-emerald-500{% else %}bg-amber-500{% endif %}" style="width: {{ kewajiban.persen }}%"></div></div>
+    </section>
+    {% endif %}
+
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-bold">Daftar siswa bawaan ({{ siswa|length }})</h2>
+        <a href="{% url 'insentif:bawaan_tambah' %}" class="rounded-lg bg-utama px-4 py-2 text-sm font-semibold text-white">+ Tambah siswa bawaan</a>
+      </div>
+      <p class="mt-1 text-xs text-gray-500">Satu siswa hanya bisa diklaim satu orang. Siswa yang Anda masukkan langsung terkunci atas nama Anda.</p>
+      <div class="mt-3 overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="text-left text-xs text-gray-500"><tr><th class="py-2 pr-3">Siswa</th><th class="py-2 pr-3">Status siswa</th><th class="py-2 pr-3">Klaim</th></tr></thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for s in siswa %}
+            <tr>
+              <td class="py-2 pr-3"><p class="font-medium">{{ s.calon.nama }}</p><p class="text-xs text-gray-500">{{ s.calon.nama_sekolah_asal|default:"" }}{% if s.calon.jurusan_minat_1 %} · {{ s.calon.jurusan_minat_1.kode }}{% endif %}</p></td>
+              <td class="py-2 pr-3">{{ s.calon.get_status_display }}</td>
+              <td class="py-2 pr-3 text-xs">{% if s.klaim %}<span class="font-semibold">{{ s.klaim.get_status_display }}</span>{% if s.alasan %}<br><span class="text-gray-500">{{ s.alasan }}</span>{% endif %}{% if s.klaim.nominal %}<br>{{ s.klaim.nominal|rupiah }}{% endif %}{% endif %}</td>
+            </tr>
+            {% empty %}<tr><td colspan="3" class="py-6 text-center text-gray-500">Belum ada. Tambahkan siswa bawaan atau bagikan link pribadi Anda.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <section class="rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-gray-100">
+    <p class="font-bold">Link &amp; QR pribadi</p>
+    <p class="mt-1 text-xs text-gray-500">Calon/orang tua yang mengisi lewat link ini otomatis tercatat sebagai bawaan Anda (bukti paling kuat).</p>
+    <img src="{{ qr_uri }}" alt="QR pribadi" class="mx-auto my-4 w-44">
+    <input readonly value="{{ link_ref }}" class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-center text-xs">
+    <a href="{{ link_dashboard }}" target="_blank" rel="noopener" class="mt-3 inline-block text-sm font-semibold text-utama hover:underline">Unggah bukti (dashboard perekrut)</a>
+    {% if skema and skema.is_aktif %}<p class="mt-4 rounded-lg bg-gray-50 p-3 text-left text-xs text-gray-600">Siswa dihitung setelah {{ skema.get_pemicu_display|lower }}, dibenarkan orang tua lewat WA, dan disetujui panitia.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

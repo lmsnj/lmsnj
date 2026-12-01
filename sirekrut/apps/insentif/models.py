@@ -153,6 +153,7 @@ class JejakReferensi(SekolahScopedModel):
         KOLEKTIF = "kolektif", "Pendaftaran kolektif yang dibawa perekrut"
         IMPOR = "impor", "Import data oleh panitia"
         MANUAL = "manual", "Dipilih manual oleh panitia"
+        INPUT_PEREKRUT = "input_perekrut", "Diinput perekrut lewat akunnya"
 
     KANAL_DIGITAL = {Kanal.LINK_MINAT, Kanal.LINK_DAFTAR, Kanal.ACARA}
 

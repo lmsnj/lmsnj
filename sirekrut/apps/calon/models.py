@@ -80,6 +80,8 @@ class Calon(DataPeriodeMixin, SekolahScopedModel):
     perekrut = models.ForeignKey("referensi.Perekrut", on_delete=models.SET_NULL, null=True, blank=True,
                                  related_name="calon_set", verbose_name="perekrut")
     nama = models.CharField("nama calon", max_length=150)
+    nisn = models.CharField("NISN", max_length=10, blank=True, db_index=True,
+                            help_text="Dipakai untuk mencegah satu siswa tercatat dua kali.")
     jenis_kelamin = models.CharField("jenis kelamin", max_length=1, choices=JenisKelamin.choices)
     sekolah_asal = models.ForeignKey("promosi.SekolahAsal", on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name="calon_set", verbose_name="sekolah asal")

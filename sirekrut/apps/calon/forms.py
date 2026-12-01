@@ -76,7 +76,7 @@ class CalonForm(_CalonFieldsMixin, SekolahFormMixin, forms.ModelForm):
             "no_wa_siswa": forms.TextInput(attrs={"inputmode": "tel"}),
         }
 
-    def __init__(self, *args, periode=None, staf=None, **kwargs):
+    def __init__(self, *args, periode=None, staf=None, boleh_ubah_perekrut=True, **kwargs):
         super().__init__(*args, **kwargs)
         self.periode = periode or getattr(self.instance, "periode", None)
         self._siapkan(self.sekolah)
@@ -91,6 +91,10 @@ class CalonForm(_CalonFieldsMixin, SekolahFormMixin, forms.ModelForm):
         perekrut = Perekrut.objects.for_sekolah(self.sekolah)
         self.fields["perekrut"].queryset = perekrut.filter(periode=self.periode) if self.periode else perekrut
         self.fields["perekrut"].empty_label = "— Bukan dari perekrut —"
+        if self.instance.pk and self.instance.perekrut_id and not boleh_ubah_perekrut:
+            # Siswa yang sudah diklaim terkunci; hanya Ketua Humas/Admin yang boleh memindahkan.
+            self.fields["perekrut"].disabled = True
+            self.fields["perekrut"].help_text = "Sudah diklaim. Hanya Ketua Humas/Admin yang bisa memindahkan klaim."
         if staf is not None:
             self.fields["petugas_followup"].queryset = staf
         if self.instance.pk:

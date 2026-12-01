@@ -39,14 +39,21 @@ def guru_wajib(sekolah):
 
 
 def siapkan_perekrut_guru(periode):
-    """Pastikan setiap guru wajib punya data Perekrut (link/QR/dashboard) di periode ini. Idempoten."""
+    """Pastikan setiap guru wajib rekrut & akun berperan Perekrut punya data Perekrut (link/QR) di periode ini."""
+    from django.db.models import Q
+
+    from apps.akun.models import Peran
     from apps.referensi.models import Perekrut
 
+    User = get_user_model()
     dibuat = 0
-    for u in guru_wajib(periode.sekolah):
+    akun = User.objects.filter(is_active=True, profil__sekolah=periode.sekolah).filter(
+        Q(profil__wajib_rekrut=True) | Q(profil__peran=Peran.PEREKRUT)).select_related("profil")
+    for u in akun:
         if not Perekrut.objects.filter(periode=periode, user=u).exists():
+            kategori = Perekrut.Kategori.GURU if u.profil.wajib_rekrut else Perekrut.Kategori.LAINNYA
             Perekrut.objects.create(periode=periode, user=u, nama=(u.get_full_name() or u.username)[:150],
-                                    kategori=Perekrut.Kategori.GURU, no_wa=u.profil.no_wa)
+                                    kategori=kategori, no_wa=u.profil.no_wa)
             dibuat += 1
     return dibuat
 

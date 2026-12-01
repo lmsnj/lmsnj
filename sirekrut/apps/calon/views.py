@@ -162,6 +162,7 @@ class CalonCreateView(SekolahScopedMixin, PeriodeAktifMixin, CreateView):
         kwargs = super().get_form_kwargs()
         kwargs["periode"] = self.periode
         kwargs["staf"] = staf_sekolah(self.sekolah)
+        kwargs["boleh_ubah_perekrut"] = self.request.user.has_perm("insentif.setujui_klaim")
         return kwargs
 
     def get_initial(self):
@@ -203,6 +204,7 @@ class CalonUpdateView(SekolahScopedMixin, UpdateView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["staf"] = staf_sekolah(self.sekolah)
+        kwargs["boleh_ubah_perekrut"] = self.request.user.has_perm("insentif.setujui_klaim")
         return kwargs
 
     def get_context_data(self, **kwargs):

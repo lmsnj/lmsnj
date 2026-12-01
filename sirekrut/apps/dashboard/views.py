@@ -33,6 +33,15 @@ class DashboardView(SekolahScopedMixin, TemplateView):
 
     template_name = "dashboard/dashboard.html"
 
+    def get(self, request, *args, **kwargs):
+        from django.shortcuts import redirect
+
+        from apps.akun.models import Peran
+
+        if getattr(getattr(request.user, "profil", None), "peran", "") == Peran.PEREKRUT:
+            return redirect("insentif:bawaan")
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         periode = self.sekolah.periode_aktif

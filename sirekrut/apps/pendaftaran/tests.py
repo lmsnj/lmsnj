@@ -260,7 +260,7 @@ class WizardPublikTest(TestCase):
         self.isi_sampai_langkah_5()
         self.client.post(self.url(5))
         c = Client()
-        c.post(self.url(1), {**DATA_SISWA, "nama_lengkap": "Siti Aminah", "jenis_kelamin": "P"})
+        c.post(self.url(1), {**DATA_SISWA, "nama_lengkap": "Siti Aminah", "jenis_kelamin": "P", "nisn": "0123456780"})
         self.isi_sampai_langkah_5_dari_2(c)
         c.post(self.url(5))
         self.assertEqual(sorted(Pendaftaran.objects.values_list("no_pendaftaran", flat=True)),

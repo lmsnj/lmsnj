@@ -1,0 +1,29 @@
+{% extends "base_admin.html" %}
+{% block title %}Tambah Siswa Bawaan{% endblock %}
+{% block judul_halaman %}Tambah Siswa Bawaan{% endblock %}
+{% block content %}
+<a href="{% url 'insentif:bawaan' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">← Siswa Bawaan Saya</a>
+<div class="max-w-3xl rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6">
+  <p class="mb-4 text-sm text-gray-600">Data dicek dengan NISN dan no. WA orang tua. Bila siswa sudah diklaim orang lain, Anda tidak bisa mengklaimnya.</p>
+  <form method="post" class="space-y-5" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {% for field in form %}
+        <div class="{% if field.name == 'catatan' or field.name == 'persetujuan' %}sm:col-span-2{% endif %}">
+          {% if field.widget_type == 'checkbox' %}
+            <label class="flex items-start gap-2 text-sm font-medium">{{ field }} <span>{{ field.label }}</span></label>
+          {% else %}
+            <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium">{{ field.label }}{% if field.field.required %} <span class="text-red-500">*</span>{% endif %}</label>{{ field }}
+          {% endif %}
+          {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="flex flex-wrap gap-3 border-t border-gray-100 pt-5">
+      <button class="rounded-lg bg-utama px-5 py-2 text-sm font-semibold text-white">Simpan</button>
+      <button name="simpan_lagi" value="1" class="rounded-lg px-5 py-2 text-sm font-semibold text-utama ring-1 ring-utama/40">Simpan &amp; tambah lagi</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

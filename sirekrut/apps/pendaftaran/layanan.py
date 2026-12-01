@@ -108,6 +108,10 @@ def cek_siap_kirim(p):
 
 
 def cari_calon_untuk(p):
+    if p.nisn:
+        sama = Calon.objects.filter(sekolah=p.sekolah, periode=p.periode, nisn=p.nisn).first()
+        if sama:
+            return sama
     dobel = Calon.objects.cari_duplikat(p.sekolah, p.periode, p.no_wa_utama, p.nama_lengkap)
     return dobel[0] if dobel else None
 
@@ -128,7 +132,7 @@ def _hubungkan_calon(p, kanal="link_daftar"):
             sekolah_asal=sa, sekolah_asal_lain="" if sa else p.asal_sekolah, kelas="IX",
             jurusan_minat_1=p.jurusan_pilihan_1, jurusan_minat_2=p.jurusan_pilihan_2,
             nama_wali=p.nama_wali_utama, no_wa_wali=p.no_wa_utama, alamat_desa=p.desa, kecamatan=p.kecamatan,
-            kabupaten=p.kabupaten, persetujuan_data=True, sumber=sumber, perekrut=perekrut,
+            kabupaten=p.kabupaten, persetujuan_data=True, sumber=sumber, perekrut=perekrut, nisn=p.nisn,
         )
         if perekrut and kanal:
             calon._jejak_tertunda = {"perekrut": perekrut, "kanal": kanal, "keterangan": "Tercatat saat pendaftaran"}

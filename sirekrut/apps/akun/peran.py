@@ -70,6 +70,8 @@ IZIN_PERAN = {
     | {("acara", "add_pesertaacara"), ("acara", "change_pesertaacara")}
     # ... dan panitia pendaftaran: verifikasi berkas, ubah status, catat daftar ulang.
     | {("pendaftaran", "change_pendaftaran"), ("pendaftaran", "change_berkaspendaftaran")},
+    # Perekrut: tanpa izin data sekolah; hanya portal "Siswa Bawaan Saya" (dicek per objek).
+    Peran.PEREKRUT: set(),
 }
 
 

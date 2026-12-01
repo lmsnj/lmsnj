@@ -36,6 +36,10 @@
         {% if object.no_wa %}
           {% tombol_wa "perekrut_undangan" object "Kirim kedua link via WA" %}
         {% else %}<span class="text-xs text-gray-500">Isi no. WA perekrut untuk mengirim link lewat WhatsApp.</span>{% endif %}
+        {% if perms.referensi.change_perekrut and perms.akun.add_profil %}
+          {% if object.user %}<span class="text-xs text-gray-600">Akun login: <strong>{{ object.user.username }}</strong></span>
+          {% else %}<form method="post" action="{% url 'referensi:buat_akun' object.pk %}">{% csrf_token %}<button class="rounded-lg bg-utama px-3 py-1.5 text-xs font-semibold text-white">Buat akun login perekrut</button></form>{% endif %}
+        {% endif %}
         {% if perms.referensi.change_perekrut %}
         <form method="post" action="{% url 'referensi:ganti_token' object.pk %}" onsubmit="return confirm('Link dashboard lama akan mati. Lanjutkan?')">{% csrf_token %}
           <button class="text-xs font-medium text-gray-500 hover:text-red-600 hover:underline">Buat ulang link dashboard</button>

@@ -18,6 +18,8 @@ def _peran(nilai):
     v = (nilai or "").strip().lower()
     if not v or "anggota" in v or "panitia" in v:
         return Peran.ANGGOTA
+    if "perekrut" in v or "rekrut" in v:
+        return Peran.PEREKRUT
     if "kepala" in v:
         return Peran.KEPALA_SEKOLAH
     if "humas" in v or "admin" in v:
@@ -51,7 +53,7 @@ class ImporTim(Impor):
         Kolom("username", "Username", contoh="budi_rpl"),
         Kolom("no_wa", "No. WA", teks=True, contoh="081234567890"),
         Kolom("email", "Email"),
-        Kolom("peran", "Peran (anggota/kepala sekolah/ketua humas)", contoh="anggota", alias=("peran",)),
+        Kolom("peran", "Peran (anggota/kepala sekolah/ketua humas/perekrut)", contoh="anggota", alias=("peran",)),
         Kolom("sandi", "Sandi awal"),
         Kolom("wajib_rekrut", "Wajib membawa siswa (ya/tidak)", contoh="ya", alias=("wajib rekrut", "sertifikasi")),
     ]
@@ -88,7 +90,7 @@ class ImporTim(Impor):
         profil.jabatan = (nilai.get("jabatan") or "")[:100]
         profil.wajib_rekrut = ya(nilai.get("wajib_rekrut"))
         profil.save()
-        if profil.wajib_rekrut and ktx.sekolah.periode_aktif:
+        if (profil.wajib_rekrut or peran == Peran.PEREKRUT) and ktx.sekolah.periode_aktif:
             from apps.insentif.kewajiban import siapkan_perekrut_guru
             siapkan_perekrut_guru(ktx.sekolah.periode_aktif)
         hasil.catatan.append((no_baris, f"{nilai['nama']} · username: {username} · sandi: "

@@ -52,6 +52,11 @@
 
   <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-4 text-sm">
     {% with p=request.path %}
+    {% if user.profil.peran == 'perekrut' %}
+    <a href="{% url 'insentif:bawaan' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if '/bawaan/' in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="perekrut" %} Siswa Bawaan Saya
+    </a>
+    {% else %}
     <a href="{{ url_beranda }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if p == url_beranda %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
       {% include "partials/_ikon.html" with n="beranda" %} Dashboard
     </a>
@@ -67,9 +72,9 @@
     <a href="{{ url_perekrut }}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if url_perekrut in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
       {% include "partials/_ikon.html" with n="perekrut" %} Perekrut
     </a>
-    {% if user.profil.wajib_rekrut and sekolah_aktif %}
-    <a href="{% url 'insentif:kewajiban_saya' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if '/kewajiban/saya/' in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
-      {% include "partials/_ikon.html" with n="perekrut" %} Kewajiban Rekrut Saya
+    {% if user.profil.wajib_rekrut and sekolah_aktif or user.perekrut_akun.exists and sekolah_aktif %}
+    <a href="{% url 'insentif:bawaan' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium {% if '/bawaan/' in p or '/kewajiban/saya/' in p %}bg-utama/10 text-utama{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+      {% include "partials/_ikon.html" with n="perekrut" %} Siswa Bawaan Saya
     </a>
     {% endif %}
     {% if perms.insentif.view_klaiminsentif and sekolah_aktif or pemutus_insentif and sekolah_aktif %}
@@ -127,6 +132,7 @@
     <a href="{% url 'admin:index' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-gray-600 hover:bg-gray-50">
       {% include "partials/_ikon.html" with n="pengaturan" %} Admin Django
     </a>
+    {% endif %}
     {% endif %}
     {% endwith %}
   </nav>

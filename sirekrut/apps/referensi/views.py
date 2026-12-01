@@ -112,6 +112,37 @@ class PerekrutQRView(SekolahScopedMixin, DetailView):
         return resp
 
 
+class PerekrutBuatAkunView(SekolahScopedMixin, View):
+    """Buat akun login (peran Perekrut) untuk perekrut ini; sandi awal ditampilkan sekali."""
+
+    permission_required = ("referensi.change_perekrut", "akun.add_profil")
+
+    def post(self, request, pk):
+        import secrets
+
+        from django.contrib.auth import get_user_model
+        from django.db import transaction
+
+        from apps.akun.impor import HURUF_SANDI, _pisah_nama, _username_dari
+        from apps.akun.models import Peran
+
+        p = get_object_or_404(Perekrut.objects.for_sekolah(self.sekolah), pk=pk)
+        if p.user_id:
+            messages.info(request, f"{p.nama} sudah punya akun ({p.user.username}).")
+            return redirect("referensi:detail", pk=p.pk)
+        sandi = "".join(secrets.choice(HURUF_SANDI) for _ in range(10))
+        with transaction.atomic():
+            depan, belakang = _pisah_nama(p.nama)
+            u = get_user_model().objects.create_user(username=_username_dari(p.nama), password=sandi,
+                                                     first_name=depan, last_name=belakang)
+            u.profil.peran, u.profil.sekolah, u.profil.no_wa = Peran.PEREKRUT, self.sekolah, p.no_wa
+            u.profil.save()
+            Perekrut.objects.filter(pk=p.pk).update(user=u)
+        messages.success(request, f"Akun dibuat untuk {p.nama}. Username: {u.username} · Sandi awal: {sandi} "
+                                  "(catat sekarang, tidak ditampilkan lagi). Login di halaman masuk panel.")
+        return redirect("referensi:detail", pk=p.pk)
+
+
 class PerekrutGantiTokenView(SekolahScopedMixin, View):
     """Bila link dashboard tersebar ke orang lain, buat link baru (yang lama mati)."""
 

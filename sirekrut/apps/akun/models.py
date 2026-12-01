@@ -11,6 +11,7 @@ class Peran(models.TextChoices):
     KEPALA_SEKOLAH = "kepala_sekolah", "Kepala Sekolah"
     ADMIN_SEKOLAH = "admin_sekolah", "Ketua Humas / Admin Sekolah"
     ANGGOTA = "anggota", "Anggota Tim / Panitia"
+    PEREKRUT = "perekrut", "Perekrut (hanya input & pantau siswa bawaannya)"
 
 
 # Nama Django Group untuk tiap peran (izin diatur di apps.akun.peran)
