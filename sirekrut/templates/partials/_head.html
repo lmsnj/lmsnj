@@ -1,6 +1,11 @@
 {% load static %}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{# Favicon dinamis: logo sekolah > kotak warna + inisial sekolah > ikon SIREKRUT (apps/core/favicon.py) #}
+{% with ikon_s=sekolah|default:sekolah_aktif %}{% if ikon_s.logo %}
+<link rel="icon" href="{{ ikon_s.logo.url }}"><link rel="apple-touch-icon" href="{{ ikon_s.logo.url }}">
+{% elif ikon_s.slug %}<link rel="icon" type="image/svg+xml" href="{% url 'favicon_sekolah' ikon_s.slug %}?v={{ ikon_s.updated_at|date:'U' }}">
+{% else %}<link rel="icon" type="image/svg+xml" href="{% url 'favicon' %}">{% endif %}{% endwith %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">

@@ -13,7 +13,6 @@
   {% block og_extra %}{% if sekolah.logo %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ sekolah.logo.url }}">{% endif %}{% endblock %}
   <meta property="og:locale" content="id_ID">
   <meta name="twitter:card" content="summary_large_image">
-  {% if sekolah.logo %}<link rel="icon" href="{{ sekolah.logo.url }}">{% endif %}
   {% block head_extra %}{% endblock %}
 </head>
 <body class="min-h-screen bg-white font-sans text-gray-800 antialiased">

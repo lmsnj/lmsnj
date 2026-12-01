@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.core import favicon
 from apps.core.views import root
 
 admin.site.site_header = "SIREKRUT – Administrasi Sistem"
@@ -11,6 +12,9 @@ admin.site.index_title = "Administrasi"
 
 urlpatterns = [
     path("", root, name="root"),
+    path("favicon.ico", favicon.favicon_ico),
+    path("favicon.svg", favicon.favicon_bawaan, name="favicon"),
+    path("favicon/<slug:slug>.svg", favicon.favicon_sekolah, name="favicon_sekolah"),
     path("akun/", include("apps.akun.urls")),
     path("panel/impor/", include("apps.core.urls_impor")),
     path("panel/", include("apps.core.urls")),
