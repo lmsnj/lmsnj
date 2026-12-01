@@ -204,3 +204,16 @@ class KewajibanGuruTest(DasarTest):
                                                  "wajib_rekrut": "on", "password": "Sandi-Panjang-123",
                                                  "jabatan": "Guru Produktif"})
         self.assertTrue(Perekrut.objects.filter(periode=self.p, user__username="guru_baru", kategori="guru").exists())
+
+
+class KetentuanKewajibanTampilTest(KewajibanGuruTest):
+    def test_ketentuan_tampil_di_siswa_bawaan(self):
+        self.siswa(1)
+        self.client.login(username="guru_rpl", password=PASSWORD)
+        r = self.client.get(reverse("insentif:bawaan"))
+        self.assertContains(r, "Ketentuan kewajiban guru bersertifikasi")
+        self.assertContains(r, "wajib membawa minimal 5 siswa/siswi")
+        self.assertContains(r, "Rp200.000 per siswa")
+        self.assertContains(r, "Rp400.000")  # contoh kurang 2
+        self.assertContains(r, "Rp1.000.000")
+        self.assertContains(r, "Kurang 4 siswa × Rp200.000 = <strong>Rp800.000</strong>", html=False)
