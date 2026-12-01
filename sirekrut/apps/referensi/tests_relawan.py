@@ -127,3 +127,20 @@ class TombolMasukDashboardTest(TestCase):
         self.assertContains(r, "Masuk untuk input siswa bawaan")
         self.assertContains(r, user.username)
         self.assertContains(r, reverse("akun:masuk") + "?next=" + reverse("insentif:bawaan"))
+
+
+class PesanUndanganLoginTest(TestCase):
+    def test_pesan_wa_menyertakan_login_tanpa_sandi(self):
+        from apps.notifikasi.registry import pesan_undangan_perekrut
+
+        from .relawan import buat_akun_perekrut
+
+        s, p, *_ = siapkan_sekolah("alfa")
+        prk = Perekrut.objects.create(periode=p, nama="Rahmad", no_wa="6281939700093")
+        self.assertNotIn("username", pesan_undangan_perekrut(prk))
+        user, sandi = buat_akun_perekrut(prk)
+        isi = pesan_undangan_perekrut(prk)
+        self.assertIn(f"username: {user.username}", isi)
+        self.assertIn(reverse("akun:masuk"), isi)
+        self.assertIn(prk.kode_ref, isi)
+        self.assertNotIn(sandi, isi)

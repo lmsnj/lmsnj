@@ -91,9 +91,14 @@ def pesan_terima_kasih_acara(peserta, request=None):
 
 
 def pesan_undangan_perekrut(perekrut, request=None):
-    return isi_template(perekrut.sekolah, "undangan_perekrut", nama=perekrut.nama,
-                        link=url_situs(perekrut.path_minat, request),
-                        link_dashboard=url_situs(perekrut.path_dashboard, request))
+    isi = isi_template(perekrut.sekolah, "undangan_perekrut", nama=perekrut.nama,
+                       link=url_situs(perekrut.path_minat, request),
+                       link_dashboard=url_situs(perekrut.path_dashboard, request))
+    if perekrut.user_id and isi:
+        # info login ditambahkan otomatis (template lama yang sudah diubah sekolah tetap berlaku); sandi tidak dikirim
+        isi += ("\n\n" f"Untuk memasukkan siswa bawaan sendiri, masuk di {url_situs(reverse('akun:masuk'), request)} "
+                f"dengan username: {perekrut.user.username} (sandi diberikan terpisah oleh panitia).")
+    return isi
 
 
 # ---------------------------------------------------------------- registry
