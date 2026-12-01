@@ -1,4 +1,5 @@
 from django import forms
+from django.core.exceptions import ValidationError
 from django.contrib import messages
 from django.db.models import Count, Q
 from django.http import Http404, HttpResponse
@@ -21,10 +22,17 @@ from .models import Perekrut
 class PerekrutForm(SekolahFormMixin, forms.ModelForm):
     class Meta:
         model = Perekrut
-        fields = ["nama", "kategori", "no_wa", "sekolah_asal", "keterangan_hadiah", "is_aktif"]
+        fields = ["nama", "kategori", "no_wa", "sekolah_asal", "is_aktif"]
+
+    buat_akun = forms.BooleanField(
+        label="Buatkan akun login sekaligus", required=False, initial=True,
+        help_text="Perekrut bisa masuk dan memasukkan siswa bawaannya sendiri. Username & sandi awal ditampilkan "
+                  "setelah disimpan.")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.pk or self.instance.user_id:
+            del self.fields["buat_akun"]
         from apps.promosi.models import SekolahAsal
 
         self.fields["sekolah_asal"].queryset = SekolahAsal.objects.for_sekolah(self.sekolah)
@@ -122,28 +130,15 @@ class PerekrutBuatAkunView(SekolahScopedMixin, View):
     permission_required = ("referensi.change_perekrut", "akun.add_profil")
 
     def post(self, request, pk):
-        import secrets
-
-        from django.contrib.auth import get_user_model
-        from django.db import transaction
-
-        from apps.akun.impor import HURUF_SANDI, _pisah_nama, _username_dari
-        from apps.akun.models import Peran
+        from .relawan import buat_akun_perekrut, pesan_akun_dibuat
 
         p = get_object_or_404(Perekrut.objects.for_sekolah(self.sekolah), pk=pk)
-        if p.user_id:
-            messages.info(request, f"{p.nama} sudah punya akun ({p.user.username}).")
+        try:
+            user, sandi = buat_akun_perekrut(p)
+        except ValidationError as e:
+            messages.info(request, " ".join(e.messages))
             return redirect("referensi:detail", pk=p.pk)
-        sandi = "".join(secrets.choice(HURUF_SANDI) for _ in range(10))
-        with transaction.atomic():
-            depan, belakang = _pisah_nama(p.nama)
-            u = get_user_model().objects.create_user(username=_username_dari(p.nama), password=sandi,
-                                                     first_name=depan, last_name=belakang)
-            u.profil.peran, u.profil.sekolah, u.profil.no_wa = Peran.PEREKRUT, self.sekolah, p.no_wa
-            u.profil.save()
-            Perekrut.objects.filter(pk=p.pk).update(user=u)
-        messages.success(request, f"Akun dibuat untuk {p.nama}. Username: {u.username} · Sandi awal: {sandi} "
-                                  "(catat sekarang, tidak ditampilkan lagi). Login di halaman masuk panel.")
+        messages.success(request, pesan_akun_dibuat(p, user, sandi))
         return redirect("referensi:detail", pk=p.pk)
 
 
@@ -169,7 +164,13 @@ class PerekrutCreateView(SekolahScopedMixin, PeriodeAktifMixin, PesanSuksesMixin
 
     def form_valid(self, form):
         form.instance.periode = self.periode
-        return super().form_valid(form)
+        resp = super().form_valid(form)
+        if form.cleaned_data.get("buat_akun") and self.request.user.has_perm("akun.add_profil"):
+            from .relawan import buat_akun_perekrut, pesan_akun_dibuat
+
+            user, sandi = buat_akun_perekrut(self.object)
+            messages.success(self.request, pesan_akun_dibuat(self.object, user, sandi))
+        return resp
 
     def get_success_url(self):
         return reverse("referensi:detail", args=[self.object.pk])

@@ -52,3 +52,29 @@ def pesan_disetujui(pengajuan, link_masuk, link_dashboard):
             f"{pengajuan.sekolah.nama}. Pendaftaran Anda DISETUJUI.\n\nMasuk: {link_masuk}\nUsername: "
             f"{pengajuan.username} (sandi sesuai yang Anda buat saat mendaftar)\n\nLink & QR pribadi untuk dibagikan "
             f"ada di menu Siswa Bawaan Saya, atau dashboard: {link_dashboard}")
+
+
+@transaction.atomic
+def buat_akun_perekrut(perekrut):
+    """Buat akun login peran Perekrut untuk data perekrut yang sudah ada. Mengembalikan (user, sandi_awal)."""
+    import secrets
+
+    from apps.akun.impor import HURUF_SANDI, _pisah_nama, _username_dari
+    from apps.akun.models import Peran
+
+    if perekrut.user_id:
+        raise ValidationError(f"{perekrut.nama} sudah punya akun ({perekrut.user.username}).")
+    sandi = "".join(secrets.choice(HURUF_SANDI) for _ in range(10))
+    depan, belakang = _pisah_nama(perekrut.nama)
+    u = User.objects.create_user(username=_username_dari(perekrut.nama), password=sandi,
+                                 first_name=depan, last_name=belakang)
+    u.profil.peran, u.profil.sekolah, u.profil.no_wa = Peran.PEREKRUT, perekrut.sekolah, perekrut.no_wa
+    u.profil.save()
+    Perekrut.objects.filter(pk=perekrut.pk).update(user=u)
+    perekrut.user = u
+    return u, sandi
+
+
+def pesan_akun_dibuat(perekrut, user, sandi):
+    return (f"Akun login untuk {perekrut.nama} dibuat. Username: {user.username} · Sandi awal: {sandi} "
+            "(catat sekarang, tidak ditampilkan lagi). Login di halaman masuk panel.")

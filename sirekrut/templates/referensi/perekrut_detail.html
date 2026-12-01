@@ -52,7 +52,7 @@
       <dl class="grid grid-cols-2 gap-3 text-sm">
         <div><dt class="text-xs text-gray-500">Kategori</dt><dd class="font-medium">{{ object.get_kategori_display }}</dd></div>
         <div><dt class="text-xs text-gray-500">No. WA</dt><dd class="font-medium">{{ object.no_wa|wa_tampil|default:"—" }}</dd></div>
-        <div class="col-span-2"><dt class="text-xs text-gray-500">Apresiasi/hadiah</dt><dd class="whitespace-pre-line font-medium">{{ object.keterangan_hadiah|default:"—" }}</dd></div>
+        {% if object.keterangan_hadiah %}<div class="col-span-2"><dt class="text-xs text-gray-500">Apresiasi/hadiah (catatan lama)</dt><dd class="whitespace-pre-line font-medium">{{ object.keterangan_hadiah }}</dd></div>{% endif %}
       </dl>
       <div class="mt-4 flex gap-3 text-sm">
         {% if perms.referensi.change_perekrut %}<a href="{% url 'referensi:ubah' object.pk %}" class="font-medium text-gray-600 hover:underline">Ubah</a>{% endif %}

@@ -87,3 +87,29 @@ class RelawanTest(TestCase):
 
     def test_link_di_halaman_publik(self):
         self.assertContains(self.client.get(f"/s/{self.s.slug}/"), self.url)
+
+
+class FormPerekrutAkunTest(TestCase):
+    def setUp(self):
+        self.s, self.p, *_ = siapkan_sekolah("alfa")
+        buat_user("humas", Peran.ADMIN_SEKOLAH, self.s)
+        self.client.login(username="humas", password=PASSWORD)
+
+    def test_tambah_perekrut_sekaligus_akun(self):
+        r = self.client.get(reverse("referensi:tambah"))
+        self.assertContains(r, "Buatkan akun login sekaligus")
+        self.assertNotContains(r, "Keterangan apresiasi")
+        r = self.client.post(reverse("referensi:tambah"), {"nama": "Bu Rina Guru BK", "kategori": "guru_bk_mitra",
+                                                          "no_wa": "081266661111", "is_aktif": "on", "buat_akun": "on"},
+                             follow=True)
+        prk = Perekrut.objects.get(nama="Bu Rina Guru BK")
+        self.assertEqual(prk.user.profil.peran, Peran.PEREKRUT)
+        sandi = r.content.decode().split("Sandi awal: ")[1].split(" ")[0]
+        self.client.logout()
+        self.assertTrue(self.client.login(username=prk.user.username, password=sandi))
+
+    def test_tanpa_akun_dan_form_ubah_tanpa_centang(self):
+        self.client.post(reverse("referensi:tambah"), {"nama": "Tanpa Akun", "kategori": "alumni", "is_aktif": "on"})
+        prk = Perekrut.objects.get(nama="Tanpa Akun")
+        self.assertIsNone(prk.user)
+        self.assertNotContains(self.client.get(reverse("referensi:ubah", args=[prk.pk])), "Buatkan akun login")
