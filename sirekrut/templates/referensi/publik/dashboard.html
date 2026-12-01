@@ -22,6 +22,15 @@
     <div class="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200"><p class="font-semibold">🎁 Apresiasi</p><p class="mt-1 whitespace-pre-line">{{ perekrut.keterangan_hadiah }}</p></div>
   {% endif %}
 
+  <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+    {% if perekrut.user %}
+      <a href="{% url 'akun:masuk' %}?next={% url 'insentif:bawaan' %}" class="flex items-center justify-center rounded-xl bg-utama px-4 py-3 text-sm font-semibold text-white">Masuk untuk input siswa bawaan</a>
+      <p class="mt-2 text-center text-xs text-gray-500">Username: <strong>{{ perekrut.user.username }}</strong> · lupa sandi? hubungi panitia.</p>
+    {% else %}
+      <p class="text-center text-sm text-gray-600">Ingin memasukkan siswa bawaan sendiri? Minta panitia membuatkan <strong>akun login</strong> untuk Anda.</p>
+    {% endif %}
+  </section>
+
   {% if messages %}<div class="space-y-2">{% for m in messages %}<p class="rounded-xl px-4 py-3 text-sm {% if m.tags == 'error' %}bg-red-50 text-red-800{% else %}bg-emerald-50 text-emerald-800{% endif %}">{{ m }}</p>{% endfor %}</div>{% endif %}
 
   {% if skema %}

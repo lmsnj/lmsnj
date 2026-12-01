@@ -113,3 +113,17 @@ class FormPerekrutAkunTest(TestCase):
         prk = Perekrut.objects.get(nama="Tanpa Akun")
         self.assertIsNone(prk.user)
         self.assertNotContains(self.client.get(reverse("referensi:ubah", args=[prk.pk])), "Buatkan akun login")
+
+
+class TombolMasukDashboardTest(TestCase):
+    def test_tombol_masuk_di_dashboard_perekrut(self):
+        s, p, *_ = siapkan_sekolah("alfa")
+        tanpa = Perekrut.objects.create(periode=p, nama="Tanpa Akun")
+        self.assertContains(self.client.get(tanpa.path_dashboard), "membuatkan <strong>akun login</strong>")
+        from .relawan import buat_akun_perekrut
+
+        user, _ = buat_akun_perekrut(tanpa)
+        r = self.client.get(tanpa.path_dashboard)
+        self.assertContains(r, "Masuk untuk input siswa bawaan")
+        self.assertContains(r, user.username)
+        self.assertContains(r, reverse("akun:masuk") + "?next=" + reverse("insentif:bawaan"))
