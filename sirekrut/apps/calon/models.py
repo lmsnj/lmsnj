@@ -34,6 +34,17 @@ def normalisasi_nama(nama):
     return re.sub(r"\s+", " ", re.sub(r"[^a-z ]", "", (nama or "").lower())).strip()
 
 
+def hanya_angka(v):
+    """NISN/NIK: buang spasi, titik, dsb."""
+    return re.sub(r"\D", "", v or "")
+
+
+def identitas_beda(calon, nisn="", nik=""):
+    """True bila NISN/NIK bisa dibandingkan dan BERBEDA → pasti dua siswa yang berbeda
+    (mis. saudara kembar dengan no. WA wali sama dan nama mirip)."""
+    return bool((nisn and calon.nisn and nisn != calon.nisn) or (nik and calon.nik and nik != calon.nik))
+
+
 def nama_mirip(a, b):
     a, b = normalisasi_nama(a), normalisasi_nama(b)
     if not a or not b:
@@ -57,15 +68,32 @@ class CalonQuerySet(models.QuerySet):
         batas = timezone.now() - datetime.timedelta(days=hari)
         return self.filter(status=StatusCalon.BARU, created_at__lt=batas)
 
-    def cari_duplikat(self, sekolah, periode, no_wa_wali, nama, kecuali_pk=None):
-        """Calon dengan no. WA wali sama DAN nama mirip (saudara kandung tidak dianggap dobel)."""
+    def cari_identitas(self, sekolah, periode, nisn="", nik="", kecuali_pk=None):
+        """Calon dengan NISN atau NIK yang sama (penanda pasti siswa yang sama)."""
+        nisn, nik = hanya_angka(nisn), hanya_angka(nik)
+        kondisi = models.Q()
+        if nisn:
+            kondisi |= models.Q(nisn=nisn)
+        if nik:
+            kondisi |= models.Q(nik=nik)
+        if not kondisi:
+            return None
+        qs = self.filter(kondisi, sekolah=sekolah, periode=periode)
+        if kecuali_pk:
+            qs = qs.exclude(pk=kecuali_pk)
+        return qs.select_related("perekrut").first()
+
+    def cari_duplikat(self, sekolah, periode, no_wa_wali, nama, kecuali_pk=None, nisn="", nik=""):
+        """Calon dengan no. WA wali sama DAN nama mirip (saudara kandung tidak dianggap dobel).
+        Bila NISN/NIK diketahui di kedua data dan berbeda, dianggap siswa lain."""
         no = normalisasi_wa(no_wa_wali)
         if not no:
             return []
         qs = self.filter(sekolah=sekolah, periode=periode, no_wa_wali=no)
         if kecuali_pk:
             qs = qs.exclude(pk=kecuali_pk)
-        return [c for c in qs if nama_mirip(c.nama, nama)]
+        nisn, nik = hanya_angka(nisn), hanya_angka(nik)
+        return [c for c in qs if nama_mirip(c.nama, nama) and not identitas_beda(c, nisn, nik)]
 
 
 class Calon(DataPeriodeMixin, SekolahScopedModel):
@@ -82,6 +110,8 @@ class Calon(DataPeriodeMixin, SekolahScopedModel):
     nama = models.CharField("nama calon", max_length=150)
     nisn = models.CharField("NISN", max_length=10, blank=True, db_index=True,
                             help_text="Dipakai untuk mencegah satu siswa tercatat dua kali.")
+    nik = models.CharField("NIK", max_length=16, blank=True, db_index=True,
+                           help_text="Nomor Induk Kependudukan (di KK). Pengganti NISN untuk mengenali siswa yang sama.")
     jenis_kelamin = models.CharField("jenis kelamin", max_length=1, choices=JenisKelamin.choices)
     sekolah_asal = models.ForeignKey("promosi.SekolahAsal", on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name="calon_set", verbose_name="sekolah asal")
@@ -123,6 +153,8 @@ class Calon(DataPeriodeMixin, SekolahScopedModel):
     def save(self, *args, **kwargs):
         self.no_wa_wali = normalisasi_wa(self.no_wa_wali)
         self.no_wa_siswa = normalisasi_wa(self.no_wa_siswa)
+        self.nisn = hanya_angka(self.nisn)
+        self.nik = hanya_angka(self.nik)
         super().save(*args, **kwargs)
 
     @property

@@ -7,7 +7,7 @@ from apps.core.utils import normalisasi_wa, validasi_no_wa
 from apps.promosi.models import SekolahAsal, Sumber
 from apps.sekolah.models import Jurusan
 
-from .models import Calon, RiwayatFollowUp, StatusCalon
+from .models import Calon, RiwayatFollowUp, StatusCalon, hanya_angka
 
 TEKS_PERSETUJUAN = (
     "Saya orang tua/wali calon murid menyetujui data di atas disimpan dan digunakan oleh {sekolah} "
@@ -66,7 +66,7 @@ class CalonForm(_CalonFieldsMixin, SekolahFormMixin, forms.ModelForm):
 
     class Meta:
         model = Calon
-        fields = ["nama", "jenis_kelamin", "asal_sekolah", "kelas", "jurusan_minat_1", "jurusan_minat_2",
+        fields = ["nama", "nisn", "nik", "jenis_kelamin", "asal_sekolah", "kelas", "jurusan_minat_1", "jurusan_minat_2",
                   "nama_wali", "no_wa_wali", "no_wa_siswa", "alamat_desa", "kecamatan", "kabupaten",
                   "sumber", "perekrut", "petugas_followup", "tgl_followup_berikutnya", "status", "catatan",
                   "persetujuan_data"]
@@ -74,6 +74,8 @@ class CalonForm(_CalonFieldsMixin, SekolahFormMixin, forms.ModelForm):
             "tgl_followup_berikutnya": DateInput(),
             "no_wa_wali": forms.TextInput(attrs={"inputmode": "tel", "placeholder": "0812…"}),
             "no_wa_siswa": forms.TextInput(attrs={"inputmode": "tel"}),
+            "nisn": forms.TextInput(attrs={"inputmode": "numeric", "maxlength": 14}),
+            "nik": forms.TextInput(attrs={"inputmode": "numeric", "maxlength": 20}),
         }
 
     def __init__(self, *args, periode=None, staf=None, boleh_ubah_perekrut=True, **kwargs):
@@ -106,11 +108,35 @@ class CalonForm(_CalonFieldsMixin, SekolahFormMixin, forms.ModelForm):
             if not isinstance(f.widget, forms.CheckboxInput):
                 f.widget.attrs.setdefault("class", KELAS_INPUT)
 
+    def clean_nisn(self):
+        n = hanya_angka(self.cleaned_data.get("nisn"))
+        if n and len(n) != 10:
+            raise forms.ValidationError("NISN terdiri dari 10 angka.")
+        return n
+
+    def clean_nik(self):
+        n = hanya_angka(self.cleaned_data.get("nik"))
+        if n and len(n) != 16:
+            raise forms.ValidationError("NIK terdiri dari 16 angka.")
+        return n
+
     def clean(self):
         data = super().clean()
+        nisn, nik = data.get("nisn", ""), data.get("nik", "")
+        if self.periode and (nisn or nik):
+            # NISN/NIK sama = pasti siswa yang sama (tidak bisa diabaikan)
+            sama = Calon.objects.cari_identitas(self.sekolah, self.periode, nisn, nik, kecuali_pk=self.instance.pk)
+            if sama:
+                dasar = "NISN" if nisn and sama.nisn == nisn else "NIK"
+                oleh = f" Siswa ini sudah direkrut oleh {sama.perekrut}." if sama.perekrut_id else ""
+                raise forms.ValidationError(format_html(
+                    '{} ini sudah dipakai data <a href="{}" class="underline">{}</a>.{} Satu siswa hanya boleh '
+                    "tercatat sekali; buka data tersebut atau periksa kembali {}.",
+                    dasar, reverse("calon:detail", args=[sama.pk]), sama.nama, oleh, dasar))
         if self.periode and data.get("no_wa_wali") and data.get("nama") and not data.get("abaikan_duplikat"):
             self.duplikat = Calon.objects.cari_duplikat(
-                self.sekolah, self.periode, data["no_wa_wali"], data["nama"], kecuali_pk=self.instance.pk
+                self.sekolah, self.periode, data["no_wa_wali"], data["nama"], kecuali_pk=self.instance.pk,
+                nisn=nisn, nik=nik,
             )
             if self.duplikat:
                 daftar = format_html_join(", ", '<a href="{}" class="underline">{}</a>',

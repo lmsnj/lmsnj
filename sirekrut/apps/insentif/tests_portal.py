@@ -47,14 +47,86 @@ class PortalPerekrutTest(TestCase):
         r = self.client.post(self.url, data_siswa(no_wa_wali="081299990000", nama="Ahmad F."))
         self.assertContains(r, "sudah diklaim perekrut lain")
         self.assertNotContains(r, "Andi")
-        # WA + nama sama, NISN beda → tetap dikenali sebagai siswa yang sama
-        r = self.client.post(self.url, data_siswa(nisn="0099999999"))
+        self.assertContains(r, "NISN sama")
+        # tanpa NISN/NIK pembeda: WA + nama sama → tetap dikenali sebagai siswa yang sama
+        r = self.client.post(self.url, data_siswa(nisn="", nik="3201010101010001"))
         self.assertContains(r, "sudah diklaim perekrut lain")
-        # nama mirip dari sekolah yang sama dengan nomor & NISN lain → diblokir untuk dicek panitia
-        r = self.client.post(self.url, data_siswa(nisn="0088888888", no_wa_wali="081277776666", nama="Ahmad Fauzy"))
-        self.assertContains(r, "nama mirip dari sekolah yang sama")
         self.assertEqual(Calon.objects.count(), 1)
         self.assertEqual(Calon.objects.get().perekrut, pa)
+
+    def test_nisn_nik_pembeda_siswa(self):
+        self.masuk("rekrut_a")
+        self.client.post(self.url, data_siswa(nik="3201010101010001"))
+        self.client.logout()
+        self.masuk("rekrut_b")
+        # NIK sama (tanpa NISN) → siswa yang sama, ditolak
+        r = self.client.post(self.url, data_siswa(nisn="", nik="3201-0101-0101-0001", no_wa_wali="081299990000"))
+        self.assertContains(r, "NIK sama")
+        # WA wali sama & nama mirip tetapi NISN berbeda → saudara kembar, boleh
+        r = self.client.post(self.url, data_siswa(nisn="0099999999", nama="Ahmad Fauza"), follow=True)
+        self.assertContains(r, "tercatat sebagai bawaan Anda")
+        # nama mirip dari sekolah yang sama, NISN/NIK tidak bisa dibandingkan → diblokir untuk dicek panitia
+        Calon.objects.filter(nama="Ahmad Fauzi").update(nisn="", nik="")
+        r = self.client.post(self.url, data_siswa(nisn="0088888888", no_wa_wali="081277776666", nama="Ahmad Fauzy"))
+        self.assertContains(r, "nama mirip dari sekolah yang sama")
+        self.assertEqual(Calon.objects.count(), 2)
+
+    def test_hapus_siswa_salah_input(self):
+        self.masuk("rekrut_a")
+        self.client.post(self.url, data_siswa())
+        c = Calon.objects.get()
+        url = reverse("insentif:bawaan_hapus", args=[c.pk])
+        self.assertContains(self.client.get(url), "dihapus seluruhnya")
+        # perekrut lain tidak bisa menghapus siswa milik orang lain
+        self.client.logout()
+        self.masuk("rekrut_b")
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.client.logout()
+        self.masuk("rekrut_a")
+        r = self.client.post(url, {"alasan": "salah siswa"}, follow=True)
+        self.assertContains(r, "dihapus dari daftar")
+        self.assertFalse(Calon.objects.exists())
+        self.assertFalse(KlaimInsentif.objects.exists())
+        # NISN-nya kini bebas diklaim perekrut yang benar
+        self.client.logout()
+        self.masuk("rekrut_b")
+        self.assertContains(self.client.post(self.url, data_siswa(), follow=True), "tercatat sebagai bawaan Anda")
+
+    def test_hapus_siswa_yang_sudah_terdata_hanya_melepas_klaim(self):
+        c = Calon.objects.create(periode=self.p, nama="Siti Aminah", jenis_kelamin="P", no_wa_wali="081233334444",
+                                 persetujuan_data=True)
+        self.masuk("rekrut_a")
+        self.client.post(self.url, data_siswa(nama="Siti Aminah", jenis_kelamin="P", no_wa_wali="081233334444"))
+        pa = Perekrut.objects.get(user=self.a)
+        url = reverse("insentif:bawaan_hapus", args=[c.pk])
+        self.assertContains(self.client.get(url), "lepas klaim")
+        self.client.post(url, {"alasan": "bukan siswa saya"})
+        c.refresh_from_db()
+        self.assertIsNone(c.perekrut)
+        self.assertEqual(KlaimInsentif.objects.get(calon=c, perekrut=pa).status, "batal")
+        self.assertTrue(c.riwayat.filter(catatan="bukan siswa saya").exists())
+
+    def test_hapus_ditolak_bila_klaim_disetujui(self):
+        self.masuk("rekrut_a")
+        self.client.post(self.url, data_siswa())
+        c = Calon.objects.get()
+        KlaimInsentif.objects.filter(calon=c).update(status="disetujui")
+        url = reverse("insentif:bawaan_hapus", args=[c.pk])
+        self.assertContains(self.client.get(url), "sudah disetujui panitia")
+        r = self.client.post(url, follow=True)
+        self.assertContains(r, "sudah disetujui panitia")
+        self.assertTrue(Calon.objects.filter(pk=c.pk, perekrut__user=self.a).exists())
+
+    def test_panitia_melihat_nisn_sudah_direkrut(self):
+        self.masuk("rekrut_a")
+        self.client.post(self.url, data_siswa())
+        self.client.login(username="humas", password=PASSWORD)
+        r = self.client.post(reverse("calon:tambah"), {
+            "nama": "Siswa Lain", "nisn": "0012345678", "jenis_kelamin": "L", "no_wa_wali": "081255556666",
+            "kelas": "IX", "persetujuan_data": "on"})
+        self.assertContains(r, "NISN ini sudah dipakai data")
+        self.assertContains(r, "sudah direkrut oleh")
+        self.assertEqual(Calon.objects.count(), 1)
 
     def test_siswa_terdata_tanpa_perekrut_bisa_diklaim_sekali(self):
         c = Calon.objects.create(periode=self.p, nama="Siti Aminah", jenis_kelamin="P", no_wa_wali="081233334444",
@@ -111,4 +183,8 @@ class PortalPerekrutTest(TestCase):
         self.masuk("rekrut_a")
         r = self.client.post(self.url, data_siswa(nisn="123", persetujuan=""))
         self.assertContains(r, "NISN harus 10 digit")
+        r = self.client.post(self.url, data_siswa(nisn="", nik=""))
+        self.assertContains(r, "Isi NISN atau NIK")
+        r = self.client.post(self.url, data_siswa(nisn="", nik="123"))
+        self.assertContains(r, "NIK harus 16 digit")
         self.assertFalse(Calon.objects.exists())

@@ -4,7 +4,7 @@
 {% block content %}
 <a href="{% url 'insentif:bawaan' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">← Siswa Bawaan Saya</a>
 <div class="max-w-3xl rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6">
-  <p class="mb-4 text-sm text-gray-600">Data dicek dengan NISN dan no. WA orang tua. Bila siswa sudah diklaim orang lain, Anda tidak bisa mengklaimnya.</p>
+  <p class="mb-4 text-sm text-gray-600">Siswa dikenali lewat <strong>NISN atau NIK</strong>: bila NISN/NIK sudah diklaim perekrut lain, Anda tidak bisa mengklaimnya. NISN/NIK yang berbeda dianggap siswa yang berbeda (mis. saudara kembar), walau no. WA orang tuanya sama.</p>
   <form method="post" class="space-y-5" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}

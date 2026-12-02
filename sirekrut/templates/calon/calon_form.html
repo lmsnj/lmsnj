@@ -17,6 +17,8 @@
     <h2 class="mb-4 font-bold">Data calon</h2>
     <div class="grid gap-4 sm:grid-cols-2">
       {% include "calon/_field.html" with field=f.nama %}
+      {% include "calon/_field.html" with field=f.nisn bantuan="10 digit. NISN/NIK dipakai mengenali siswa yang sama." %}
+      {% include "calon/_field.html" with field=f.nik bantuan="16 digit, dari Kartu Keluarga (bila NISN belum ada)." %}
       {% include "calon/_field.html" with field=f.jenis_kelamin %}
       {% include "calon/_field.html" with field=f.asal_sekolah bantuan="Pilih dari daftar atau ketik nama sekolah lain." %}
       {% include "calon/_field.html" with field=f.kelas %}

@@ -1,0 +1,26 @@
+{% extends "base_admin.html" %}
+{% block title %}Hapus Siswa Bawaan{% endblock %}
+{% block judul_halaman %}Hapus Siswa Bawaan{% endblock %}
+{% block content %}
+<a href="{% url 'insentif:bawaan' %}" class="mb-4 inline-block text-sm text-gray-500 hover:text-utama">← Siswa Bawaan Saya</a>
+<div class="max-w-xl rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+  <p class="font-bold">{{ calon.nama }}</p>
+  <p class="text-sm text-gray-500">{{ calon.nama_sekolah_asal|default:"" }}{% if calon.nisn %} · NISN {{ calon.nisn }}{% endif %}{% if calon.nik %} · NIK {{ calon.nik }}{% endif %}</p>
+  {% if cara %}
+    <p class="mt-4 rounded-lg border px-3 py-2 text-sm {% if cara == 'hapus' %}border-red-200 bg-red-50 text-red-800{% else %}border-amber-200 bg-amber-50 text-amber-800{% endif %}">{{ keterangan }}</p>
+    <form method="post" class="mt-5 space-y-4">
+      {% csrf_token %}
+      <div>
+        <label for="alasan" class="mb-1 block text-sm font-medium">Alasan (opsional)</label>
+        <input id="alasan" name="alasan" maxlength="500" placeholder="Mis. salah siswa, NISN keliru, input dobel" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+      </div>
+      <div class="flex gap-3">
+        <button type="submit" class="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-700">{% if cara == 'hapus' %}Ya, hapus{% else %}Ya, lepas klaim{% endif %}</button>
+        <a href="{% url 'insentif:bawaan' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Batal</a>
+      </div>
+    </form>
+  {% else %}
+    <p class="mt-4 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">{{ keterangan }}</p>
+  {% endif %}
+</div>
+{% endblock %}

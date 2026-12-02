@@ -23,6 +23,7 @@
       {% elif object.is_followup_jatuh_tempo %}<p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">Jadwal follow-up: {{ object.tgl_followup_berikutnya }}.</p>{% endif %}
 
       <dl class="mt-5 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+        <div><dt class="text-xs text-gray-500">NISN / NIK</dt><dd class="font-medium">{{ object.nisn|default:"—" }} / {{ object.nik|default:"—" }}</dd></div>
         <div><dt class="text-xs text-gray-500">Orang tua/wali</dt><dd class="font-medium">{{ object.nama_wali|default:"—" }}</dd></div>
         <div><dt class="text-xs text-gray-500">No. WA wali</dt><dd class="font-medium">{{ object.no_wa_wali|wa_tampil }}</dd></div>
         <div><dt class="text-xs text-gray-500">No. WA siswa</dt><dd class="font-medium">{{ object.no_wa_siswa|wa_tampil|default:"—" }}</dd></div>

@@ -3,7 +3,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from apps.calon.models import Calon
@@ -14,13 +14,15 @@ from apps.sekolah.models import Jurusan
 
 from .kewajiban import alasan_belum_sah, rekap_kewajiban
 from .models import KlaimInsentif, SkemaInsentif
-from .portal import normalisasi_nisn, perekrut_akun, tambah_siswa_bawaan
+from .portal import cara_hapus, hapus_siswa_bawaan, normalisasi_nisn, perekrut_akun, tambah_siswa_bawaan
 
 
 class SiswaBawaanForm(forms.Form):
     nama = forms.CharField(label="Nama lengkap siswa", max_length=150)
-    nisn = forms.CharField(label="NISN (10 digit)", max_length=14,
-                           help_text="Wajib: memastikan satu siswa tidak diklaim dua orang. Ada di rapor/kartu pelajar.")
+    nisn = forms.CharField(label="NISN (10 digit)", max_length=14, required=False,
+                           help_text="Isi NISN atau NIK (minimal salah satu). Ada di rapor/kartu pelajar.")
+    nik = forms.CharField(label="NIK siswa (16 digit)", max_length=20, required=False,
+                          help_text="Dari Kartu Keluarga. Dipakai bila NISN belum ada/tidak diketahui.")
     jenis_kelamin = forms.ChoiceField(label="Jenis kelamin", choices=Calon.JenisKelamin.choices)
     asal_sekolah = forms.CharField(label="Asal sekolah (MTs/SMP)", max_length=150)
     kelas = forms.CharField(label="Kelas", max_length=10, initial="IX")
@@ -45,9 +47,22 @@ class SiswaBawaanForm(forms.Form):
 
     def clean_nisn(self):
         n = normalisasi_nisn(self.cleaned_data["nisn"])
-        if len(n) != 10:
+        if n and len(n) != 10:
             raise forms.ValidationError("NISN harus 10 digit angka.")
         return n
+
+    def clean_nik(self):
+        n = normalisasi_nisn(self.cleaned_data["nik"])
+        if n and len(n) != 16:
+            raise forms.ValidationError("NIK harus 16 digit angka.")
+        return n
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("nisn") and not data.get("nik") and "nisn" not in self.errors and "nik" not in self.errors:
+            raise forms.ValidationError("Isi NISN atau NIK siswa (minimal salah satu) agar siswa yang sama tidak "
+                                        "diklaim dua orang.")
+        return data
 
     def clean_no_wa_wali(self):
         no = self.cleaned_data["no_wa_wali"]
@@ -73,7 +88,8 @@ class BawaanView(_PortalMixin, View):
         siswa = []
         for c in Calon.objects.filter(perekrut=prk).select_related("jurusan_minat_1", "sekolah_asal").order_by("-created_at"):
             k = klaim.get(c.pk)
-            siswa.append({"calon": c, "klaim": k, "alasan": alasan_belum_sah(skema, k) if (k and skema) else ""})
+            siswa.append({"calon": c, "klaim": k, "alasan": alasan_belum_sah(skema, k) if (k and skema) else "",
+                          "bisa_hapus": not (k and k.is_terkunci)})
         link = url_absolut(request, prk.path_minat)
         wajib = getattr(request.user.profil, "wajib_rekrut", False)
         return render(request, "insentif/bawaan.html", {
@@ -110,4 +126,33 @@ class BawaanTambahView(_PortalMixin, View):
             messages.success(request, f"{calon.nama} tercatat sebagai bawaan Anda.")
         if "simpan_lagi" in request.POST:
             return redirect("insentif:bawaan_tambah")
+        return redirect("insentif:bawaan")
+
+
+class BawaanHapusView(_PortalMixin, View):
+    """Perekrut menghapus siswa yang salah input (data sendiri dihapus; data yang sudah diproses dilepas)."""
+
+    def ambil(self):
+        prk = self.ambil_perekrut()
+        calon = get_object_or_404(Calon.objects.select_related("sekolah_asal"), pk=self.kwargs["pk"], perekrut=prk)
+        return prk, calon
+
+    def get(self, request, pk):
+        prk, calon = self.ambil()
+        cara, ket = cara_hapus(prk, calon)
+        return render(request, "insentif/bawaan_hapus.html", {"calon": calon, "cara": cara, "keterangan": ket,
+                                                               "sekolah": self.sekolah, "periode": self.periode})
+
+    def post(self, request, pk):
+        prk, calon = self.ambil()
+        nama = calon.nama
+        try:
+            cara = hapus_siswa_bawaan(prk, calon, request.user, alasan=request.POST.get("alasan", "").strip()[:500])
+        except ValidationError as e:
+            messages.error(request, " ".join(e.messages))
+            return redirect("insentif:bawaan")
+        if cara == "hapus":
+            messages.success(request, f"{nama} dihapus dari daftar siswa bawaan Anda.")
+        else:
+            messages.success(request, f"Klaim Anda atas {nama} dilepas. Data siswa tetap tersimpan di panitia.")
         return redirect("insentif:bawaan")
