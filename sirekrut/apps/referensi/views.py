@@ -263,5 +263,5 @@ class DashboardPerekrutView(View):
             "qr_uri": qr_data_uri(link_ref, box_size=7), "link_bagikan": link_wa_bagikan(sekolah, link_ref),
         })
         resp["X-Robots-Tag"] = "noindex, nofollow"
-        resp["Referrer-Policy"] = "no-referrer"
+        resp["Referrer-Policy"] = "same-origin"  # bukan no-referrer: itu membuat Origin: null pada POST -> CSRF 403
         return resp

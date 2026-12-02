@@ -166,6 +166,22 @@ class BuktiTest(DasarInsentif):
         self.assertIn("Orang tua membantah. Klaim tidak bisa disetujui.", layanan.masalah_persetujuan(k, "x"))
         self.assertEqual(self.client.get(reverse("publik:konfirmasi_perekrut", args=[self.s.slug, "palsu"])).status_code, 404)
 
+    def test_konfirmasi_lolos_csrf(self):
+        """Regresi: Referrer-Policy no-referrer membuat browser mengirim Origin: null -> 403 CSRF."""
+        from django.test import Client
+
+        k = daftar_ulang(calon_dari_link(self.p, self.prk))
+        url = reverse("publik:konfirmasi_perekrut", args=[self.s.slug, k.token_konfirmasi])
+        c = Client(enforce_csrf_checks=True)
+        r = c.get(url)
+        self.assertEqual(r["Referrer-Policy"], "same-origin")
+        self.assertNotContains(r, "no-referrer")
+        token = r.context["csrf_token"]
+        r = c.post(url, {"jawaban": "ya", "csrfmiddlewaretoken": str(token)}, HTTP_ORIGIN="http://testserver")
+        self.assertEqual(r.status_code, 200)
+        k.refresh_from_db()
+        self.assertEqual(k.konfirmasi, "ya")
+
 
 class VerifikasiPanelTest(DasarInsentif):
     def setUp(self):

@@ -15,7 +15,7 @@ from .views import MAKS_BUKTI, BuktiForm, _gaya
 
 def _tanpa_jejak(resp):
     resp["X-Robots-Tag"] = "noindex, nofollow"
-    resp["Referrer-Policy"] = "no-referrer"
+    resp["Referrer-Policy"] = "same-origin"  # bukan no-referrer: itu membuat Origin: null pada POST -> CSRF 403
     return resp
 
 
