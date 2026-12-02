@@ -39,6 +39,18 @@ class _CalonFieldsMixin:
         self.fields["persetujuan_data"].label = TEKS_PERSETUJUAN.format(sekolah=sekolah.nama)
         self.fields["persetujuan_data"].error_messages["required"] = "Persetujuan orang tua/wali wajib dicentang."
 
+    def clean_nisn(self):
+        n = hanya_angka(self.cleaned_data.get("nisn"))
+        if n and len(n) != 10:
+            raise forms.ValidationError("NISN terdiri dari 10 angka.")
+        return n
+
+    def clean_nik(self):
+        n = hanya_angka(self.cleaned_data.get("nik"))
+        if n and len(n) != 16:
+            raise forms.ValidationError("NIK terdiri dari 16 angka.")
+        return n
+
     def clean_no_wa_wali(self):
         no = self.cleaned_data.get("no_wa_wali", "")
         validasi_no_wa(no)
@@ -108,18 +120,6 @@ class CalonForm(_CalonFieldsMixin, SekolahFormMixin, forms.ModelForm):
             if not isinstance(f.widget, forms.CheckboxInput):
                 f.widget.attrs.setdefault("class", KELAS_INPUT)
 
-    def clean_nisn(self):
-        n = hanya_angka(self.cleaned_data.get("nisn"))
-        if n and len(n) != 10:
-            raise forms.ValidationError("NISN terdiri dari 10 angka.")
-        return n
-
-    def clean_nik(self):
-        n = hanya_angka(self.cleaned_data.get("nik"))
-        if n and len(n) != 16:
-            raise forms.ValidationError("NIK terdiri dari 16 angka.")
-        return n
-
     def clean(self):
         data = super().clean()
         nisn, nik = data.get("nisn", ""), data.get("nik", "")
@@ -161,13 +161,15 @@ class MinatForm(_CalonFieldsMixin, TailwindFormMixin, forms.ModelForm):
 
     class Meta:
         model = Calon
-        fields = ["nama", "jenis_kelamin", "asal_sekolah", "kelas", "jurusan_minat_1", "nama_wali", "no_wa_wali",
-                  "alamat_desa", "kecamatan", "persetujuan_data"]
-        labels = {"nama": "Nama lengkap calon murid", "no_wa_wali": "No. WhatsApp orang tua/wali",
+        fields = ["nama", "nisn", "nik", "jenis_kelamin", "asal_sekolah", "kelas", "jurusan_minat_1", "nama_wali",
+                  "no_wa_wali", "alamat_desa", "kecamatan", "persetujuan_data"]
+        labels = {"nama": "Nama lengkap calon murid", "nisn": "NISN (10 digit)", "nik": "NIK siswa (16 digit)", "no_wa_wali": "No. WhatsApp orang tua/wali",
                   "jurusan_minat_1": "Jurusan yang diminati", "alamat_desa": "Desa/kelurahan"}
         widgets = {
             "no_wa_wali": forms.TextInput(attrs={"inputmode": "tel", "placeholder": "0812…", "autocomplete": "tel"}),
             "jenis_kelamin": forms.RadioSelect,
+            "nisn": forms.TextInput(attrs={"inputmode": "numeric", "maxlength": 14, "placeholder": "Lihat rapor/kartu pelajar"}),
+            "nik": forms.TextInput(attrs={"inputmode": "numeric", "maxlength": 20, "placeholder": "Lihat Kartu Keluarga"}),
         }
 
     def __init__(self, *args, sekolah=None, **kwargs):

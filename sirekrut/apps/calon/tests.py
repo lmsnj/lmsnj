@@ -64,6 +64,24 @@ class FormMinatPublikTest(TestCase):
         self.assertContains(r, "Terima kasih, Ahmad")
         self.assertContains(r, "https://wa.me/6281299990000")
 
+    def test_nisn_nik_di_form_publik(self):
+        self.assertContains(self.client.get(self.url), "NISN (10 digit)")
+        self.client.post(self.url, self.data(nisn="0012345678"))
+        c = Calon.objects.get()
+        self.assertEqual(c.nisn, "0012345678")
+        # NISN sama (WA & nama lain) → data lama dipakai, NIK dilengkapi
+        cache.clear()
+        self.client.post(self.url, self.data(nisn="0012345678", nik="3201010101010001", nama="Fauzi",
+                                             no_wa_wali="081299998888"))
+        c.refresh_from_db()
+        self.assertEqual((Calon.objects.count(), c.nik), (1, "3201010101010001"))
+        # WA sama & nama mirip tetapi NISN beda → siswa lain (kembar)
+        cache.clear()
+        self.client.post(self.url, self.data(nisn="0099999999", nama="Ahmad Fauza"))
+        self.assertEqual(Calon.objects.count(), 2)
+        r = self.client.post(self.url, self.data(nisn="123"))
+        self.assertContains(r, "NISN terdiri dari 10 angka")
+
     def test_sekolah_asal_baru_disimpan_sebagai_teks(self):
         self.client.post(self.url, self.data(asal_sekolah="SMP Tidak Terdaftar"))
         c = Calon.objects.get()

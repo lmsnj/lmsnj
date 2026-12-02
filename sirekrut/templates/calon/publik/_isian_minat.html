@@ -4,6 +4,10 @@
     {% if form.non_field_errors %}<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
 
     {% include "calon/_field.html" with field=form.nama %}
+    <div class="grid gap-3 sm:grid-cols-2">
+      {% include "calon/_field.html" with field=form.nisn bantuan="Bila tahu. Mencegah data siswa tercatat dua kali." %}
+      {% include "calon/_field.html" with field=form.nik bantuan="Bila NISN belum ada/tidak tahu." %}
+    </div>
     <div>
       <p class="mb-1 block text-sm font-medium">Jenis kelamin <span class="text-red-500">*</span></p>
       <div class="grid grid-cols-2 gap-2">

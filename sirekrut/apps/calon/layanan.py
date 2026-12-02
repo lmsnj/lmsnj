@@ -1,7 +1,7 @@
 """Logika bersama penyimpanan calon dari halaman publik (minat, acara, absensi)."""
 from apps.promosi.models import Sumber
 
-from .models import Calon, RiwayatFollowUp
+from .models import Calon, RiwayatFollowUp, hanya_angka
 
 
 def cari_sumber(sekolah, periode, kode):
@@ -30,10 +30,19 @@ def simpan_calon_publik(form, sekolah, periode, sumber=None, perekrut=None, kete
     d = form.cleaned_data
     if sumber is None and perekrut is not None:
         sumber = perekrut.sumber
-    dobel = Calon.objects.cari_duplikat(sekolah, periode, d["no_wa_wali"], d["nama"])
+    nisn, nik = hanya_angka(d.get("nisn")), hanya_angka(d.get("nik"))
+    sama = Calon.objects.cari_identitas(sekolah, periode, nisn, nik)
+    dobel = [sama] if sama else Calon.objects.cari_duplikat(sekolah, periode, d["no_wa_wali"], d["nama"],
+                                                            nisn=nisn, nik=nik)
     if dobel:
         calon = dobel[0]
         ubah = []
+        if nisn and not calon.nisn:
+            calon.nisn = nisn
+            ubah.append("nisn")
+        if nik and not calon.nik:
+            calon.nik = nik
+            ubah.append("nik")
         if sumber and not calon.sumber_id:
             calon.sumber = sumber
             ubah.append("sumber")
