@@ -15,7 +15,6 @@ from apps.schools.context import active_school
 from apps.tasks.models import Task
 
 from .code_practice import MAX_CODE, MAX_EXERCISES, clean_checks, clean_flowchart
-from .math_check import clean_math_items, clean_variables, questions_for
 from .models import Chapter, CodeAttempt, CodeExercise, CodeLanguage, Material, MaterialItem, MaterialType
 from .objective_quiz import practice_count, quiz_counts
 from .progress import chapter_progress, progress_for_request
@@ -571,6 +570,8 @@ class CodeExerciseSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if obj.language != CodeLanguage.MATH or request is None:
             return None
+        from .math_check import questions_for  # dimuat saat dipakai, lihat validate()
+
         return questions_for(obj, request.user)
 
     def to_representation(self, instance):
@@ -598,6 +599,10 @@ class CodeExerciseSerializer(serializers.ModelSerializer):
         language = attrs.get("language", getattr(self.instance, "language", None))
         checks = attrs.get("checks", getattr(self.instance, "checks", None))
         if language == CodeLanguage.MATH:
+            # math_check memakai sympy yang berat dimuat; diimpor di sini agar proses server baru
+            # tidak menunggu sympy padahal hanya soal Matematika yang membutuhkannya.
+            from .math_check import clean_math_items, clean_variables
+
             try:
                 attrs["variables"] = clean_variables(
                     attrs.get("variables", getattr(self.instance, "variables", {}))

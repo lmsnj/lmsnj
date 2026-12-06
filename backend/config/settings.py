@@ -212,7 +212,9 @@ REST_FRAMEWORK = {
     # Nilai desimal dikirim sebagai angka (87.5), bukan string ("87.50").
     "COERCE_DECIMAL_TO_STRING": False,
     "DEFAULT_THROTTLE_RATES": {
+        # Login: per akun (tebak password) dan per alamat IP (satu sekolah = satu IP, jadi longgar).
         "login": "10/min",
+        "login_network": "300/min",
         # Mencegah spam pesan di Ruang Obrolan.
         "chat": "30/min",
         # Jawaban latihan Media Pembelajaran Interaktif (dinilai di server).

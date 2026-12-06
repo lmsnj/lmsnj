@@ -767,7 +767,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 
 | Method | Endpoint                          | Akses            |
 |--------|-----------------------------------|------------------|
-| POST   | `/api/auth/login/`                | Publik (dibatasi 10/menit) |
+| POST   | `/api/auth/login/`                | Publik (dibatasi 10/menit per akun + 300/menit per IP, `accounts/throttles.py`) |
 | POST   | `/api/auth/refresh/`              | Publik           |
 | POST   | `/api/auth/logout/`               | Login            |
 | GET    | `/api/auth/me/`                   | Login (berisi `schools`) |

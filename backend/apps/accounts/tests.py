@@ -262,3 +262,29 @@ class ImpersonationTests(APITestCase):
         self.use_token(self.impersonate(self.admin).data["access"])
         res = self.client.post(self.url, {"user": self.teacher.pk})
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class LoginThrottleTests(APITestCase):
+    """Satu lab (satu alamat IP) boleh login bersamaan; menebak password satu akun tetap dibatasi."""
+
+    def setUp(self):
+        cache.clear()
+        self.url = reverse("auth-login")
+
+    def test_many_accounts_from_same_network(self):
+        for number in range(15):
+            make_user(f"lab{number}", Role.STUDENT)
+            res = self.client.post(self.url, {"username": f"lab{number}", "password": PASSWORD})
+            self.assertEqual(res.status_code, status.HTTP_200_OK, number)
+
+    def test_guessing_one_account_is_limited(self):
+        make_user("korban", Role.STUDENT)
+        codes = [
+            self.client.post(self.url, {"username": "korban", "password": "salah"}).status_code
+            for _ in range(11)
+        ]
+        self.assertEqual(codes[:10], [status.HTTP_401_UNAUTHORIZED] * 10)
+        self.assertEqual(codes[10], status.HTTP_429_TOO_MANY_REQUESTS)
+        # Huruf besar/spasi tidak bisa dipakai mengakali batas.
+        res = self.client.post(self.url, {"username": " KORBAN ", "password": "salah"})
+        self.assertEqual(res.status_code, status.HTTP_429_TOO_MANY_REQUESTS)

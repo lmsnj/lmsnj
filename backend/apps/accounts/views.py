@@ -5,7 +5,6 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -30,6 +29,7 @@ from .serializers import (
     UserSerializer,
     UserWriteSerializer,
 )
+from .throttles import LoginAccountThrottle, LoginNetworkThrottle
 from .user_import import build_template, create_users, generate_password, read_rows, validate_rows
 
 XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -57,9 +57,8 @@ def me_data(user, impersonator=None):
 class LoginView(TokenObtainPairView):
     serializer_class = LoginSerializer
     permission_classes = [AllowAny]
-    # Batasi percobaan login untuk mencegah tebak-tebakan password.
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "login"
+    # Batasi percobaan login untuk mencegah tebak-tebakan password (per akun; lihat throttles.py).
+    throttle_classes = [LoginAccountThrottle, LoginNetworkThrottle]
 
 
 class LogoutView(APIView):

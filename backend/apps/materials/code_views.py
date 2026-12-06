@@ -17,7 +17,6 @@ from apps.accounts.models import Role
 from apps.accounts.permissions import ContentPermission, IsAdminOrTeacher, IsStudent
 from apps.schools.context import active_school
 
-from . import math_check
 from . import progress as learning
 from .models import CodeAttempt, CodeExercise, CodeLanguage
 from .selectors import materials_for
@@ -122,6 +121,8 @@ class CodeExerciseViewSet(viewsets.ModelViewSet):
         serializer = MathAnswersSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         answers = serializer.validated_data["answers"]
+        from . import math_check  # sympy berat: dimuat hanya saat soal Matematika diperiksa
+
         results = math_check.check_answers(exercise, user, answers)
         response = {"results": results}
         if is_student:

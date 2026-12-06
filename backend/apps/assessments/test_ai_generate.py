@@ -138,7 +138,7 @@ class AskClaudeTests(APITestCase):
             ),
         )
 
-    @mock.patch("apps.assessments.ai_generate.anthropic.Anthropic")
+    @mock.patch("anthropic.Anthropic")
     def test_request_shape_and_parsing(self, client_class):
         create = client_class.return_value.beta.messages.create
         create.return_value = fake_response()
@@ -150,7 +150,7 @@ class AskClaudeTests(APITestCase):
         self.assertIn("Buat 8 soal", kwargs["messages"][0]["content"])
         self.assertIn("1. Menjelaskan algoritma", kwargs["messages"][0]["content"])
 
-    @mock.patch("apps.assessments.ai_generate.anthropic.Anthropic")
+    @mock.patch("anthropic.Anthropic")
     def test_refusal_and_truncation_are_reported(self, client_class):
         create = client_class.return_value.beta.messages.create
         for reason, word in (("refusal", "menolak"), ("max_tokens", "terpotong")):

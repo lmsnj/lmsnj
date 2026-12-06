@@ -12,7 +12,6 @@ Yang dikirim ke Anthropic hanya judul, deskripsi, dan capaian materi (tanpa data
 
 import json
 
-import anthropic
 from django.conf import settings
 
 from .auto_assessment import AutoAssessmentError, create_check_assessment
@@ -103,6 +102,10 @@ def build_prompt(material, count):
 
 def ask_claude(material, count):
     """Minta soal ke Claude. Mengembalikan daftar soal (dict sesuai QUESTION_SCHEMA)."""
+    # Diimpor di sini, bukan di atas file: pustaka anthropic butuh beberapa detik untuk dimuat, dan
+    # setiap proses server baru akan menunggu selama itu walaupun fitur AI jarang (atau tidak) dipakai.
+    import anthropic
+
     client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
     try:
         response = client.beta.messages.create(
