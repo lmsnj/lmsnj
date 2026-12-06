@@ -3,6 +3,8 @@ import {
   ArrowUp,
   ChevronDown,
   Clapperboard,
+  FileSpreadsheet,
+  FileText,
   FileUp,
   Link2,
   Lock,
@@ -21,6 +23,7 @@ import DataTable from '../../components/DataTable'
 import DeleteDialog from '../../components/DeleteDialog'
 import Dropdown, { DropdownItem } from '../../components/Dropdown'
 import EmptyState from '../../components/EmptyState'
+import FileDownloadButton from '../../components/FileDownloadButton'
 import PageHeader from '../../components/PageHeader'
 import Spinner from '../../components/Spinner'
 import useFetch from '../../hooks/useFetch'
@@ -28,6 +31,7 @@ import { useTabs } from '../../hooks/useTabs'
 import {
   attemptStatus,
   formatPercent,
+  resultsFilename,
   KIND_COLORS,
   QUESTION_KINDS,
   resultDisplay,
@@ -339,6 +343,22 @@ function ResultsTab({ assessment }) {
   return (
     <>
       <Alert type="error">{results.error}</Alert>
+      {rows.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+          <FileDownloadButton
+            fetchBlob={() => assessmentsApi.exportResults(assessment.id, 'xlsx')}
+            filename={resultsFilename(assessment, 'xlsx')}
+          >
+            <FileSpreadsheet className="size-4" aria-hidden="true" /> Unduh Excel
+          </FileDownloadButton>
+          <FileDownloadButton
+            fetchBlob={() => assessmentsApi.exportResults(assessment.id, 'csv')}
+            filename={resultsFilename(assessment, 'csv')}
+          >
+            <FileText className="size-4" aria-hidden="true" /> Unduh CSV
+          </FileDownloadButton>
+        </div>
+      )}
       <DataTable
         columns={columns}
         rows={rows}

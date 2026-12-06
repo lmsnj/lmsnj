@@ -14,6 +14,11 @@ export const assessmentsApi = {
   // Guru: soal lengkap dengan kunci jawaban, rekap hasil.
   questions: (id) => get(`/assessments/${id}/questions/`),
   results: (id) => get(`/assessments/${id}/results/`),
+  // Unduh rekap nilai: file = 'xlsx' | 'csv'.
+  exportResults: (id, file) =>
+    api
+      .get(`/assessments/${id}/results-export/`, { params: { file }, responseType: 'blob' })
+      .then((res) => res.data),
 
   // Siswa: mulai/lanjutkan, kumpulkan, lihat hasil.
   // token: dari kartu peserta ujian, wajib jika asesmen ditautkan ke acara ujian (exam_event).

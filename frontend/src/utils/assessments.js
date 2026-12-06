@@ -4,6 +4,15 @@ import { formatScore } from './tasks.js'
 export const formatPercent = (value) =>
   value === null || value === undefined ? '-' : formatScore(value)
 
+/** Nama file unduhan nilai (sama dengan backend assessments/export.py::export_filename). */
+export function resultsFilename(assessment, extension) {
+  const title = assessment.title
+    .replace(/[\\/:*?"<>|]/g, '')
+    .trim()
+    .slice(0, 80)
+  return `Nilai Asesmen ${title} - ${assessment.classroom_name}.${extension}`
+}
+
 /**
  * Tampilan hasil akhir (result dari API, lihat backend assessments/results.py):
  * { label, color, title, message } atau null jika belum ada yang dikumpulkan.

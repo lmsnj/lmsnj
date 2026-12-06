@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatPercent, resultDisplay, studentAssessmentStatus } from './assessments.js'
+import {
+  formatPercent,
+  resultDisplay,
+  resultsFilename,
+  studentAssessmentStatus,
+} from './assessments.js'
 
 const result = (status, extra = {}) => ({
   status,
@@ -48,4 +53,11 @@ test('status di kartu siswa memakai hasil akhir', () => {
   })
   assert.equal(noKkm.label, 'Nilai 8/10')
   assert.equal(formatPercent(87.5), '87,5')
+})
+
+test('resultsFilename membuang karakter terlarang nama file', () => {
+  assert.equal(
+    resultsFilename({ title: 'Kuis 1: HTML/CSS?', classroom_name: 'XI RPL 1' }, 'xlsx'),
+    'Nilai Asesmen Kuis 1 HTMLCSS - XI RPL 1.xlsx',
+  )
 })

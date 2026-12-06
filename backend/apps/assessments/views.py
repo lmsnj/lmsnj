@@ -19,9 +19,9 @@ from apps.common.excel import import_response, is_dry_run, template_response
 from apps.common.files import file_response
 from apps.common.mixins import ProtectedDeleteMixin
 from apps.schools.context import active_school
-from apps.tasks.gradebook import roster_students
 
 from . import interactive
+from .export import XLSX_CONTENT_TYPE, export_filename, results_csv, results_rows, results_xlsx
 from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
 from .question_import import build_question_template, parse_excel, parse_text, prepare, preview
@@ -292,29 +292,37 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     @action(detail=True, permission_classes=[IsAdminOrTeacher])
     def results(self, request, pk=None):
         """Rekap: setiap siswa di kelas beserta status & nilai pengerjaannya."""
-        assessment = self.get_object()
-        attempts = list(
-            assessment.attempts.select_related("student", "assessment")
-            .prefetch_related("answers")
-            .order_by("number")
-        )
-        by_student = {}
-        for attempt in attempts:
-            by_student.setdefault(attempt.student_id, []).append(attempt)
-        max_score = max_score_of(assessment)
-        rows = []
-        for s in roster_students(assessment.teaching_assignment, attempts):
-            mine = by_student.get(s.id, [])
-            rows.append(
+        rows, _ = results_rows(self.get_object())
+        data = []
+        for row in rows:
+            student, attempts = row["student"], row["attempts"]
+            data.append(
                 {
-                    "student": {"id": s.id, "full_name": s.full_name, "nis": s.nis},
+                    "student": {"id": student.id, "full_name": student.full_name, "nis": student.nis},
                     # Pengerjaan terbaru (remedial jika ada) + riwayat semua percobaan.
-                    "attempt": attempt_summary(mine[-1]) if mine else None,
-                    "attempts": [attempt_summary(a) for a in mine],
-                    "result": final_result(assessment, mine, max_score),
+                    "attempt": attempt_summary(attempts[-1]) if attempts else None,
+                    "attempts": [attempt_summary(a) for a in attempts],
+                    "result": row["result"],
                 }
             )
-        return Response(rows)
+        return Response(data)
+
+    @action(detail=True, url_path="results-export", permission_classes=[IsAdminOrTeacher])
+    def results_export(self, request, pk=None):
+        """Unduh rekap nilai. `?file=xlsx` (bawaan) atau `?file=csv`.
+
+        Parameter bernama `file`, bukan `format`, karena `format` dipakai DRF untuk memilih renderer.
+        """
+        assessment = self.get_object()
+        kind = request.query_params.get("file", "xlsx")
+        if kind == "csv":
+            response = HttpResponse(results_csv(assessment), content_type="text/csv; charset=utf-8")
+        elif kind == "xlsx":
+            response = HttpResponse(results_xlsx(assessment), content_type=XLSX_CONTENT_TYPE)
+        else:
+            raise ValidationError({"file": "Pilih xlsx atau csv."})
+        response["Content-Disposition"] = f'attachment; filename="{export_filename(assessment, kind)}"'
+        return response
 
 
 class QuestionViewSet(viewsets.ModelViewSet):
