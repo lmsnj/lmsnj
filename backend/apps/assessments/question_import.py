@@ -349,6 +349,17 @@ def parse_text(text):
         meta = META_RE.match(line)
         if meta:
             name, value = meta.group(1).lower(), meta.group(2).strip()
+            if name in ("gambar", "gambar soal") and mode == "stimulus":
+                stimulus_image = value  # gambar di tengah bacaan = gambar stimulus
+                continue
+            if name in ("gambar", "gambar soal") and current is not None and mode == "text":
+                # Gambar di sela kalimat pertanyaan: kalimat sesudahnya tetap bagian pertanyaan.
+                if current["images"]["question"] and current["images"]["question"] != value:
+                    current.setdefault("errors", []).append(
+                        "Satu soal hanya boleh berisi satu gambar soal (gabungkan gambarnya menjadi satu)."
+                    )
+                current["images"]["question"] = value
+                continue
             if name == "stimulus":
                 stimulus, mode = ([value] if value else []), "stimulus"
             elif name == "gambar stimulus":
@@ -411,18 +422,22 @@ def image_names(images):
     return names + [name for name in images["choices"].values() if name]
 
 
-def prepare(assessment, request, items, zip_images):
-    """Periksa setiap soal. Mengembalikan baris (dengan error) + serializer yang siap disimpan."""
+def prepare(assessment, request, items, zip_images, image_errors=None):
+    """Periksa setiap soal. Mengembalikan baris (dengan error) + serializer yang siap disimpan.
+    image_errors: {nama: pesan} untuk gambar dari file Word yang tidak bisa dipakai."""
     start = (assessment.questions.aggregate(value=Max("order"))["value"] or -1) + 1
+    image_errors = image_errors or {}
     rows = []
     for offset, item in enumerate(items):
         errors = list(item["errors"])
         images = item["images"]
         for name in image_names(images):
-            if not zip_images:
+            if image_key(name) in image_errors:
+                errors.append(image_errors[image_key(name)])
+            elif not zip_images:
                 errors.append(f"Soal memakai gambar '{name}': unggah juga file ZIP berisi gambar.")
                 break
-            if image_key(name) not in zip_images:
+            elif image_key(name) not in zip_images:
                 errors.append(f"Gambar '{name}' tidak ada di dalam file ZIP.")
         serializer = QuestionSerializer(
             data={

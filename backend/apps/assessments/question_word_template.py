@@ -1,0 +1,303 @@
+"""Template Word (.docx) soal asesmen: petunjuk + contoh soal yang LANGSUNG bisa diimpor.
+
+Contoh rumus dibuat sebagai rumus Word asli (Insert > Equation), dan contoh gambar sebagai gambar
+sisipan, supaya guru cukup mengganti isinya. Semua contoh diuji lolos impor (test_word_import.py).
+"""
+
+import io
+from xml.sax.saxutils import escape
+
+from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
+from docx.shared import Cm, Pt, RGBColor
+
+# Harus cocok dengan question_word.START_RE (isi di atas baris ini tidak dibaca).
+START_LINE = "===== MULAI SOAL (jangan hapus baris ini; contoh di bawahnya boleh dihapus/diganti) ====="
+GREEN = RGBColor(0x1F, 0x8A, 0x4C)
+GREY = RGBColor(0x47, 0x55, 0x69)
+
+# ---------------------------------------------------------------- rumus Word (OMML)
+
+MATH_FONT = '<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr>'
+
+
+def r(text):
+    return f'<m:r>{MATH_FONT}<m:t xml:space="preserve">{escape(str(text))}</m:t></m:r>'
+
+
+def frac(num, den):
+    return f"<m:f><m:num>{wrap(num)}</m:num><m:den>{wrap(den)}</m:den></m:f>"
+
+
+def sup(base, power):
+    return f"<m:sSup><m:e>{wrap(base)}</m:e><m:sup>{wrap(power)}</m:sup></m:sSup>"
+
+
+def sqrt(body):
+    return f'<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>{wrap(body)}</m:e></m:rad>'
+
+
+def integral(lower, upper, body):
+    return (f'<m:nary><m:naryPr><m:limLoc m:val="subSup"/></m:naryPr><m:sub>{wrap(lower)}</m:sub>'
+            f"<m:sup>{wrap(upper)}</m:sup><m:e>{wrap(body)}</m:e></m:nary>")  # fmt: skip
+
+
+def paren(body, beg="(", end=")"):
+    return (f'<m:d><m:dPr><m:begChr m:val="{escape(beg)}"/><m:endChr m:val="{escape(end)}"/></m:dPr>'
+            f"<m:e>{wrap(body)}</m:e></m:d>")  # fmt: skip
+
+
+def matrix(rows):
+    body = "".join("<m:mr>" + "".join(f"<m:e>{wrap(c)}</m:e>" for c in row) + "</m:mr>" for row in rows)
+    return f"<m:m>{body}</m:m>"
+
+
+def cases(rows):
+    return paren("<m:eqArr>" + "".join(f"<m:e>{wrap(row)}</m:e>" for row in rows) + "</m:eqArr>", "{", "")
+
+
+def wrap(value):
+    """Teks biasa -> run rumus; potongan XML rumus dibiarkan."""
+    value = str(value)
+    return value if value.startswith("<m:") else r(value)
+
+
+def add_math(paragraph, xml, display=False):
+    math = f"<m:oMath>{xml}</m:oMath>"
+    if display:
+        math = f"<m:oMathPara>{math}</m:oMathPara>"
+    element = parse_xml(f'<m:wrap {nsdecls("m", "w")}>{math}</m:wrap>')[0]
+    paragraph._p.append(element)
+
+
+# ---------------------------------------------------------------- gambar contoh
+
+
+def _canvas(width, height):
+    from PIL import Image, ImageDraw, ImageFont
+
+    image = Image.new("RGB", (width, height), "white")
+    try:
+        font = ImageFont.load_default(size=26)
+    except TypeError:  # Pillow lama tanpa ukuran huruf
+        font = ImageFont.load_default()
+    return image, ImageDraw.Draw(image), font
+
+
+def _png(image):
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG", optimize=True)
+    buffer.seek(0)
+    return buffer
+
+
+def triangle_image():
+    image, draw, font = _canvas(420, 300)
+    a, b, c = (60, 250), (360, 250), (60, 40)
+    draw.polygon([a, b, c], outline="black", width=4)
+    draw.rectangle([60, 222, 88, 250], outline="black", width=3)  # tanda siku-siku
+    draw.text((15, 130), "6 cm", fill="black", font=font)
+    draw.text((180, 258), "8 cm", fill="black", font=font)
+    draw.text((225, 115), "x", fill="black", font=font)
+    return _png(image)
+
+
+def graph_image(kind):
+    """Grafik kecil: parabola terbuka ke atas / garis lurus / parabola terbuka ke bawah."""
+    image, draw, font = _canvas(260, 200)
+    ox, oy = 130, 100
+    draw.line([(10, oy), (250, oy)], fill="grey", width=2)
+    draw.line([(ox, 10), (ox, 190)], fill="grey", width=2)
+    points = []
+    for step in range(-60, 61):
+        x = step / 20  # -3 .. 3
+        y = {"up": x * x - 4, "line": x, "down": 4 - x * x}[kind]
+        points.append((ox + x * 35, oy - y * 18))
+    draw.line(points, fill=(31, 138, 76), width=4)
+    return _png(image)
+
+
+# ---------------------------------------------------------------- dokumen
+
+
+GUIDE = [
+    ("1. Pertanyaan", "Awali setiap soal dengan nomor (1. 2. 3. ...). Penomoran otomatis Word juga boleh."),
+    ("A. B. C. D. E.", "Pilihan jawaban, satu per baris (penomoran otomatis huruf juga boleh). "
+                       "Tulis *B. untuk menandai kunci, atau pakai baris Kunci:."),
+    ("Kunci: A", "Jawaban benar. PG kompleks: Kunci: A, C. Kategori: Kunci: B, S, B."),
+    ("Poin: 2", "Opsional. Bawaan: PG 1 poin, esai 5 poin."),
+    ("[esai] [pg kompleks] [kategori] [isian] [seret] [jodohkan]",
+     "Jenis soal, ditulis setelah nomor. Tanpa penanda = PG; soal tanpa pilihan = esai."),
+    ("Rumus", "Pakai Insert > Equation (Alt + =) di Word: pecahan, akar, pangkat, integral, limit, sigma, "
+              "matriks, sistem persamaan, simbol Yunani otomatis terbaca. Boleh juga mengetik LaTeX $...$."),
+    ("Gambar", "Insert > Pictures (gambar 'In Line with Text'). Gambar di bawah kalimat soal = gambar soal; "
+               "di bawah Stimulus = gambar stimulus; di baris pilihan (A. lalu gambar) = gambar pilihan. "
+               "Satu gambar per soal / per pilihan. Tidak perlu ZIP."),
+    ("Stimulus: ...", "Bacaan/tabel/gambar untuk soal sesudahnya. Beberapa soal satu bacaan: beri Grup: G1."),
+    ("Tabel", "Tabel Word biasa ikut terbaca sebagai tabel (baris pertama = judul kolom)."),
+    ("Label: Sesuai / Tidak sesuai", "Opsional untuk soal kategori (bawaan Benar / Salah)."),
+    ("Arah: rtl", "Untuk soal berbahasa Arab."),
+    ("Hindari", "Rumus MathType / Equation 3.0 lama, gambar di dalam kotak teks (Text Box), penomoran "
+                "otomatis di dalam bacaan, dan file .doc (simpan sebagai .docx)."),
+]  # fmt: skip
+
+
+class Builder:
+    def __init__(self):
+        self.document = Document()
+        style = self.document.styles["Normal"]
+        style.font.name = "Calibri"
+        style.font.size = Pt(11)
+        section = self.document.sections[0]
+        section.left_margin = section.right_margin = Cm(2)
+        section.top_margin = section.bottom_margin = Cm(2)
+
+    def para(self, *parts, bold=False, color=None, size=None, space=2):
+        """Paragraf dari potongan: teks biasa atau ("math", xml) atau ("image", buffer, lebar_cm)."""
+        paragraph = self.document.add_paragraph()
+        paragraph.paragraph_format.space_after = Pt(space)
+        for part in parts:
+            if isinstance(part, tuple) and part[0] == "math":
+                add_math(paragraph, part[1])
+            elif isinstance(part, tuple) and part[0] == "image":
+                paragraph.add_run().add_picture(part[1], width=Cm(part[2]))
+            else:
+                run = paragraph.add_run(part)
+                run.bold = bold
+                if color:
+                    run.font.color.rgb = color
+                if size:
+                    run.font.size = Pt(size)
+        return paragraph
+
+    def display(self, xml):
+        paragraph = self.document.add_paragraph()
+        add_math(paragraph, xml, display=True)
+
+    def table(self, rows, widths=None, header_color=None):
+        table = self.document.add_table(rows=0, cols=len(rows[0]))
+        table.style = "Table Grid"
+        for index, values in enumerate(rows):
+            cells = table.add_row().cells
+            for cell, value in zip(cells, values):
+                cell.text = ""
+                run = cell.paragraphs[0].add_run(value)
+                if index == 0:
+                    run.bold = True
+                    if header_color:
+                        run.font.color.rgb = header_color
+                run.font.size = Pt(10)
+        if widths:
+            for row in table.rows:
+                for cell, width in zip(row.cells, widths):
+                    cell.width = Cm(width)
+        return table
+
+    def bytes(self):
+        buffer = io.BytesIO()
+        self.document.save(buffer)
+        return buffer.getvalue()
+
+
+def M(xml):
+    return ("math", xml)
+
+
+def build_word_template(school_name=""):
+    b = Builder()
+    title = b.para("Template Soal Asesmen (Word)", bold=True, size=18, color=GREEN, space=0)
+    title.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    b.para(
+        f"{school_name} - " if school_name else "",
+        "Isi soal di bawah baris MULAI SOAL, simpan sebagai .docx, lalu unggah di menu Impor Soal > "
+        "Unggah Word. Rumus Word dan gambar ikut terbaca otomatis.",
+        color=GREY,
+        space=8,
+    )
+    b.para("Petunjuk singkat", bold=True, size=13)
+    b.table([("Tulis", "Keterangan")] + GUIDE, widths=[4.5, 12.5], header_color=GREEN)
+    b.para("", space=6)
+    b.para(
+        "Semua teks di atas baris MULAI SOAL tidak dibaca (boleh dibiarkan). "
+        "Contoh di bawah sudah lolos impor; ganti dengan soal Anda.",
+        color=GREY,
+        space=8,
+    )
+    b.para(START_LINE, bold=True, color=GREEN, space=10)
+
+    # 1. Pecahan
+    b.para("1. Nilai dari ", M(frac(1, 2) + r("+") + frac(1, 4)), " adalah ...")
+    b.para("A. ", M(frac(3, 4)))
+    b.para("B. ", M(frac(2, 6)))
+    b.para("C. ", M(frac(1, 6)))
+    b.para("D. ", M(frac(2, 4)))
+    b.para("Kunci: A")
+    b.para("Poin: 2", space=10)
+
+    # 2. Akar & pangkat
+    b.para("2. Hasil dari ", M(sqrt(16) + r("+") + sup(2, 3)), " adalah ...")
+    for letter, value in zip("ABCD", ["12", "10", "14", "6"]):
+        b.para(f"{letter}. {value}")
+    b.para("Kunci: A", space=10)
+
+    # 3. Gambar soal
+    b.para("3. Perhatikan gambar segitiga siku-siku berikut.")
+    b.para(("image", triangle_image(), 6))
+    b.para("Panjang sisi miring ", M(r("x")), " adalah ...")
+    for letter, value in zip("ABCD", ["10 cm", "12 cm", "14 cm", "100 cm"]):
+        b.para(f"{letter}. {value}")
+    b.para("Kunci: A", space=10)
+
+    # 4. Integral tentu
+    b.para(
+        "4. Nilai dari ", M(integral(0, 2, paren(r("3") + sup("x", 2) + r("+1")) + r("dx"))), " adalah ..."
+    )
+    for letter, value in zip("ABCD", ["10", "12", "8", "6"]):
+        b.para(f"{letter}. {value}")
+    b.para("Kunci: A", space=10)
+
+    # 5. Matriks
+    b.para("5. Determinan matriks ", M(r("A=") + paren(matrix([[2, 1], [3, 4]]))), " adalah ...")
+    for letter, value in zip("ABCD", ["5", "11", "-5", "8"]):
+        b.para(f"{letter}. {value}")
+    b.para("Kunci: A", space=10)
+
+    # 6. Pilihan bergambar
+    b.para("6. Grafik fungsi ", M(r("y=") + sup("x", 2) + r("-4")), " ditunjukkan oleh gambar ...")
+    for letter, kind in zip("ABC", ["up", "line", "down"]):
+        b.para(f"{letter}. ", ("image", graph_image(kind), 3.5))
+    b.para("Kunci: A", space=10)
+
+    # 7. Esai + rumus baris sendiri (sistem persamaan)
+    b.para("7. [esai] Tentukan nilai ", M(r("x")), " dan ", M(r("y")), " dari sistem persamaan berikut.")
+    b.display(cases([r("x+y=5"), r("2x-y=1")]))
+    b.para("Poin: 5", space=10)
+
+    # 8. PG kompleks + LaTeX ketikan
+    b.para("8. [pg kompleks] Bilangan yang nilainya sama dengan ", M(frac(1, 2)), " adalah ...")
+    b.para("A. ", M(frac(2, 4)))
+    b.para("B. ", M(r("0,5")))
+    b.para("C. $\\frac{3}{5}$")  # rumus juga boleh diketik LaTeX di antara tanda $
+    b.para("D. 50%")
+    b.para("Kunci: A, B, D", space=10)
+
+    # 9-10. Stimulus + tabel + grup
+    b.para("Stimulus: Perhatikan tabel nilai ulangan berikut.")
+    b.table([("Nama", "Nilai"), ("Ani", "90"), ("Budi", "75")], widths=[4, 3])
+    b.para("9. [kategori] Tentukan kesesuaian setiap pernyataan dengan tabel.")
+    b.para("A. Nilai Ani lebih tinggi daripada nilai Budi.")
+    b.para("B. Rata-rata nilai keduanya adalah 80.")
+    b.para("Label: Sesuai / Tidak sesuai")
+    b.para("Kunci: S, T")
+    b.para("Grup: G1", space=10)
+    b.para("10. Selisih nilai Ani dan Budi adalah ...")
+    for letter, value in zip("ABC", ["15", "10", "25"]):
+        b.para(f"{letter}. {value}")
+    b.para("Kunci: A")
+    b.para("Grup: G1", space=10)
+
+    # 11. Isian
+    b.para("11. [isian] Hasil dari ", M(sup(5, 2)), " adalah [[25]].")
+    return b.bytes()

@@ -622,6 +622,15 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   soal divalidasi `QuestionSerializer` (sama dengan form). Semua-atau-tidak-sama-sekali. Kolom Jenis:
   pg / pg kompleks / kategori / esai; Kunci PG kompleks "A, C", kategori "B, S, B" (mengikuti huruf
   awal label); kolom Grup & Label Kategori. Semua contoh di template harus lolos impor (ada test).
+  **Unggah Word** (`question_word.py`, mode `word`, tab bawaan di `ImportQuestionsModal`): file .docx dibaca
+  langsung karena menempel ke kotak teks menghilangkan rumus Equation & gambar. Rumus Word (OMML) -> LaTeX
+  lewat `omml.py` (pecahan, akar, pangkat, nary, limit, kurung, matriks -> pmatrix/vmatrix, `{`+eqArr/matriks
+  -> cases; hasil wajib bisa dirender KaTeX), gambar sisipan -> gambar soal/stimulus/pilihan tanpa ZIP
+  (BMP/TIFF/>2 MB dikonversi Pillow, EMF/WMF ditolak dengan pesan), penomoran otomatis Word dibaca
+  (`Numbering`), tabel data -> `| a | b |`, tabel tata letak dibaca per sel, MathType/Equation 3.0 = error.
+  Hasilnya diubah ke format teks tempel lalu `parse_text` (aturan sama). Isi di atas baris "MULAI SOAL"
+  diabaikan. Template Word (`question_word_template.py`) berisi rumus Word & gambar asli; semua contohnya
+  diuji lolos impor (`test_word_import.py`).
 - **Data demo:** `seed_demo` membuat 3 sekolah (SMKS lengkap; MTs & MI ringkas, `OTHER_SCHOOLS`), akun
   Admin Yayasan `yayasan`, guru `bu.siti` di SMKS & MTs, dan NIS yang sama di sekolah berbeda. Juga ujian contoh "Simulasi TKA" (isi di
   `apps/common/management/commands/_demo_exam.py`) berisi semua bentuk soal.
@@ -829,8 +838,8 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | POST   | `/api/assessments/{id}/checkpoint/` (`question`, `checkpoint`, `response`) | Siswa; hanya video mode latihan |
 | GET    | `/api/assessment-videos/{id}/?t=<tanda tangan>` | Pemilik tanda tangan (berlaku 6 jam, hak akses dicek ulang); mendukung Range |
 | GET    | `/api/assessment-images/{id}/` | Guru pengampu/admin; siswa setelah mulai mengerjakan |
-| GET    | `/api/assessments/question-template/` | Guru/admin: template Excel soal |
-| POST   | `/api/assessments/{id}/import-questions/` (`mode` excel/text, `file`/`text`, `images` ZIP, `dry_run`) | Guru pengampu |
+| GET    | `/api/assessments/question-template/`, `/api/assessments/question-template-word/` | Guru/admin: template Excel / Word soal |
+| POST   | `/api/assessments/{id}/import-questions/` (`mode` excel/word/text, `file`/`text`, `images` ZIP, `dry_run`) | Guru pengampu |
 | GET/POST | `/api/{subjects,classrooms,teaching-assignments}/import-template/` dan `.../import/` | Admin |
 | GET    | `/api/timetable/` (`?classroom=`, `?teacher=` untuk admin), `/api/timetable/teacher-loads/` | Login (isi sesuai peran); beban mengajar: admin |
 | GET/POST | `/api/timetable/import-template/`, `/api/timetable/import/` (multipart `file`, `dry_run`) | Admin: impor jadwal dari Excel (semua atau tidak sama sekali) |

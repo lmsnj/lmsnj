@@ -1,0 +1,177 @@
+"""Impor soal dari file Word (.docx): rumus Word (OMML) -> LaTeX, gambar sisipan, penomoran otomatis."""
+
+import io
+import shutil
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, override_settings
+from django.urls import reverse
+from docx import Document
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
+from lxml import etree
+from rest_framework import status
+
+from .models import QuestionImage
+from .omml import omml_to_latex
+from .question_word_template import START_LINE, add_math, cases, frac, integral, matrix, paren, r, sqrt, sup
+from .tests import AssessmentTestBase
+
+TEMP_MEDIA = tempfile.mkdtemp()
+
+
+def latex(xml):
+    return omml_to_latex(etree.fromstring(f'<m:oMath {nsdecls("m", "w")}>{xml}</m:oMath>'))
+
+
+def png(color="red"):
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (40, 30), color).save(buffer, "PNG")
+    buffer.seek(0)
+    return buffer
+
+
+class OmmlToLatexTests(SimpleTestCase):
+    def test_common_structures(self):
+        self.assertEqual(latex(frac(1, 2)), r"\frac{1}{2}")
+        self.assertEqual(latex(sup("x", 2) + r("+") + sqrt(16)), r"x^{2}+\sqrt{16}")
+        self.assertEqual(latex(integral(0, 2, r("x dx"))), r"\int_{0}^{2} x dx")
+        self.assertEqual(
+            latex(paren(matrix([[1, 2], [3, 4]]))), r"\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}"
+        )
+        self.assertEqual(
+            latex(paren(matrix([["a", "b"], ["c", "d"]]), "|", "|")),
+            r"\begin{vmatrix} a & b \\ c & d \end{vmatrix}",
+        )
+        self.assertEqual(latex(cases([r("x+y=5"), r("x-y=1")])), r"\begin{cases} x+y=5 \\ x-y=1 \end{cases}")
+
+    def test_cube_root_sum_and_function(self):
+        cube = "<m:rad><m:deg>" + r(3) + "</m:deg><m:e>" + r(27) + "</m:e></m:rad>"
+        self.assertEqual(latex(cube), r"\sqrt[3]{27}")
+        sigma = ('<m:nary><m:naryPr><m:chr m:val="∑"/></m:naryPr><m:sub>' + r("i=1") + "</m:sub><m:sup>"
+                 + r("n") + "</m:sup><m:e>" + r("i") + "</m:e></m:nary>")  # fmt: skip
+        self.assertEqual(latex(sigma), r"\sum_{i=1}^{n} i")
+        sine = "<m:func><m:fName>" + r("sin") + "</m:fName><m:e>" + r("x") + "</m:e></m:func>"
+        self.assertEqual(latex(sine), r"\sin x")
+        limit = ("<m:func><m:fName><m:limLow><m:e>" + r("lim") + "</m:e><m:lim>" + r("x→0")
+                 + "</m:lim></m:limLow></m:fName><m:e>" + r("x") + "</m:e></m:func>")  # fmt: skip
+        self.assertEqual(latex(limit), r"\lim_{x\to0} x")
+
+    def test_symbols_and_decimal_comma(self):
+        self.assertEqual(latex(r("α+β=90°")), r"\alpha+\beta=90^{\circ}")
+        self.assertEqual(latex(r("x≤3, 2,5×4")), r"x\le3, 2{,}5\times4")
+        self.assertEqual(latex(r("50%")), r"50\%")
+        vec = '<m:acc><m:accPr><m:chr m:val="⃗"/></m:accPr><m:e>' + r("AB") + "</m:e></m:acc>"
+        self.assertEqual(latex(vec), r"\vec{AB}")
+
+
+def docx_file(build, name="soal.docx"):
+    document = Document()
+    build(document)
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return SimpleUploadedFile(name, buffer.getvalue())
+
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class WordImportTests(AssessmentTestBase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        super().setUp()
+        self.assessment = self.make_assessment(published=False)
+        self.url = reverse("assessment-import-questions", args=[self.assessment.id])
+        self.client.force_authenticate(self.teacher)
+
+    def upload(self, file, dry_run=False):
+        return self.client.post(
+            self.url, {"mode": "word", "file": file, "dry_run": str(dry_run).lower()}, format="multipart"
+        )
+
+    def imported(self):
+        return list(self.assessment.questions.order_by("order")[2:])  # 2 soal pertama dari make_assessment
+
+    def test_template_examples_import_with_formulas_and_images(self):
+        res = self.client.get(reverse("assessment-question-template-word"))
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn("wordprocessingml", res["Content-Type"])
+        res = self.upload(SimpleUploadedFile("template.docx", res.content))
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        questions = self.imported()
+        self.assertEqual(len(questions), 11)
+        self.assertEqual(questions[0].text, r"Nilai dari $\frac{1}{2}+\frac{1}{4}$ adalah ...")
+        self.assertEqual(questions[0].choices[0], r"$\frac{3}{4}$")
+        self.assertIn(r"\begin{pmatrix} 2 & 1 \\ 3 & 4 \end{pmatrix}", questions[4].text)
+        self.assertIn(r"$$\begin{cases} x+y=5 \\ 2x-y=1 \end{cases}$$", questions[6].text)
+        self.assertEqual(questions[7].correct_choices, [0, 1, 3])
+        self.assertIn("| Nama | Nilai |", questions[8].stimulus)
+        # Gambar soal no. 3 + tiga gambar pilihan no. 6 tersimpan tanpa ZIP.
+        self.assertEqual(QuestionImage.objects.filter(question=questions[2], slot="question").count(), 1)
+        self.assertEqual(QuestionImage.objects.filter(question=questions[5], slot="choice").count(), 3)
+
+    def test_auto_numbering_and_option_images(self):
+        def build(document):
+            document.add_paragraph("Ulangan Harian")  # judul sebelum soal diabaikan
+            p = document.add_paragraph("Nilai dari ", style="List Number")
+            add_math(p, frac(3, 4))
+            document.add_paragraph("A. ").add_run().add_picture(png("red"))
+            document.add_paragraph("B.")
+            document.add_paragraph().add_run().add_picture(png("blue"))  # gambar di baris sendiri setelah B.
+            document.add_paragraph("Kunci: B")
+            p = document.add_paragraph("[esai] Sederhanakan", style="List Number")
+            display = document.add_paragraph()
+            add_math(display, sqrt(r("50")), display=True)
+
+        res = self.upload(docx_file(build))
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        choice, essay = self.imported()
+        self.assertEqual((choice.text, choice.correct_choice), (r"Nilai dari $\frac{3}{4}$", 1))
+        self.assertEqual(QuestionImage.objects.filter(question=choice, slot="choice").count(), 2)
+        self.assertEqual(essay.text, "Sederhanakan\n$$\\sqrt{50}$$")
+
+    def test_text_before_start_marker_is_ignored(self):
+        def build(document):
+            document.add_paragraph("1. Petunjuk ini bukan soal.")
+            document.add_paragraph("A. juga bukan pilihan")
+            document.add_paragraph(START_LINE)
+            document.add_paragraph("1. Soal pertama?")
+            document.add_paragraph("A. Ya")
+            document.add_paragraph("B. Tidak")
+            document.add_paragraph("Kunci: A")
+
+        res = self.upload(docx_file(build))
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        self.assertEqual([q.text for q in self.imported()], ["Soal pertama?"])
+
+    def test_old_mathtype_object_is_reported(self):
+        def build(document):
+            p = document.add_paragraph("1. Hitung ")
+            ole = parse_xml(
+                f'<w:object {nsdecls("w")} xmlns:o="urn:schemas-microsoft-com:office:office">'
+                '<o:OLEObject ProgID="Equation.DSMT4"/></w:object>'
+            )
+            p.add_run()._r.append(ole)
+            document.add_paragraph("A. 1")
+            document.add_paragraph("Kunci: A")
+
+        res = self.upload(docx_file(build), dry_run=True)
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertIn("MathType", " ".join(res.data["rows"][0]["errors"]))
+
+    def test_rejects_old_doc_and_non_word_files(self):
+        res = self.upload(SimpleUploadedFile("soal.doc", b"lama"))
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(".docx", str(res.data["file"]))
+        res = self.upload(SimpleUploadedFile("soal.docx", b"bukan zip"))
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_student_cannot_import(self):
+        self.client.force_authenticate(self.student)
+        res = self.upload(docx_file(lambda d: d.add_paragraph("1. Soal?")))
+        self.assertIn(res.status_code, (status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND))

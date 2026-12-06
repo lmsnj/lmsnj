@@ -1,6 +1,7 @@
 from django.core import signing
 from django.db.models import Count, IntegerField, OuterRef, Prefetch, Subquery, Sum
 from django.db.models.functions import Coalesce
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
@@ -25,6 +26,8 @@ from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
 from .question_import import build_question_template, parse_excel, parse_text, prepare, preview
 from .question_import import save as save_imported
+from .question_word import parse_word
+from .question_word_template import build_word_template
 from .results import final_result, max_score_of
 from .serializers import (
     AssessmentSerializer,
@@ -48,6 +51,8 @@ from .services import (
     submit_attempt,
 )
 from .videos import ranged_response, read_token, video_error
+
+DOCX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
 def _subquery(queryset, aggregate):
@@ -133,13 +138,34 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         """Template Excel soal (contoh rumus, soal Arab, gambar, dan lembar Contekan Rumus)."""
         return template_response(build_question_template(), "Template Soal Asesmen.xlsx")
 
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="question-template-word",
+        permission_classes=[IsAdminOrTeacher],
+    )
+    def question_template_word(self, request):
+        """Template Word soal: rumus Word (Equation) & gambar contoh yang langsung bisa diimpor."""
+        school = active_school(request)
+        response = HttpResponse(
+            build_word_template(school.name if school else ""), content_type=DOCX_CONTENT_TYPE
+        )
+        response["Content-Disposition"] = 'attachment; filename="Template Soal Asesmen.docx"'
+        return response
+
     @action(detail=True, methods=["post"], url_path="import-questions", permission_classes=[IsTeacher])
     def import_questions(self, request, pk=None):
-        """Impor soal. mode=excel (file .xlsx) atau mode=text (soal ditempel), + ZIP gambar opsional.
+        """Impor soal. mode=excel (file .xlsx), mode=word (file .docx; rumus & gambar ikut terbaca), atau
+        mode=text (soal ditempel), + ZIP gambar opsional.
         dry_run=true (bawaan) hanya memeriksa; false menyimpan jika SEMUA soal benar."""
         assessment = self.get_object()
         ensure_editable(assessment)
-        if request.data.get("mode") == "text":
+        zip_images = read_zip(request.FILES.get("images"))
+        image_errors = {}
+        if request.data.get("mode") == "word":
+            items, word_images, image_errors = parse_word(request.FILES.get("file"))
+            zip_images = {**zip_images, **word_images}
+        elif request.data.get("mode") == "text":
             text = request.data.get("text", "")
             if not text.strip():
                 raise ValidationError({"text": "Tempelkan soal terlebih dahulu."})
@@ -150,8 +176,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 )
         else:
             items = parse_excel(request.FILES.get("file"))
-        zip_images = read_zip(request.FILES.get("images"))
-        rows = prepare(assessment, request, items, zip_images)
+        rows = prepare(assessment, request, items, zip_images, image_errors)
         return import_response(preview(rows), is_dry_run(request), lambda: save_imported(rows, zip_images))
 
     @action(detail=True, methods=["post"], permission_classes=[IsStudent])

@@ -66,7 +66,12 @@ export const questionsApi = {
 export const questionImportApi = {
   template: () =>
     api.get('/assessments/question-template/', { responseType: 'blob' }).then((res) => res.data),
-  // mode 'text' (teks tempel) atau 'excel' (file .xlsx); `images` = ZIP gambar (opsional).
+  wordTemplate: () =>
+    api
+      .get('/assessments/question-template-word/', { responseType: 'blob' })
+      .then((res) => res.data),
+  // mode 'word' (file .docx: rumus & gambar ikut), 'text' (teks tempel), atau 'excel' (file .xlsx);
+  // `images` = ZIP gambar (opsional).
   run: (assessmentId, { mode, text, file, images }, dryRun) => {
     const form = new FormData()
     form.append('mode', mode)

@@ -124,9 +124,16 @@ function PreviewRow({ row }) {
   )
 }
 
-// Impor banyak soal sekaligus: tempel dari Word/Google Docs, atau template Excel (+ ZIP gambar).
+const MODES = [
+  ['word', 'Unggah Word'],
+  ['text', 'Tempel Teks'],
+  ['excel', 'Template Excel'],
+]
+
+// Impor banyak soal sekaligus: file Word (rumus & gambar ikut terbaca), teks tempel, atau
+// template Excel (+ ZIP gambar).
 export default function ImportQuestionsModal({ assessmentId, onClose, onImported }) {
-  const [mode, setMode] = useState('text')
+  const [mode, setMode] = useState('word')
   const [text, setText] = useState('')
   const [file, setFile] = useState(null)
   const [images, setImages] = useState(null)
@@ -188,10 +195,7 @@ export default function ImportQuestionsModal({ assessmentId, onClose, onImported
     >
       <div className="space-y-4">
         <div className="flex gap-1 rounded-lg bg-slate-100 p-1 sm:w-max" role="tablist">
-          {[
-            ['text', 'Tempel dari Word'],
-            ['excel', 'Template Excel'],
-          ].map(([id, label]) => (
+          {MODES.map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -199,6 +203,8 @@ export default function ImportQuestionsModal({ assessmentId, onClose, onImported
               aria-selected={mode === id}
               onClick={() => {
                 setMode(id)
+                setFile(null)
+                setImages(null)
                 reset()
               }}
               className={`rounded-md px-3 py-1.5 text-sm ${
@@ -210,11 +216,37 @@ export default function ImportQuestionsModal({ assessmentId, onClose, onImported
           ))}
         </div>
 
-        {mode === 'text' ? (
+        {mode === 'word' && (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600">
+              Cara paling mudah untuk soal matematika: tulis soal di Word, buat rumus dengan{' '}
+              <strong>Insert &gt; Equation</strong> (Alt + =) dan sisipkan gambar langsung, lalu
+              unggah filenya. Rumus dan gambar ikut terbaca, tanpa ZIP.
+            </p>
+            <FileDownloadButton
+              fetchBlob={questionImportApi.wordTemplate}
+              filename="Template Soal Asesmen.docx"
+            >
+              Unduh Template Word
+            </FileDownloadButton>
+            <FileInput
+              label="File Word yang sudah diisi"
+              accept=".docx"
+              onChange={(chosen) => {
+                setFile(chosen)
+                reset()
+              }}
+              hint="Format .docx (file .doc lama: Simpan Sebagai .docx dulu). Maksimal 300 soal."
+            />
+          </div>
+        )}
+
+        {mode === 'text' && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-slate-600">
-                Salin soal dari Word/Google Docs lalu tempel di sini. Harakat & rumus tetap utuh.
+                Untuk soal tanpa rumus Word/gambar. Rumus Equation & gambar hilang saat ditempel:
+                gunakan Unggah Word. Rumus LaTeX ($...$) dan harakat tetap utuh.
               </p>
               <Button
                 variant="ghost"
@@ -254,7 +286,9 @@ export default function ImportQuestionsModal({ assessmentId, onClose, onImported
               </dl>
             </details>
           </div>
-        ) : (
+        )}
+
+        {mode === 'excel' && (
           <div className="space-y-3">
             <p className="text-sm text-slate-600">
               Template berisi contoh soal matematika (rumus), bahasa Arab, dan soal bergambar, serta
@@ -278,15 +312,17 @@ export default function ImportQuestionsModal({ assessmentId, onClose, onImported
           </div>
         )}
 
-        <FileInput
-          label="ZIP gambar (opsional)"
-          accept=".zip"
-          onChange={(chosen) => {
-            setImages(chosen)
-            reset()
-          }}
-          hint="Hanya jika soal memakai gambar. Nama file di ZIP harus sama dengan yang ditulis di soal. PNG/JPG/GIF/WEBP, maks. 2 MB per gambar."
-        />
+        {mode !== 'word' && (
+          <FileInput
+            label="ZIP gambar (opsional)"
+            accept=".zip"
+            onChange={(chosen) => {
+              setImages(chosen)
+              reset()
+            }}
+            hint="Hanya jika soal memakai gambar. Nama file di ZIP harus sama dengan yang ditulis di soal. PNG/JPG/GIF/WEBP, maks. 2 MB per gambar."
+          />
+        )}
 
         <Alert type="error">{error}</Alert>
 
