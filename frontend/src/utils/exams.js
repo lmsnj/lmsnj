@@ -54,13 +54,84 @@ export function requirementSummary(event) {
     items.push(`Pembayaran lunas sampai triwulan ${event.min_paid_quarter}`)
   }
   if (event.require_homeroom_check) items.push('Persetujuan wali kelas')
+  for (const requirement of event.requirements ?? []) items.push(requirementLabel(requirement))
   return items
+}
+
+export const REQUIREMENT_KINDS = [
+  { value: 'check', label: 'Centang (sudah / belum)' },
+  { value: 'number', label: 'Angka dengan batas minimal' },
+]
+
+export const REQUIREMENT_CHECKERS = [
+  { value: 'admin', label: 'Admin sekolah' },
+  { value: 'homeroom', label: 'Wali kelas' },
+  { value: 'users', label: 'Petugas tertentu (pilih guru)' },
+]
+
+/** "Kehadiran Pembinaan Al-Qur'an minimal 90%" atau "Lunas Kos Makan". */
+export function requirementLabel(requirement) {
+  if (requirement.kind !== 'number' || requirement.minimum === null) return requirement.label
+  return `${requirement.label} minimal ${formatNumber(requirement.minimum)}${requirement.unit || ''}`
+}
+
+/** Siapa pemeriksa syarat tambahan, untuk ditampilkan. */
+export function checkerLabel(requirement) {
+  if (requirement.checker === 'homeroom') return 'Wali kelas'
+  if (requirement.checker === 'users') return requirement.checker_names?.join(', ') || 'Petugas'
+  return 'Admin'
+}
+
+/**
+ * Isian syarat tambahan setelah digabung dengan perubahan yang belum disimpan.
+ * Aturan lolos SAMA dengan backend exams/services.py::requirement_check.
+ */
+export function mergeRequirementCheck(check, change) {
+  if (!change) return check
+  const merged = { ...check, ...change, filled: true }
+  if (check.kind === 'number') {
+    const value = change.value === undefined ? check.value : change.value
+    merged.value = value === '' || value === null ? null : Number(value)
+  } else if (change.checked !== undefined) {
+    merged.value = change.checked
+  }
+  merged.not_applicable = change.not_applicable ?? check.not_applicable
+  if (merged.not_applicable) merged.passed = true
+  else if (check.kind === 'number')
+    merged.passed =
+      merged.value !== null && (check.minimum === null || merged.value >= check.minimum)
+  else merged.passed = Boolean(merged.value)
+  return merged
+}
+
+/** Perubahan per siswa ({field, requirements: {id: isian}}) -> records untuk API. */
+export function changesToRecords(changes) {
+  return Object.entries(changes).map(([student, { requirements, ...fields }]) => {
+    const record = { student: Number(student), ...fields }
+    if (requirements) {
+      record.requirements = Object.entries(requirements).map(([id, entry]) => {
+        const item = { requirement: Number(id), ...entry }
+        if (item.value === '') item.value = null
+        return item
+      })
+    }
+    return record
+  })
 }
 
 const formatNumber = (value) => String(value).replace('.', ',')
 
 /** Nilai satu syarat siswa untuk ditampilkan di tabel. */
 export function formatCheckValue(check) {
+  if (check.requirement) {
+    if (check.not_applicable) return 'Tidak berlaku'
+    if (check.kind === 'number') {
+      return check.value === null
+        ? 'Belum diisi'
+        : `${formatNumber(check.value)}${check.unit || ''}`
+    }
+    return check.value ? 'Sudah' : 'Belum'
+  }
   if (check.key === 'homeroom') return check.value ? 'Disetujui' : 'Belum'
   if (check.value === null || check.value === undefined) return 'Belum ada data'
   if (check.key === 'paid_quarter') return check.value ? `Triwulan ${check.value}` : 'Belum bayar'

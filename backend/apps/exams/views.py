@@ -1,4 +1,5 @@
-from django.db.models import Count, Q
+from django.db import transaction
+from django.db.models import Count, Max, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
@@ -11,9 +12,14 @@ from apps.common.mixins import ProtectedDeleteMixin
 from apps.schools.context import active_school
 
 from . import services
-from .models import ExamEvent
+from .models import ExamEvent, ExamRequirement
 from .permissions import ExamEventPermission
-from .serializers import ExamEventSerializer, ParticipantUpdateSerializer
+from .serializers import (
+    ExamEventSerializer,
+    ExamRequirementSerializer,
+    ParticipantUpdateSerializer,
+    ReorderRequirementsSerializer,
+)
 
 
 class ResetTokenSerializer(serializers.Serializer):
@@ -23,7 +29,8 @@ class ResetTokenSerializer(serializers.Serializer):
 
 class ExamEventViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     """Acara ujian sekolah aktif. Admin mengatur acara, syarat, pengecualian, dan ruang;
-    wali kelas melihat kelayakan & kartu kelasnya serta mencentang persetujuan wali kelas."""
+    wali kelas melihat kelayakan & kartu kelasnya serta mencentang persetujuan wali kelas;
+    petugas syarat tambahan membuka semua kelas acara dan mengisi syaratnya saja."""
 
     serializer_class = ExamEventSerializer
     permission_classes = [ExamEventPermission]
@@ -33,16 +40,21 @@ class ExamEventViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     )
 
     def get_queryset(self):
-        return ExamEvent.objects.filter(school=active_school(self.request)).select_related("school")
+        return (
+            ExamEvent.objects.filter(school=active_school(self.request))
+            .select_related("school")
+            .prefetch_related("requirements__checkers")
+        )
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
     def classrooms_of(self, event):
-        """Kelas acara yang boleh dibuka: admin semua, guru hanya kelas yang ia walikan."""
+        """Kelas acara yang boleh dibuka: admin & petugas syarat tambahan semua, wali kelas kelasnya."""
         classrooms = services.event_classrooms(event)
-        if not self.request.user.is_admin_role:
-            classrooms = classrooms.filter(homeroom_teacher=self.request.user)
+        user = self.request.user
+        if not (user.is_admin_role or services.is_requirement_checker(user, event)):
+            classrooms = classrooms.filter(homeroom_teacher=user)
         return classrooms
 
     def get_classroom(self, event, classroom_id):
@@ -89,9 +101,15 @@ class ExamEventViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         else:
             classroom = self.get_classroom(event, request.query_params.get("classroom", ""))
         rows = services.evaluate_classroom(event, classroom)
+        user = request.user
         return Response(
             {
                 "classroom": classroom.id,
+                # Apa saja yang boleh diubah pengguna ini di kelas ini (tampilan isian di frontend).
+                "can_homeroom": user.is_admin_role or classroom.homeroom_teacher_id == user.id,
+                "editable_requirements": [
+                    req.id for req in event.requirements.all() if services.can_check(user, req, classroom)
+                ],
                 "classroom_name": classroom.name,
                 "homeroom_teacher_name": (
                     classroom.homeroom_teacher.full_name if classroom.homeroom_teacher else None
@@ -151,3 +169,40 @@ class ExamEventViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 "token": token,
             }
         )
+
+
+class ExamRequirementViewSet(viewsets.ModelViewSet):
+    """Syarat tambahan kartu ujian (khusus admin). Filter `?event=`."""
+
+    serializer_class = ExamRequirementSerializer
+    permission_classes = [IsAdmin]
+    filterset_fields = ["event"]
+    pagination_class = None
+
+    def get_queryset(self):
+        return ExamRequirement.objects.filter(event__school=active_school(self.request)).prefetch_related(
+            "checkers"
+        )
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "school": active_school(self.request)}
+
+    def perform_create(self, serializer):
+        last = serializer.validated_data["event"].requirements.aggregate(top=Max("order"))["top"]
+        serializer.save(order=(last or 0) + 1)
+
+    @action(detail=False, methods=["post"])
+    def reorder(self, request):
+        """{event, requirements: [id urut]}: ubah urutan syarat tambahan satu acara."""
+        serializer = ReorderRequirementsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        event = get_object_or_404(
+            ExamEvent, pk=serializer.validated_data["event"], school=active_school(request)
+        )
+        ids = serializer.validated_data["requirements"]
+        if sorted(ids) != sorted(event.requirements.values_list("id", flat=True)):
+            raise ValidationError({"requirements": "Daftar syarat tidak lengkap atau bukan milik acara ini."})
+        with transaction.atomic():
+            for order, requirement_id in enumerate(ids, start=1):
+                ExamRequirement.objects.filter(pk=requirement_id).update(order=order)
+        return Response(self.get_serializer(event.requirements.all(), many=True).data)

@@ -104,3 +104,85 @@ class ExamParticipant(models.Model):
 
     def __str__(self):
         return f"{self.student} - {self.event}"
+
+
+class RequirementKind(models.TextChoices):
+    CHECK = "check", "Centang (sudah/belum)"
+    NUMBER = "number", "Angka dengan batas minimal"
+
+
+class RequirementChecker(models.TextChoices):
+    ADMIN = "admin", "Admin sekolah"
+    HOMEROOM = "homeroom", "Wali kelas"
+    USERS = "users", "Petugas tertentu"
+
+
+class ExamRequirement(models.Model):
+    """Syarat tambahan kartu ujian yang dibuat admin per acara (mis. "Lunas Kos Makan", "Kehadiran
+    Pembinaan Al-Qur'an min. 90%"). Diisi per siswa oleh pemeriksa yang ditunjuk, bukan dihitung otomatis.
+
+    Syarat otomatis (presensi, tugas, rata-rata, pembayaran) tetap berupa field di ExamEvent.
+    """
+
+    event = models.ForeignKey(
+        ExamEvent, verbose_name="acara ujian", on_delete=models.CASCADE, related_name="requirements"
+    )
+    order = models.PositiveSmallIntegerField("urutan", default=0)
+    label = models.CharField("nama syarat", max_length=150)
+    description = models.CharField("keterangan", max_length=255, blank=True)
+    kind = models.CharField(
+        "jenis", max_length=10, choices=RequirementKind.choices, default=RequirementKind.CHECK
+    )
+    minimum = models.DecimalField("batas minimal", max_digits=7, decimal_places=2, null=True, blank=True)
+    unit = models.CharField("satuan", max_length=10, blank=True)
+    # Mis. lunas Kos Makan hanya untuk santri Wilayah Pusat: santri wilayah lain ditandai "Tidak berlaku".
+    allow_not_applicable = models.BooleanField("boleh ditandai tidak berlaku", default=False)
+    checker = models.CharField(
+        "pemeriksa", max_length=10, choices=RequirementChecker.choices, default=RequirementChecker.ADMIN
+    )
+    checkers = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, verbose_name="petugas", blank=True, related_name="exam_requirements"
+    )
+
+    class Meta:
+        verbose_name = "syarat tambahan ujian"
+        verbose_name_plural = "syarat tambahan ujian"
+        ordering = ["event", "order", "id"]
+
+    def __str__(self):
+        return self.label
+
+
+class ExamRequirementResult(models.Model):
+    """Isian satu syarat tambahan untuk satu siswa. Tanpa baris = belum diperiksa (belum memenuhi)."""
+
+    requirement = models.ForeignKey(
+        ExamRequirement, verbose_name="syarat", on_delete=models.CASCADE, related_name="results"
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="siswa",
+        on_delete=models.PROTECT,
+        related_name="exam_requirement_results",
+    )
+    checked = models.BooleanField("terpenuhi", default=False)
+    value = models.DecimalField("nilai", max_digits=7, decimal_places=2, null=True, blank=True)
+    not_applicable = models.BooleanField("tidak berlaku", default=False)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="diisi oleh",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+    )
+    updated_at = models.DateTimeField("diubah", auto_now=True)
+
+    class Meta:
+        verbose_name = "isian syarat tambahan"
+        verbose_name_plural = "isian syarat tambahan"
+        constraints = [
+            models.UniqueConstraint(fields=["requirement", "student"], name="unique_requirement_result")
+        ]
+
+    def __str__(self):
+        return f"{self.requirement} - {self.student}"

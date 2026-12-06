@@ -12,8 +12,9 @@ export const examsApi = {
   // Status syarat setiap siswa di satu kelas.
   eligibility: ({ id, classroom }) =>
     api.get(`/exam-events/${id}/eligibility/`, { params: { classroom } }).then((res) => res.data),
-  // records: [{ student, homeroom_checked?, exempted?, exemption_reason?, room? }]
-  // Wali kelas hanya boleh mengirim homeroom_checked.
+  // records: [{ student, homeroom_checked?, exempted?, exemption_reason?, room?,
+  //   requirements?: [{ requirement, checked?, value?, not_applicable? }] }]
+  // Wali kelas: homeroom_checked; petugas: syarat tambahan miliknya; admin: semuanya.
   saveEligibility: (id, classroom, records) =>
     api.put(`/exam-events/${id}/eligibility/`, { classroom, records }).then((res) => res.data),
   // Admin: token baru untuk kartu yang hilang (kartu lama tidak berlaku).
@@ -22,4 +23,14 @@ export const examsApi = {
   // Data kartu siswa yang layak (memenuhi syarat atau dikecualikan).
   cards: ({ id, classroom }) =>
     api.get(`/exam-events/${id}/cards/`, { params: { classroom } }).then((res) => res.data),
+}
+
+// Syarat tambahan kartu ujian buatan admin (centang / angka), diisi pemeriksa yang ditunjuk.
+export const examRequirementsApi = {
+  list: (event) => api.get('/exam-requirements/', { params: { event } }).then((res) => res.data),
+  create: (data) => api.post('/exam-requirements/', data).then((res) => res.data),
+  update: (id, data) => api.patch(`/exam-requirements/${id}/`, data).then((res) => res.data),
+  remove: (id) => api.delete(`/exam-requirements/${id}/`),
+  reorder: (event, requirements) =>
+    api.post('/exam-requirements/reorder/', { event, requirements }).then((res) => res.data),
 }

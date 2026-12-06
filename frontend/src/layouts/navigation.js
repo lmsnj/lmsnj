@@ -144,7 +144,7 @@ export const NAVIGATION = {
       { label: 'Sesi Mengajar', icon: CalendarClock, to: '/guru/sesi' },
       { label: 'Laporan Kelas Wali', icon: ChartColumn, to: '/guru/laporan' },
       { label: 'Presensi Kelas Wali', icon: UserCheck, to: '/guru/presensi' },
-      { label: 'Kartu Ujian Kelas Wali', icon: IdCard, to: '/guru/ujian' },
+      { label: 'Syarat & Kartu Ujian', icon: IdCard, to: '/guru/ujian' },
       MONITORING,
       MY_LETTERS,
       PROFILE,

@@ -17,7 +17,7 @@ import { isAdminRole } from '../utils/constants'
 import { formatDateRange, gradesLabel, requirementSummary } from '../utils/exams'
 import ExamEventFormModal from './admin/ExamEventFormModal'
 
-// Daftar acara ujian. Admin: kelola acara & syarat. Guru: lihat acara untuk kelas yang ia walikan.
+// Daftar acara ujian. Admin: kelola acara & syarat. Guru: wali kelas & petugas syarat tambahan.
 export default function ExamsPage() {
   const { user } = useAuth()
   const isAdmin = isAdminRole(user.role)
@@ -33,11 +33,11 @@ export default function ExamsPage() {
   return (
     <>
       <PageHeader
-        title={isAdmin ? 'Ujian & Kartu Ujian' : 'Kartu Ujian Kelas Wali'}
+        title={isAdmin ? 'Ujian & Kartu Ujian' : 'Syarat & Kartu Ujian'}
         description={
           isAdmin
             ? 'Atur acara ujian, syarat kartu ujian, pengecualian, lalu cetak kartu per kelas.'
-            : 'Periksa siswa kelas wali Anda yang memenuhi syarat ujian, lalu cetak kartunya.'
+            : 'Wali kelas: periksa siswa kelas wali Anda lalu cetak kartunya. Petugas: isi syarat tambahan yang menjadi tugas Anda.'
         }
         actions={
           isAdmin && (

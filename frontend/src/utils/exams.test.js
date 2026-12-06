@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  changesToRecords,
+  checkerLabel,
   countEligibility,
   eligibilityStatus,
   eventToForm,
@@ -8,6 +10,7 @@ import {
   formatDateRange,
   formToPayload,
   gradesLabel,
+  mergeRequirementCheck,
   paginate,
   requirementSummary,
 } from './exams.js'
@@ -81,4 +84,79 @@ test('tanggal & halaman cetak', () => {
   assert.equal(formatDateRange(null), '-')
   assert.deepEqual(paginate([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]])
   assert.deepEqual(paginate([]), [])
+})
+
+const quran = {
+  key: 'req2',
+  requirement: 2,
+  label: "Kehadiran Pembinaan Al-Qur'an",
+  kind: 'number',
+  minimum: 90,
+  unit: '%',
+  value: null,
+  not_applicable: false,
+  filled: false,
+  passed: false,
+}
+const kos = {
+  key: 'req1',
+  requirement: 1,
+  label: 'Lunas Kos Makan',
+  kind: 'check',
+  minimum: null,
+  unit: '',
+  value: false,
+  not_applicable: false,
+  filled: false,
+  passed: false,
+}
+
+test('syarat tambahan: label ringkasan & pemeriksa', () => {
+  const event = {
+    min_attendance: null,
+    min_task_rate: null,
+    min_average: null,
+    min_paid_quarter: null,
+    require_homeroom_check: false,
+    requirements: [{ ...quran, minimum: 90 }, kos],
+  }
+  assert.deepEqual(requirementSummary(event), [
+    "Kehadiran Pembinaan Al-Qur'an minimal 90%",
+    'Lunas Kos Makan',
+  ])
+  assert.equal(checkerLabel({ checker: 'users', checker_names: ['Bendahara'] }), 'Bendahara')
+  assert.equal(checkerLabel({ checker: 'homeroom' }), 'Wali kelas')
+})
+
+test('syarat tambahan: tampilan nilai', () => {
+  assert.equal(formatCheckValue(quran), 'Belum diisi')
+  assert.equal(formatCheckValue({ ...quran, value: 92.5 }), '92,5%')
+  assert.equal(formatCheckValue(kos), 'Belum')
+  assert.equal(formatCheckValue({ ...kos, not_applicable: true }), 'Tidak berlaku')
+})
+
+test('syarat tambahan: perubahan dihitung ulang sama dengan backend', () => {
+  assert.equal(mergeRequirementCheck(quran, { value: '89.9' }).passed, false)
+  assert.equal(mergeRequirementCheck(quran, { value: '90' }).passed, true)
+  assert.equal(mergeRequirementCheck(quran, { value: '' }).value, null)
+  assert.equal(mergeRequirementCheck(kos, { checked: true }).passed, true)
+  assert.equal(mergeRequirementCheck(kos, { not_applicable: true }).passed, true)
+  assert.equal(mergeRequirementCheck(kos, undefined), kos)
+})
+
+test('perubahan -> records API', () => {
+  const records = changesToRecords({
+    5: { homeroom_checked: true },
+    7: { requirements: { 1: { checked: true }, 2: { value: '' } } },
+  })
+  assert.deepEqual(records, [
+    { student: 5, homeroom_checked: true },
+    {
+      student: 7,
+      requirements: [
+        { requirement: 1, checked: true },
+        { requirement: 2, value: null },
+      ],
+    },
+  ])
 })

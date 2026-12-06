@@ -672,7 +672,16 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   Aturan di `services.py` (`check_requirements` murni). Akses kelas: admin semua kelas acara, guru hanya
   kelas yang ia walikan. Frontend: `pages/ExamsPage.jsx` (`/admin/ujian`, `/guru/ujian`),
   `pages/ExamEventPage.jsx` (tabel kelayakan per kelas, simpan sekaligus), form `ExamEventFormModal`,
-  fungsi murni `utils/exams.js`. Cetak kartu: `/cetak/kartu-ujian/:id?kelas=` (`ExamCardsPrintPage`, DI LUAR
+  fungsi murni `utils/exams.js`.
+  **Syarat tambahan dinamis** (`ExamRequirement` + `ExamRequirementResult`, `test_requirements.py`): admin menambah
+  syarat sendiri per acara (`ExamRequirementsPanel` di halaman acara): jenis `check` (centang) atau `number` (angka >=
+  `minimum`, `unit`), `allow_not_applicable` ("Tidak berlaku", mis. lunas Kos Makan hanya santri Wilayah Pusat), pemeriksa
+  `checker` admin / homeroom (wali kelas siswa itu) / users (`checkers` = guru sekolah itu; boleh membuka SEMUA kelas
+  acara, hanya mengisi syaratnya). Tanpa isian = BELUM memenuhi (beda dengan syarat otomatis); isian dikosongkan = baris
+  dihapus. Aturan lolos `services.requirement_check` = `utils/exams.js::mergeRequirementCheck`. Eligibility mengirim
+  `editable_requirements` + `can_homeroom`; PUT records boleh berisi `requirements: [{requirement, checked, value,
+  not_applicable}]` (dicek `services.can_check`). Jenis terkunci setelah ada isian. Menu guru: "Syarat & Kartu Ujian".
+  Cetak kartu: `/cetak/kartu-ujian/:id?kelas=` (`ExamCardsPrintPage`, DI LUAR
   `DashboardLayout` agar header/menu tidak ikut tercetak; 8 kartu per A4, `@page` di `index.css`).
   **Token kartu:** `ExamParticipant.token` (6 karakter tanpa 0/O/1/I, unik per acara) dibuat saat endpoint
   `cards` pertama kali dibuka untuk siswa yang layak, lalu tetap; admin bisa membuat ulang (`reset-token`,
@@ -823,8 +832,9 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET/PUT | `/api/payments/` (GET `?classroom=`; PUT `academic_year`, `records: [{student, paid_quarter, note}]`) | Admin |
 | GET/POST | `/api/payments/import-template/`, `/api/payments/import/` | Admin |
 | CRUD   | `/api/exam-events/` | Baca: admin & guru. Tulis: admin |
-| GET    | `/api/exam-events/{id}/classrooms/` | Admin (semua kelas acara), wali kelas (kelasnya) |
-| GET/PUT | `/api/exam-events/{id}/eligibility/` (GET `?classroom=`; PUT `classroom`, `records: [{student, homeroom_checked, exempted, exemption_reason, room}]`) | Admin; wali kelas hanya `homeroom_checked` |
+| GET    | `/api/exam-events/{id}/classrooms/` | Admin & petugas syarat tambahan (semua kelas acara), wali kelas (kelasnya) |
+| CRUD   | `/api/exam-requirements/?event=` (`label`, `kind` check/number, `minimum`, `unit`, `allow_not_applicable`, `checker` admin/homeroom/users, `checkers`), `.../reorder/` (`event`, `requirements`) | Admin: syarat tambahan kartu ujian |
+| GET/PUT | `/api/exam-events/{id}/eligibility/` (GET `?classroom=`; PUT `classroom`, `records: [{student, homeroom_checked, exempted, exemption_reason, room, requirements}]`) | Admin; wali kelas `homeroom_checked` + syarat wali; petugas hanya syaratnya |
 | GET    | `/api/exam-events/{id}/cards/?classroom=` | Admin & wali kelas: data kartu siswa yang layak (+ token) |
 | POST   | `/api/exam-events/{id}/reset-token/` (`classroom`, `student`) | Admin: token kartu baru |
 | GET/POST | `/api/chat/conversations/` (`{user}` untuk memulai) | Login; hanya percakapan milik sendiri |

@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, KeyRound, Printer, Save } from 'lucide-react'
+import { CheckCheck, CircleCheck, CircleX, KeyRound, Printer, Save } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { examsApi } from '../api/exams'
@@ -18,12 +18,17 @@ import useFormSubmit from '../hooks/useFormSubmit'
 import { toOptions } from '../utils/academic'
 import { isAdminRole } from '../utils/constants'
 import { getErrorMessage } from '../utils/errors'
+import ExamRequirementsPanel from './admin/ExamRequirementsPanel'
 import {
+  changesToRecords,
+  checkerLabel,
   countEligibility,
   eligibilityStatus,
   formatCheckValue,
   formatDateRange,
   gradesLabel,
+  mergeRequirementCheck,
+  requirementLabel,
   requirementSummary,
 } from '../utils/exams'
 
@@ -49,20 +54,95 @@ function CheckCell({ check }) {
   )
 }
 
+// Isian satu syarat tambahan: dapat diubah jika pengguna ini pemeriksanya, selain itu hanya dibaca.
+function RequirementCell({ check, requirement, editable, studentName, onChange }) {
+  if (!editable) return <CheckCell check={check} />
+  const name = `${requirement.label}, ${studentName}`
+  if (check.kind === 'number') {
+    return (
+      <div className="flex min-w-36 flex-col gap-1">
+        <span className="flex items-center gap-1">
+          <input
+            type="number"
+            min="0"
+            step="any"
+            aria-label={name}
+            value={check.value ?? ''}
+            disabled={check.not_applicable}
+            onChange={(e) => onChange({ value: e.target.value })}
+            className={`${inputClass} w-24 ${check.passed ? 'ring-slate-300' : 'ring-red-300'}`}
+          />
+          <span className="text-sm text-slate-500">{check.unit}</span>
+        </span>
+        {requirement.allow_not_applicable && (
+          <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+            <input
+              type="checkbox"
+              checked={check.not_applicable}
+              onChange={(e) => onChange({ not_applicable: e.target.checked })}
+              className="size-3.5 rounded text-brand-600"
+            />
+            Tidak berlaku
+          </label>
+        )}
+      </div>
+    )
+  }
+  if (requirement.allow_not_applicable) {
+    const value = check.not_applicable ? 'na' : check.value ? 'yes' : 'no'
+    return (
+      <select
+        aria-label={name}
+        value={value}
+        onChange={(e) =>
+          onChange({ checked: e.target.value === 'yes', not_applicable: e.target.value === 'na' })
+        }
+        className={`${inputClass} w-36 ${check.passed ? 'ring-slate-300' : 'ring-red-300'}`}
+      >
+        <option value="no">Belum</option>
+        <option value="yes">Sudah</option>
+        <option value="na">Tidak berlaku</option>
+      </select>
+    )
+  }
+  return (
+    <label className="inline-flex items-center gap-2 whitespace-nowrap">
+      <input
+        type="checkbox"
+        aria-label={name}
+        checked={Boolean(check.value)}
+        onChange={(e) => onChange({ checked: e.target.checked })}
+        className="size-4 rounded text-brand-600"
+      />
+      <span className={check.passed ? 'text-slate-700' : 'font-semibold text-red-600'}>
+        {check.value ? 'Sudah' : 'Belum'}
+      </span>
+    </label>
+  )
+}
+
 // Tabel kelayakan satu kelas. Perubahan (centang wali, pengecualian, ruang) disimpan sekaligus.
 function ClassEligibility({ event, classroomId, isAdmin, onSaved }) {
   const params = { id: event.id, classroom: classroomId }
   const result = useFetch(examsApi.eligibility, params)
-  // Hanya baris yang diubah: { [studentId]: { field: value } }.
+  // Hanya baris yang diubah: { [studentId]: { field: value, requirements: { [id]: isian } } }.
   const [changes, setChanges] = useState({})
-  const rows = (result.data?.rows ?? []).map((row) => ({ ...row, ...changes[row.student] }))
+  const rows = (result.data?.rows ?? []).map((row) => {
+    const change = changes[row.student]
+    if (!change) return row
+    const { requirements, ...fields } = change
+    const checks = row.checks.map((check) =>
+      check.requirement ? mergeRequirementCheck(check, requirements?.[check.requirement]) : check,
+    )
+    return { ...row, ...fields, checks }
+  })
   const changed = Object.keys(changes).length
+  const requirementsById = Object.fromEntries((event.requirements ?? []).map((r) => [r.id, r]))
+  const editable = new Set(result.data?.editable_requirements ?? [])
+  const canHomeroom = Boolean(result.data?.can_homeroom)
 
   const { submit, submitting, generalError, errors } = useFormSubmit(async () => {
-    const records = Object.entries(changes).map(([student, fields]) => ({
-      student: Number(student),
-      ...fields,
-    }))
+    const records = changesToRecords(changes)
     await examsApi.saveEligibility(event.id, classroomId, records)
     setChanges({})
     result.reload()
@@ -70,6 +150,19 @@ function ClassEligibility({ event, classroomId, isAdmin, onSaved }) {
   })
   const change = (row, field, value) =>
     setChanges({ ...changes, [row.student]: { ...changes[row.student], [field]: value } })
+  // Ubah isian syarat tambahan beberapa siswa sekaligus (satu siswa atau "centang semua").
+  const changeRequirement = (students, requirementId, patch) => {
+    const next = { ...changes }
+    for (const student of students) {
+      const current = next[student] ?? {}
+      const entries = current.requirements ?? {}
+      next[student] = {
+        ...current,
+        requirements: { ...entries, [requirementId]: { ...entries[requirementId], ...patch } },
+      }
+    }
+    setChanges(next)
+  }
   const [resetting, setResetting] = useState(null)
   const resetToken = async (row) => {
     const question = `Buat token baru untuk ${row.student_name}? Kartu lama tidak berlaku lagi dan harus dicetak ulang.`
@@ -90,6 +183,10 @@ function ClassEligibility({ event, classroomId, isAdmin, onSaved }) {
   if (!result.data) return <LoadingBlock />
 
   const counts = countEligibility(result.data.rows)
+  // Tombol "Centang semua" untuk syarat centang yang boleh diisi pengguna ini.
+  const bulkRequirements = (event.requirements ?? []).filter(
+    (r) => r.kind === 'check' && editable.has(r.id),
+  )
   // Kolom syarat diambil dari baris pertama (semua siswa punya syarat yang sama).
   const checkColumns = (result.data.rows[0]?.checks ?? []).filter((c) => c.key !== 'homeroom')
   const columns = [
@@ -105,10 +202,27 @@ function ClassEligibility({ event, classroomId, isAdmin, onSaved }) {
         </div>
       ),
     },
-    ...checkColumns.map((column) => ({
-      header: `${column.label} ≥ ${column.minimum}`,
-      cell: (row) => <CheckCell check={row.checks.find((c) => c.key === column.key)} />,
-    })),
+    ...checkColumns.map((column) => {
+      const requirement = requirementsById[column.requirement]
+      if (!requirement) {
+        return {
+          header: `${column.label} ≥ ${column.minimum}`,
+          cell: (row) => <CheckCell check={row.checks.find((c) => c.key === column.key)} />,
+        }
+      }
+      return {
+        header: requirementLabel(requirement),
+        cell: (row) => (
+          <RequirementCell
+            check={row.checks.find((c) => c.key === column.key)}
+            requirement={requirement}
+            editable={editable.has(requirement.id)}
+            studentName={row.student_name}
+            onChange={(patch) => changeRequirement([row.student], requirement.id, patch)}
+          />
+        ),
+      }
+    }),
   ]
   if (event.require_homeroom_check) {
     columns.push({
@@ -118,6 +232,7 @@ function ClassEligibility({ event, classroomId, isAdmin, onSaved }) {
           <input
             type="checkbox"
             checked={row.homeroom_checked}
+            disabled={!canHomeroom}
             onChange={(e) => change(row, 'homeroom_checked', e.target.checked)}
             className="size-4 rounded text-brand-600"
           />
@@ -230,6 +345,33 @@ function ClassEligibility({ event, classroomId, isAdmin, onSaved }) {
           <Printer className="size-4" aria-hidden="true" /> Cetak Kartu
         </Link>
       </div>
+      {bulkRequirements.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-slate-600">Isi cepat:</span>
+          {bulkRequirements.map((requirement) => (
+            <Button
+              key={requirement.id}
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                changeRequirement(
+                  rows
+                    .filter((row) => {
+                      const check = row.checks.find((c) => c.requirement === requirement.id)
+                      return check && !check.not_applicable && !check.value
+                    })
+                    .map((row) => row.student),
+                  requirement.id,
+                  { checked: true, not_applicable: false },
+                )
+              }
+            >
+              <CheckCheck className="size-4" aria-hidden="true" /> Centang semua:{' '}
+              {requirement.label}
+            </Button>
+          ))}
+        </div>
+      )}
       <Alert type="error" className="mb-3">
         {generalError || errors.records}
       </Alert>
@@ -240,7 +382,7 @@ function ClassEligibility({ event, classroomId, isAdmin, onSaved }) {
         rowKey={(row) => row.student}
         emptyMessage="Belum ada siswa di kelas ini."
       />
-      {(isAdmin || event.require_homeroom_check) && (
+      {(isAdmin || (event.require_homeroom_check && canHomeroom) || editable.size > 0) && (
         <div className="mt-4 flex items-center justify-end gap-3">
           {changed > 0 && (
             <span className="text-sm text-amber-700">
@@ -266,17 +408,20 @@ export default function ExamEventPage() {
   const classrooms = useFetch(examsApi.classrooms, id)
   const [chosen, setChosen] = useState('')
   const [notice, setNotice] = useState('')
+  // Naik setiap syarat tambahan diubah admin, agar tabel kelas dimuat ulang dengan kolom baru.
+  const [version, setVersion] = useState(0)
   const list = classrooms.data ?? []
   const classroomId = chosen || (list[0] ? String(list[0].id) : '')
 
   if (event.error) return <Alert type="error">{event.error}</Alert>
   if (!event.data) return <LoadingBlock />
 
-  const requirements = requirementSummary(event.data)
+  // Syarat tambahan ditampilkan terpisah (beserta pemeriksanya) di bawah lencana.
+  const requirements = requirementSummary({ ...event.data, requirements: [] })
   return (
     <>
       <ClassHero
-        back={{ to: base, label: isAdmin ? 'Ujian & Kartu Ujian' : 'Kartu Ujian Kelas Wali' }}
+        back={{ to: base, label: isAdmin ? 'Ujian & Kartu Ujian' : 'Syarat & Kartu Ujian' }}
         title={event.data.name}
         info={[
           formatDateRange(event.data.exam_start, event.data.exam_end),
@@ -295,13 +440,37 @@ export default function ExamEventPage() {
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-sm text-slate-500">Tanpa syarat: semua siswa mendapat kartu.</p>
+          !event.data.requirements?.length && (
+            <p className="mt-1 text-sm text-slate-500">Tanpa syarat: semua siswa mendapat kartu.</p>
+          )
+        )}
+        {event.data.requirements?.length > 0 && (
+          <ul className="mt-3 space-y-1 text-xs text-slate-600">
+            {event.data.requirements.map((requirement) => (
+              <li key={requirement.id}>
+                <span className="font-medium text-slate-800">{requirementLabel(requirement)}</span>{' '}
+                — diisi {checkerLabel(requirement)}
+                {requirement.mine && <Badge color="amber">Tugas Anda</Badge>}
+              </li>
+            ))}
+          </ul>
         )}
         <p className="mt-2 text-xs text-slate-500">
           Data yang belum ada (presensi belum diisi, belum ada tugas atau nilai) dianggap memenuhi.
+          Syarat tambahan yang belum diisi petugas dianggap belum memenuhi.
           {isAdmin && ' Pengecualian hanya dapat diberikan admin, dengan alasan.'}
         </p>
       </section>
+      {isAdmin && (
+        <ExamRequirementsPanel
+          eventId={event.data.id}
+          onChanged={(message) => {
+            setNotice(message)
+            event.reload()
+            setVersion((v) => v + 1)
+          }}
+        />
+      )}
 
       <Alert type="success" className="mb-4">
         {notice}
@@ -312,10 +481,10 @@ export default function ExamEventPage() {
       {classrooms.loading && !classrooms.data ? (
         <LoadingBlock />
       ) : list.length === 0 ? (
-        <EmptyState title={isAdmin ? 'Tidak ada kelas yang ikut' : 'Kelas wali Anda tidak ikut'}>
+        <EmptyState title={isAdmin ? 'Tidak ada kelas yang ikut' : 'Tidak ada kelas untuk Anda'}>
           {isAdmin
             ? `Belum ada kelas di tahun ajaran ${event.data.academic_year} untuk tingkat ini.`
-            : 'Acara ini tidak mencakup kelas yang Anda walikan.'}
+            : 'Acara ini tidak mencakup kelas yang Anda walikan, dan Anda bukan petugas syarat tambahannya.'}
         </EmptyState>
       ) : (
         <>
@@ -332,7 +501,7 @@ export default function ExamEventPage() {
             />
           )}
           <ClassEligibility
-            key={classroomId}
+            key={`${classroomId}-${version}`}
             event={event.data}
             classroomId={classroomId}
             isAdmin={isAdmin}
