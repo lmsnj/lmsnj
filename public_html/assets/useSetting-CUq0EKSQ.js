@@ -1,1 +1,0 @@
-import{a as e,n as t}from"./jsx-runtime-D3jfb0Ew.js";import{y as n}from"./index-ChVjwq14.js";var r=e(t(),1);function i(e){return(0,r.useContext)(n)?.values?.[e]}function a(){return(0,r.useContext)(n)??{values:{},features:{},reload:()=>{}}}export{i as n,a as t};
