@@ -12,57 +12,31 @@ import TextField from '../../components/TextField'
 import useFetch from '../../hooks/useFetch'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import {
+  blankRequirement,
   checkerLabel,
   REQUIREMENT_CHECKERS,
   REQUIREMENT_KINDS,
   requirementLabel,
+  requirementPayload,
+  requirementToForm,
+  TEACHER_QUERY,
 } from '../../utils/exams'
 
-const TEACHERS = { role: 'teacher', is_active: true, page_size: 500, ordering: 'full_name' }
-
-function requirementToForm(requirement) {
-  return {
-    label: requirement?.label ?? '',
-    description: requirement?.description ?? '',
-    kind: requirement?.kind ?? 'check',
-    minimum: requirement?.minimum ?? '',
-    unit: requirement?.unit ?? '',
-    allow_not_applicable: requirement?.allow_not_applicable ?? false,
-    checker: requirement?.checker ?? 'admin',
-    checkers: requirement?.checkers ?? [],
-  }
-}
-
-// Tambah/ubah satu syarat tambahan (nama, jenis centang/angka, pemeriksa).
-function RequirementFormModal({ eventId, requirement, onClose, onSaved }) {
-  const [form, setForm] = useState(() => requirementToForm(requirement))
-  const teachers = useFetch(usersApi.list, TEACHERS)
-  const locked = requirement?.result_count > 0
-  const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
-    const payload = {
-      ...form,
-      minimum: form.kind === 'number' && form.minimum !== '' ? form.minimum : null,
-    }
-    if (requirement) await examRequirementsApi.update(requirement.id, payload)
-    else await examRequirementsApi.create({ ...payload, event: eventId })
-    onSaved(requirement ? 'Syarat diperbarui.' : 'Syarat ditambahkan.')
-  })
-  const set = (name, value) => setForm({ ...form, [name]: value })
+/**
+ * Isian satu syarat tambahan (nama, jenis centang/angka, "Tidak berlaku", pemeriksa & petugas).
+ * Dipakai modal di panel ini dan form acara ujian. `teachers` = daftar guru (pilihan petugas).
+ */
+export function RequirementFields({ form, onChange, errors = {}, teachers, loadingTeachers }) {
+  const set = (name, value) => onChange({ ...form, [name]: value })
+  const locked = form.result_count > 0
   const toggleChecker = (id) =>
     set(
       'checkers',
       form.checkers.includes(id) ? form.checkers.filter((c) => c !== id) : [...form.checkers, id],
     )
-  const teacherList = teachers.data?.results ?? []
 
   return (
-    <FormModal
-      title={requirement ? 'Ubah Syarat Tambahan' : 'Tambah Syarat Tambahan'}
-      onClose={onClose}
-      onSubmit={submit}
-      submitting={submitting}
-      error={generalError}
-    >
+    <div className="space-y-4">
       <TextField
         label="Nama syarat"
         value={form.label}
@@ -72,23 +46,25 @@ function RequirementFormModal({ eventId, requirement, onClose, onSaved }) {
         maxLength={150}
         required
       />
-      <TextField
-        label="Keterangan (opsional)"
-        value={form.description}
-        onChange={(e) => set('description', e.target.value)}
-        error={errors.description}
-        placeholder="Mis. dicek dari buku kas wilayah"
-        maxLength={255}
-      />
-      <SelectField
-        label="Jenis isian"
-        value={form.kind}
-        onChange={(e) => set('kind', e.target.value)}
-        options={REQUIREMENT_KINDS}
-        error={errors.kind}
-        hint={locked ? 'Jenis tidak bisa diubah karena sudah ada isian siswa.' : undefined}
-        disabled={locked}
-      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField
+          label="Jenis isian"
+          value={form.kind}
+          onChange={(e) => set('kind', e.target.value)}
+          options={REQUIREMENT_KINDS}
+          error={errors.kind}
+          hint={locked ? 'Terkunci: sudah ada isian siswa.' : undefined}
+          disabled={locked}
+        />
+        <SelectField
+          label="Pemeriksa (yang mengisi)"
+          value={form.checker}
+          onChange={(e) => set('checker', e.target.value)}
+          options={REQUIREMENT_CHECKERS}
+          error={errors.checker}
+          hint="Admin selalu boleh mengisi."
+        />
+      </div>
       {form.kind === 'number' && (
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
@@ -112,6 +88,41 @@ function RequirementFormModal({ eventId, requirement, onClose, onSaved }) {
           />
         </div>
       )}
+      {form.checker === 'users' && (
+        <fieldset>
+          <legend className="mb-1 text-sm font-medium text-slate-700">Petugas</legend>
+          {loadingTeachers ? (
+            <p className="text-sm text-slate-500">Memuat daftar guru…</p>
+          ) : (
+            <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg bg-white p-2 ring-1 ring-slate-300">
+              {teachers.map((teacher) => (
+                <label key={teacher.id} className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={form.checkers.includes(teacher.id)}
+                    onChange={() => toggleChecker(teacher.id)}
+                    className="size-4 rounded text-brand-600"
+                  />
+                  {teacher.full_name}
+                </label>
+              ))}
+            </div>
+          )}
+          {errors.checkers && <p className="mt-1 text-xs text-red-600">{errors.checkers}</p>}
+          <p className="mt-1 text-xs text-slate-500">
+            Petugas membuka acara ini dari menu Syarat &amp; Kartu Ujian dan hanya bisa mengisi
+            syarat ini, di semua kelas.
+          </p>
+        </fieldset>
+      )}
+      <TextField
+        label="Keterangan (opsional)"
+        value={form.description}
+        onChange={(e) => set('description', e.target.value)}
+        error={errors.description}
+        placeholder="Mis. dicek dari buku kas wilayah"
+        maxLength={255}
+      />
       <label className="flex items-start gap-2 text-sm text-slate-700">
         <input
           type="checkbox"
@@ -127,41 +138,38 @@ function RequirementFormModal({ eventId, requirement, onClose, onSaved }) {
           </span>
         </span>
       </label>
-      <SelectField
-        label="Pemeriksa (yang mengisi)"
-        value={form.checker}
-        onChange={(e) => set('checker', e.target.value)}
-        options={REQUIREMENT_CHECKERS}
-        error={errors.checker}
-        hint="Admin selalu boleh mengisi semua syarat."
+    </div>
+  )
+}
+
+// Tambah/ubah satu syarat tambahan dari panel halaman acara.
+function RequirementFormModal({ eventId, requirement, onClose, onSaved }) {
+  const [form, setForm] = useState(() =>
+    requirement ? requirementToForm(requirement) : blankRequirement(),
+  )
+  const teachers = useFetch(usersApi.list, TEACHER_QUERY)
+  const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
+    const payload = requirementPayload(form)
+    if (requirement) await examRequirementsApi.update(requirement.id, payload)
+    else await examRequirementsApi.create({ ...payload, event: eventId })
+    onSaved(requirement ? 'Syarat diperbarui.' : 'Syarat ditambahkan.')
+  })
+
+  return (
+    <FormModal
+      title={requirement ? 'Ubah Syarat Tambahan' : 'Tambah Syarat Tambahan'}
+      onClose={onClose}
+      onSubmit={submit}
+      submitting={submitting}
+      error={generalError}
+    >
+      <RequirementFields
+        form={form}
+        onChange={setForm}
+        errors={errors}
+        teachers={teachers.data?.results ?? []}
+        loadingTeachers={teachers.loading && !teachers.data}
       />
-      {form.checker === 'users' && (
-        <fieldset>
-          <legend className="mb-1 text-sm font-medium text-slate-700">Petugas</legend>
-          {teachers.loading && !teachers.data ? (
-            <p className="text-sm text-slate-500">Memuat daftar guru…</p>
-          ) : (
-            <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg p-2 ring-1 ring-slate-300">
-              {teacherList.map((teacher) => (
-                <label key={teacher.id} className="flex items-center gap-2 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={form.checkers.includes(teacher.id)}
-                    onChange={() => toggleChecker(teacher.id)}
-                    className="size-4 rounded text-brand-600"
-                  />
-                  {teacher.full_name}
-                </label>
-              ))}
-            </div>
-          )}
-          {errors.checkers && <p className="mt-1 text-xs text-red-600">{errors.checkers}</p>}
-          <p className="mt-1 text-xs text-slate-500">
-            Petugas membuka acara ini dari menu Kartu Ujian dan hanya bisa mengisi syarat ini, di
-            semua kelas.
-          </p>
-        </fieldset>
-      )}
     </FormModal>
   )
 }

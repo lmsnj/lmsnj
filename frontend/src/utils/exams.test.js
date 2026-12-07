@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  blankRequirement,
+  planRequirementSync,
+  requirementPayload,
+  requirementToForm,
   changesToRecords,
   toggleAutoRequirement,
   unusedAutoRequirements,
@@ -180,4 +184,57 @@ test('syarat otomatis di form: tambah & hapus', () => {
   assert.equal(formToPayload(form).require_homeroom_check, true)
   form = toggleAutoRequirement(form, 'homeroom', false)
   assert.equal(form.require_homeroom_check, false)
+})
+
+test('syarat tambahan di form: rencana simpan', () => {
+  const kosApi = {
+    id: 1,
+    label: 'Lunas Kos',
+    description: '',
+    kind: 'check',
+    minimum: null,
+    unit: '',
+    allow_not_applicable: true,
+    checker: 'users',
+    checkers: [7],
+    result_count: 3,
+  }
+  const quranApi = {
+    id: 2,
+    label: 'Al-Quran',
+    description: '',
+    kind: 'number',
+    minimum: 90,
+    unit: '%',
+    allow_not_applicable: false,
+    checker: 'homeroom',
+    checkers: [],
+    result_count: 0,
+  }
+  const original = [kosApi, quranApi]
+  const same = original.map(requirementToForm)
+  assert.deepEqual(planRequirementSync(original, same), {
+    remove: [],
+    create: [],
+    update: [],
+    reorder: false,
+  })
+
+  const baru = { ...blankRequirement(), label: ' Diniyah ' }
+  const changed = [{ ...same[1], minimum: '85' }, same[0], baru]
+  const plan = planRequirementSync(original, changed)
+  assert.deepEqual(
+    plan.update.map((i) => i.id),
+    [2],
+  )
+  assert.deepEqual(
+    plan.create.map((i) => i.label),
+    [' Diniyah '],
+  )
+  assert.equal(plan.reorder, true)
+  assert.equal(requirementPayload(baru).label, 'Diniyah')
+  assert.equal(requirementPayload(baru).minimum, null)
+
+  assert.deepEqual(planRequirementSync(original, [same[1]]).remove, [1])
+  assert.equal(planRequirementSync(original, [same[1]]).reorder, false)
 })

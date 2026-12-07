@@ -245,3 +245,85 @@ export function paginate(items, size = 8) {
   }
   return pages
 }
+
+// ---------------------------------------------------------------- syarat tambahan di form acara
+
+const REQUIREMENT_KEYS = [
+  'label',
+  'description',
+  'kind',
+  'minimum',
+  'unit',
+  'allow_not_applicable',
+  'checker',
+  'checkers',
+]
+
+/** Daftar guru untuk pilihan petugas syarat tambahan. */
+export const TEACHER_QUERY = {
+  role: 'teacher',
+  is_active: true,
+  page_size: 500,
+  ordering: 'full_name',
+}
+
+let nextLocalKey = 0
+/** Syarat tambahan baru (belum tersimpan) untuk form. `_key` = kunci lokal React. */
+export function blankRequirement() {
+  nextLocalKey += 1
+  return {
+    _key: `baru-${nextLocalKey}`,
+    label: '',
+    description: '',
+    kind: 'check',
+    minimum: '',
+    unit: '',
+    allow_not_applicable: false,
+    checker: 'admin',
+    checkers: [],
+    result_count: 0,
+  }
+}
+
+/** Syarat tambahan dari API -> isian form (angka kosong = ''). */
+export const requirementToForm = (requirement) => ({
+  ...requirement,
+  _key: `id-${requirement.id}`,
+  description: requirement.description ?? '',
+  minimum: requirement.minimum ?? '',
+  unit: requirement.unit ?? '',
+  checkers: requirement.checkers ?? [],
+})
+
+/** Isian form -> data yang dikirim ke API. */
+export function requirementPayload(item) {
+  const payload = Object.fromEntries(REQUIREMENT_KEYS.map((key) => [key, item[key]]))
+  payload.label = payload.label.trim()
+  payload.minimum = item.kind === 'number' && item.minimum !== '' ? item.minimum : null
+  if (item.checker !== 'users') payload.checkers = []
+  return payload
+}
+
+/**
+ * Langkah menyimpan syarat tambahan: `original` = daftar dari API saat form dibuka,
+ * `items` = isian form sekarang (urutan = urutan tampil). Hanya yang berubah yang dikirim.
+ */
+export function planRequirementSync(original, items) {
+  const before = Object.fromEntries(original.map((r) => [r.id, r]))
+  const remove = original.filter((r) => !items.some((item) => item.id === r.id)).map((r) => r.id)
+  const create = items.filter((item) => !item.id)
+  const update = items.filter((item) => {
+    if (!item.id || !before[item.id]) return false
+    const a = requirementPayload(item)
+    const b = requirementPayload(requirementToForm(before[item.id]))
+    return JSON.stringify(a) !== JSON.stringify(b)
+  })
+  const kept = original.filter((r) => !remove.includes(r.id)).map((r) => r.id)
+  const reorder =
+    create.length > 0 ||
+    items
+      .filter((i) => i.id)
+      .map((i) => i.id)
+      .join() !== kept.join()
+  return { remove, create, update, reorder }
+}
