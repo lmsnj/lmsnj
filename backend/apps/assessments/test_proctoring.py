@@ -258,3 +258,65 @@ class DeviceLockTests(ProctoringBase):
         self.post("start", "lab-12")
         self.assertEqual(self.post("draft", "hp", answers=self.answers(1)).status_code, 200)
         self.assertEqual(Attempt.objects.get(student=self.ani).device_id, "")
+
+
+class ChosenProctorTests(ProctoringBase):
+    """Guru lain yang ditunjuk sebagai pengawas."""
+
+    def test_chosen_teacher_can_proctor_but_not_edit(self):
+        # Guru tim memilih pengawas lewat form asesmen.
+        self.client.force_authenticate(self.teacher)
+        res = self.client.get(reverse("assessment-proctor-options"))
+        self.assertIn(self.other_teacher.id, [t["id"] for t in res.data])
+        res = self.client.patch(
+            reverse("assessment-detail", args=[self.assessment.id]),
+            {"proctors": [self.other_teacher.id]},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(res.data["proctor_names"], ["budi"])
+        # Siswa tidak dipilih sebagai pengawas.
+        res = self.client.patch(
+            reverse("assessment-detail", args=[self.assessment.id]),
+            {"proctors": [self.ani.id]},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400)
+
+        self.start(self.ani)
+        self.client.force_authenticate(self.other_teacher)
+        res = self.client.get(reverse("assessment-proctoring"))
+        self.assertEqual(
+            [(r["id"], r["is_proctor"], r["started"]) for r in res.data], [(self.assessment.id, True, 1)]
+        )
+        rows = self.monitor_rows(user=self.other_teacher)
+        self.assertEqual(rows["ani"]["status"], "in_progress")
+        self.assertEqual(
+            self.proctor("add_time", [self.ani], minutes=5, user=self.other_teacher).status_code, 200
+        )
+        self.assertEqual(ProctorAction.objects.get().actor, self.other_teacher)
+        # Tetap tidak bisa melihat/mengubah asesmen, soal, atau hasil.
+        detail = reverse("assessment-detail", args=[self.assessment.id])
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        self.assertEqual(self.client.patch(detail, {"title": "X"}, format="json").status_code, 404)
+        self.assertEqual(self.client.get(self.url("questions")).status_code, 404)
+        self.assertEqual(self.client.get(self.url("results")).status_code, 404)
+
+    def test_not_chosen_teacher_and_student_see_nothing(self):
+        self.client.force_authenticate(self.other_teacher)
+        self.assertEqual(self.client.get(reverse("assessment-proctoring")).data, [])
+        self.assertEqual(self.client.get(self.url("monitor")).status_code, 404)
+        self.as_student(self.ani)
+        self.assertEqual(self.client.get(reverse("assessment-proctoring")).status_code, 403)
+        res = self.client.get(reverse("assessment-detail", args=[self.assessment.id]))
+        self.assertNotIn("proctors", res.data)
+
+    def test_team_teacher_and_admin_list(self):
+        Assessment.objects.filter(pk=self.assessment.pk).update(due_at=timezone.now() - timedelta(days=5))
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.client.get(reverse("assessment-proctoring")).data, [])  # sudah lama lewat
+        Assessment.objects.filter(pk=self.assessment.pk).update(due_at=timezone.now() + timedelta(hours=2))
+        res = self.client.get(reverse("assessment-proctoring"))
+        self.assertEqual((res.data[0]["is_proctor"], res.data[0]["student_count"]), (False, 3))
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(len(self.client.get(reverse("assessment-proctoring")).data), 1)

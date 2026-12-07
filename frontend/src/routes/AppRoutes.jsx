@@ -61,6 +61,7 @@ const LetterPrintPage = lazy(() => import('../pages/monitoring/LetterPrintPage')
 const SessionsPage = lazy(() => import('../pages/SessionsPage'))
 const TimetablePage = lazy(() => import('../pages/TimetablePage'))
 const AssessmentEditorPage = lazy(() => import('../pages/guru/AssessmentEditorPage'))
+const ProctoringPage = lazy(() => import('../pages/ProctoringPage'))
 const TeacherAssessmentsPage = lazy(() => import('../pages/guru/TeacherAssessmentsPage'))
 const StudentAssessmentPage = lazy(() => import('../pages/siswa/StudentAssessmentPage'))
 const StudentAssessmentsPage = lazy(() => import('../pages/siswa/StudentAssessmentsPage'))
@@ -150,6 +151,11 @@ export default function AppRoutes() {
                 <Route path="pembayaran" element={<PaymentsPage />} />
                 <Route path="ujian" element={<ExamsPage />} />
                 <Route path="ujian/:id" element={<ExamEventPage />} />
+                <Route path="pengawasan" element={<ProctoringPage base="/admin/pengawasan" />} />
+                <Route
+                  path="pengawasan/:id"
+                  element={<ProctoringPage base="/admin/pengawasan" />}
+                />
                 <Route path="tahun-ajaran" element={<PromotionPage />} />
                 <Route path="pengaturan-pembelajaran" element={<LearningSettingsPage />} />
                 <Route path="media/:id" element={<MediaPlayerPage />} />
@@ -173,6 +179,8 @@ export default function AppRoutes() {
               <Route path="tugas/:id" element={<TeacherTaskPage />} />
               <Route path="asesmen" element={<TeacherAssessmentsPage />} />
               <Route path="asesmen/:id" element={<AssessmentEditorPage />} />
+              <Route path="pengawasan" element={<ProctoringPage base="/guru/pengawasan" />} />
+              <Route path="pengawasan/:id" element={<ProctoringPage base="/guru/pengawasan" />} />
               <Route path="media/:id" element={<MediaPlayerPage />} />
               <Route path="media/:id/laporan" element={<MediaReportPage />} />
               <Route path="media-interaktif" element={<MediaLibraryPage />} />

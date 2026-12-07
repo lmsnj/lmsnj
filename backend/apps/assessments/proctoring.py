@@ -12,16 +12,74 @@ import math
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from .models import ProctorAction
+from apps.academics.selectors import team_assignments_for
+from apps.accounts.models import Role
+
+from .models import Assessment, ProctorAction
 from .services import latest_attempt
 
 # Perangkat dianggap masih terhubung jika menghubungi server dalam rentang ini. Halaman ujian
 # menyimpan jawaban sementara minimal tiap 30 detik (lihat TakeAssessment.jsx).
 ONLINE_SECONDS = 75
 MAX_MINUTES = 180
+
+
+def proctorable(user, school):
+    """Asesmen yang boleh diawasi: admin semua asesmen sekolah, guru = asesmen tim-nya + yang
+    menunjuknya sebagai pengawas (guru mana pun di sekolah itu)."""
+    team = Assessment.objects.filter(teaching_assignment__in=team_assignments_for(user, school))
+    if user.role != Role.TEACHER:
+        return team
+    chosen = Assessment.objects.filter(proctors=user, teaching_assignment__classroom__school=school)
+    return Assessment.objects.filter(Q(pk__in=team.values("pk")) | Q(pk__in=chosen.values("pk")))
+
+
+def assessment_info(assessment, user=None):
+    ta = assessment.teaching_assignment
+    return {
+        "id": assessment.id,
+        "title": assessment.title,
+        "subject_name": ta.subject.name,
+        "classroom_name": ta.classroom.name,
+        "due_at": assessment.due_at,
+        "duration_minutes": assessment.duration_minutes,
+        "is_published": assessment.is_published,
+        "lock_device": assessment.lock_device,
+    }
+
+
+def proctoring_list(user, school, days=3):
+    """Menu Pengawasan Ujian: asesmen terbit yang tenggatnya belum lewat lebih dari `days` hari."""
+    since = timezone.now() - timedelta(days=days)
+    queryset = (
+        proctorable(user, school)
+        .filter(is_published=True, due_at__gte=since)
+        .select_related("teaching_assignment__subject", "teaching_assignment__classroom")
+        .annotate(
+            started=Count("attempts", filter=Q(attempts__number=1), distinct=True),
+            submitted=Count(
+                "attempts", filter=Q(attempts__number=1, attempts__submitted_at__isnull=False), distinct=True
+            ),
+        )
+        .order_by("due_at", "id")
+    )
+    chosen = set(user.proctored_assessments.values_list("pk", flat=True))
+    rows = []
+    for assessment in queryset:
+        info = assessment_info(assessment)
+        info.update(
+            student_count=assessment.teaching_assignment.classroom.students.filter(is_active=True).count(),
+            started=assessment.started,
+            submitted=assessment.submitted,
+            is_proctor=assessment.id in chosen,
+            proctor_names=[u.full_name for u in assessment.proctors.all()],
+        )
+        rows.append(info)
+    return rows
 
 
 def is_answered(item):
@@ -80,7 +138,12 @@ def monitor(assessment):
         }
         for s in students
     ]
-    return {"server_time": now, "question_count": question_count, "rows": rows}
+    return {
+        "server_time": now,
+        "assessment": assessment_info(assessment),
+        "question_count": question_count,
+        "rows": rows,
+    }
 
 
 def _extend(attempt, minutes, now):

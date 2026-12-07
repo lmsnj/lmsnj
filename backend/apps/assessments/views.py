@@ -41,6 +41,7 @@ from .serializers import (
     ViolationSerializer,
     answer_sheet,
     attempt_summary,
+    proctor_options,
 )
 from .services import (
     check_checkpoint,
@@ -110,6 +111,11 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
+        if self.action in ("monitor", "proctor"):
+            # Panel pengawas: juga untuk guru yang ditunjuk sebagai pengawas (bukan guru tim).
+            return proctoring.proctorable(user, active_school(self.request)).select_related(
+                "teaching_assignment__subject", "teaching_assignment__classroom"
+            )
         submitted = Attempt.objects.filter(submitted_at__isnull=False)
         queryset = (
             assessments_for(user, active_school(self.request))
@@ -350,6 +356,17 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 "answers_revealed": reveal,
             }
         )
+
+    @action(detail=False, permission_classes=[IsAdminOrTeacher])
+    def proctoring(self, request):
+        """Menu Pengawasan Ujian: asesmen yang boleh diawasi user ini (tenggat 3 hari terakhir & mendatang)."""
+        return Response(proctoring.proctoring_list(request.user, active_school(request)))
+
+    @action(detail=False, url_path="proctor-options", permission_classes=[IsAdminOrTeacher])
+    def proctor_options(self, request):
+        """Pilihan guru pengawas di form asesmen: semua guru aktif sekolah ini."""
+        teachers = proctor_options(active_school(request))
+        return Response([{"id": t.id, "full_name": t.full_name} for t in teachers])
 
     @action(detail=True, permission_classes=[IsAdminOrTeacher])
     def monitor(self, request, pk=None):

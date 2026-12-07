@@ -17,6 +17,7 @@ import Button from '../../components/Button'
 import Dropdown, { DropdownItem } from '../../components/Dropdown'
 import EmptyState from '../../components/EmptyState'
 import FormModal from '../../components/FormModal'
+import PageHeader from '../../components/PageHeader'
 import ProgressBar from '../../components/ProgressBar'
 import Spinner from '../../components/Spinner'
 import TextField, { inputClass } from '../../components/TextField'
@@ -29,6 +30,7 @@ import {
   PROCTOR_FILTERS,
   remainingText,
 } from '../../utils/proctoring'
+import { formatDate } from '../../utils/media'
 
 // Dibaca ulang tiap 10 detik (ringan untuk server 1 CPU, cukup cepat untuk pengawas).
 const REFRESH_MS = 10000
@@ -224,11 +226,23 @@ function StudentTile({ row, now, lockDevice, onAction }) {
   )
 }
 
+// Judul asesmen untuk halaman Pengawasan Ujian (di halaman editor judul sudah ada di atas tab).
+function ProctorHeader({ info }) {
+  return (
+    <PageHeader
+      title={info.title}
+      description={`${info.subject_name} · ${info.classroom_name} · tenggat ${formatDate(info.due_at)}${
+        info.duration_minutes ? ` · ${info.duration_minutes} menit` : ''
+      }${info.lock_device ? ' · kunci satu perangkat' : ''}`}
+    />
+  )
+}
+
 /**
  * Panel pengawas ujian: keadaan setiap siswa (dibaca ulang berkala) + tambah waktu, buka kembali,
  * ulang dari awal. Aturan di backend apps/assessments/proctoring.py.
  */
-export default function ProctorTab({ assessment }) {
+export default function ProctorTab({ assessment, withHeader = false }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [updatedAt, setUpdatedAt] = useState(null)
@@ -283,7 +297,8 @@ export default function ProctorTab({ assessment }) {
 
   return (
     <>
-      {!assessment.is_published && (
+      {withHeader && <ProctorHeader info={data.assessment} />}
+      {!data.assessment.is_published && (
         <Alert type="info" className="mb-3">
           Asesmen masih draf: siswa belum bisa mengerjakan.
         </Alert>
@@ -346,7 +361,7 @@ export default function ProctorTab({ assessment }) {
               key={row.student.id}
               row={row}
               now={now}
-              lockDevice={assessment.lock_device}
+              lockDevice={data.assessment.lock_device}
               onAction={(action, students) => setDialog({ action, students })}
             />
           ))}

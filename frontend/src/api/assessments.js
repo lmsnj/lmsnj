@@ -21,6 +21,9 @@ export const assessmentsApi = {
       .get(`/assessments/${id}/results-export/`, { params: { file }, responseType: 'blob' })
       .then((res) => res.data),
 
+  // Menu Pengawasan Ujian: asesmen yang boleh diawasi user ini; pilihan guru pengawas di form asesmen.
+  proctoring: () => get('/assessments/proctoring/'),
+  proctorOptions: () => get('/assessments/proctor-options/'),
   // Panel pengawas: keadaan setiap siswa, dan tindakan action = 'add_time' | 'reopen' | 'reset'.
   monitor: (id) => get(`/assessments/${id}/monitor/`),
   proctor: (id, action, students, minutes) =>

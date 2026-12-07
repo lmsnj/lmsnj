@@ -56,6 +56,11 @@ class Assessment(models.Model):
     shuffle_choices = models.BooleanField("acak urutan pilihan PG", default=False)
     # Pengerjaan terikat ke perangkat (browser) tempat siswa mulai; pindah perangkat lewat pengawas.
     lock_device = models.BooleanField("kunci satu perangkat", default=False)
+    # Guru pengawas (boleh guru mana pun di sekolah itu): hanya membuka panel pengawas, tidak bisa
+    # mengubah soal/nilai. Guru tim & admin selalu boleh mengawasi. Lihat proctoring.py.
+    proctors = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="proctored_assessments", verbose_name="pengawas"
+    )
     is_published = models.BooleanField("terbit", default=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

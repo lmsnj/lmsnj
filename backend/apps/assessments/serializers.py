@@ -5,7 +5,9 @@ from rest_framework import serializers
 
 from apps.academics.models import TeachingAssignment
 from apps.academics.selectors import team_assignments_for_request
+from apps.accounts.models import Role, User
 from apps.exams.models import ExamEvent
+from apps.schools.context import active_school
 
 from . import interactive
 from .images import images_data
@@ -273,6 +275,13 @@ class StudentQuestionSerializer(serializers.ModelSerializer):
         )
 
 
+def proctor_options(school):
+    """Guru yang boleh dipilih sebagai pengawas: guru aktif sekolah itu."""
+    if school is None:
+        return User.objects.none()
+    return User.objects.filter(role=Role.TEACHER, schools=school, is_active=True).order_by("full_name")
+
+
 class AssessmentSerializer(serializers.ModelSerializer):
     teaching_assignment = serializers.PrimaryKeyRelatedField(queryset=TeachingAssignment.objects.none())
     subject_name = serializers.CharField(source="teaching_assignment.subject.name", read_only=True)
@@ -291,6 +300,8 @@ class AssessmentSerializer(serializers.ModelSerializer):
         queryset=ExamEvent.objects.all(), allow_null=True, required=False
     )
     exam_event_name = serializers.CharField(source="exam_event.name", read_only=True, default=None)
+    proctors = serializers.PrimaryKeyRelatedField(queryset=User.objects.none(), many=True, required=False)
+    proctor_names = serializers.SerializerMethodField()
 
     class Meta:
         model = Assessment
@@ -314,6 +325,8 @@ class AssessmentSerializer(serializers.ModelSerializer):
             "remedial_due_at",
             "exam_event",
             "exam_event_name",
+            "proctors",
+            "proctor_names",
             "is_published",
             "is_past_due",
             "question_count",
@@ -334,6 +347,15 @@ class AssessmentSerializer(serializers.ModelSerializer):
         if request is not None:
             # Kelas-mapel tim guru ini (rekan setim boleh mengubah asesmen buatan rekannya).
             self.fields["teaching_assignment"].queryset = team_assignments_for_request(request)
+            if request.user.role == Role.STUDENT:
+                # Siswa tidak perlu tahu siapa pengawasnya.
+                self.fields.pop("proctors")
+                self.fields.pop("proctor_names")
+            else:
+                self.fields["proctors"].child_relation.queryset = proctor_options(active_school(request))
+
+    def get_proctor_names(self, obj):
+        return [user.full_name for user in obj.proctors.all()]
 
     def get_locked(self, obj):
         # Hitungan dari annotate; untuk objek baru dibuat pasti belum ada pengerjaan.

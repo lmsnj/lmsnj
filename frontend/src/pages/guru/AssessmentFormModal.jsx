@@ -6,11 +6,64 @@ import AssignmentSelect from '../../components/AssignmentSelect'
 import FormModal from '../../components/FormModal'
 import SelectField from '../../components/SelectField'
 import TextAreaField from '../../components/TextAreaField'
-import TextField from '../../components/TextField'
+import TextField, { inputClass } from '../../components/TextField'
 import useFetch from '../../hooks/useFetch'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import { ALL, toOptions } from '../../utils/academic'
 import { defaultDueAt, fromDatetimeLocal, toDatetimeLocal } from '../../utils/tasks'
+
+// Pilih guru pengawas (guru mana pun di sekolah ini), dengan kotak cari karena gurunya bisa banyak.
+function ProctorPicker({ value, onChange, error }) {
+  const teachers = useFetch(assessmentsApi.proctorOptions)
+  const [search, setSearch] = useState('')
+  const term = search.trim().toLowerCase()
+  const list = (teachers.data ?? []).filter(
+    (t) => value.includes(t.id) || !term || t.full_name.toLowerCase().includes(term),
+  )
+  const toggle = (id) =>
+    onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id])
+
+  return (
+    <div>
+      <p className="mb-1 text-sm font-medium text-slate-700">
+        Guru pengawas (opsional){value.length > 0 && ` · ${value.length} dipilih`}
+      </p>
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Cari nama guru"
+        aria-label="Cari guru pengawas"
+        className={`${inputClass} mb-1 ring-slate-300`}
+      />
+      <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg bg-white p-2 ring-1 ring-slate-300">
+        {teachers.loading ? (
+          <p className="text-sm text-slate-500">Memuat daftar guru…</p>
+        ) : list.length ? (
+          list.map((teacher) => (
+            <label key={teacher.id} className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={value.includes(teacher.id)}
+                onChange={() => toggle(teacher.id)}
+                className="size-4 rounded text-brand-600"
+              />
+              {teacher.full_name}
+            </label>
+          ))
+        ) : (
+          <p className="text-sm text-slate-500">Tidak ada guru yang cocok.</p>
+        )}
+      </div>
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      <p className="mt-1 text-xs text-slate-500">
+        Pengawas membuka menu Pengawasan Ujian untuk memantau siswa, menambah waktu, dan membuka
+        kembali pengerjaan. Pengawas tidak bisa melihat soal atau mengubah nilai. Guru mapel ini dan
+        admin selalu bisa mengawasi.
+      </p>
+    </div>
+  )
+}
 
 // Info lembar asesmen (judul, tenggat, durasi). Soal ditambahkan di halaman editor.
 export default function AssessmentFormModal({ assessment, assignmentId, onClose, onSaved }) {
@@ -27,6 +80,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
     shuffle_questions: assessment?.shuffle_questions ?? false,
     shuffle_choices: assessment?.shuffle_choices ?? false,
     lock_device: assessment?.lock_device ?? false,
+    proctors: assessment?.proctors ?? [],
     exam_event: assessment?.exam_event ? String(assessment.exam_event) : '',
     passing_score: assessment?.passing_score ?? '',
     remedial_attempts: assessment?.remedial_attempts ?? 0,
@@ -207,6 +261,11 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
 
       <fieldset className="space-y-3 rounded-lg p-3 ring-1 ring-slate-200">
         <legend className="px-1 text-sm font-semibold text-slate-800">Pengawasan ujian</legend>
+        <ProctorPicker
+          value={form.proctors}
+          onChange={(proctors) => setForm({ ...form, proctors })}
+          error={errors.proctors}
+        />
         <p className="text-xs text-slate-500">
           Pindah tab, membuka aplikasi lain, dan meninggalkan halaman selalu dicatat dan terlihat di
           tab Hasil.
