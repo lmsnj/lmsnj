@@ -118,6 +118,16 @@ if DB_ENGINE == "sqlite":
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": os.getenv("DB_NAME") or BASE_DIR / "db.sqlite3",
+            # Banyak siswa menyimpan jawaban ujian bersamaan. Tanpa ini SQLite bisa langsung menolak
+            # dengan "database is locked" (error 500):
+            # - IMMEDIATE: transaksi mengambil kunci tulis di awal, jadi antre (menunggu `timeout`),
+            #   bukan gagal saat naik dari baca ke tulis di tengah transaksi;
+            # - WAL: pembaca tidak terhalang penulis; synchronous=NORMAL aman untuk WAL dan lebih cepat.
+            "OPTIONS": {
+                "timeout": 20,
+                "transaction_mode": "IMMEDIATE",
+                "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
+            },
         }
     }
 elif DB_ENGINE in ("postgresql", "mysql"):
@@ -136,6 +146,16 @@ else:
     raise ImproperlyConfigured("DB_ENGINE harus salah satu dari: sqlite, postgresql, mysql.")
 
 AUTH_USER_MODEL = "accounts.User"
+
+# Hash password lebih ringan untuk hosting 1 CPU (alasan di apps/accounts/hashers.py); algoritmanya sama dengan
+# bawaan (pbkdf2_sha256), jadi hash lama tetap bisa diperiksa. Sisanya = daftar bawaan Django.
+PASSWORD_HASHERS = [
+    "apps.accounts.hashers.SchoolPBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.BCryptSHA256PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

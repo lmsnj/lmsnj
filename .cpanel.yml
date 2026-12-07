@@ -6,9 +6,10 @@ deployment:
   tasks:
     - export APP=/home/sigmatek/lms/backend
     - export PY=/home/sigmatek/virtualenv/lms/backend/3.12/bin/python
-    # Cadangkan database dulu, agar bisa dikembalikan jika migrasi bermasalah.
+    # Cadangkan database dulu, agar bisa dikembalikan jika migrasi bermasalah. Memakai backup API SQLite (bukan cp)
+    # karena database memakai mode WAL: data terbaru bisa masih di file db.sqlite3-wal.
     - /bin/mkdir -p /home/sigmatek/backup
-    - /bin/cp $APP/db.sqlite3 /home/sigmatek/backup/db-sebelum-deploy-$(date +%Y-%m-%d-%H%M).sqlite3
+    - $PY -c "import sqlite3,sys; sqlite3.connect(sys.argv[1]).backup(sqlite3.connect(sys.argv[2]))" $APP/db.sqlite3 /home/sigmatek/backup/db-sebelum-deploy-$(date +%Y-%m-%d-%H%M).sqlite3
     - /bin/cp -R backend/. $APP/
     - cd $APP && $PY -m pip install -q -r requirements.txt
     - cd $APP && $PY manage.py migrate --noinput
