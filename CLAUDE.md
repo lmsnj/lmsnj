@@ -630,7 +630,9 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   (`Numbering`), tabel data -> `| a | b |`, tabel tata letak dibaca per sel, MathType/Equation 3.0 = error.
   Hasilnya diubah ke format teks tempel lalu `parse_text` (aturan sama). Isi di atas baris "MULAI SOAL"
   diabaikan. Template Word (`question_word_template.py`) berisi rumus Word & gambar asli; semua contohnya
-  diuji lolos impor (`test_word_import.py`).
+  diuji lolos impor (`test_word_import.py`). Template Word juga berisi contoh soal bahasa Arab (paragraf
+  kanan-ke-kiri `w:bidi` — wajib SEBELUM `w:spacing` di pPr, kalau tidak Word menolak file; pilihan أ ب ج د, kunci huruf
+  Arab, kategori berlabel Arab). Kunci boleh dipisah koma/titik koma Arab (، ؛).
 - **Data demo:** `seed_demo` membuat 3 sekolah (SMKS lengkap; MTs & MI ringkas, `OTHER_SCHOOLS`), akun
   Admin Yayasan `yayasan`, guru `bu.siti` di SMKS & MTs, dan NIS yang sama di sekolah berbeda. Juga ujian contoh "Simulasi TKA" (isi di
   `apps/common/management/commands/_demo_exam.py`) berisi semua bentuk soal.

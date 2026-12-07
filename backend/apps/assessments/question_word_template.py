@@ -10,7 +10,8 @@ from xml.sax.saxutils import escape
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import parse_xml
-from docx.oxml.ns import nsdecls
+from docx.oxml import OxmlElement
+from docx.oxml.ns import nsdecls, qn
 from docx.shared import Cm, Pt, RGBColor
 
 # Harus cocok dengan question_word.START_RE (isi di atas baris ini tidak dibaca).
@@ -138,7 +139,9 @@ GUIDE = [
     ("Stimulus: ...", "Bacaan/tabel/gambar untuk soal sesudahnya. Beberapa soal satu bacaan: beri Grup: G1."),
     ("Tabel", "Tabel Word biasa ikut terbaca sebagai tabel (baris pertama = judul kolom)."),
     ("Label: Sesuai / Tidak sesuai", "Opsional untuk soal kategori (bawaan Benar / Salah)."),
-    ("Arah: rtl", "Untuk soal berbahasa Arab."),
+    ("Arah: rtl", "Untuk soal berbahasa Arab (baris di bawah soal). Ketik/salin teks Arab berharakat langsung; "
+                  "harakat disimpan apa adanya. Pilihan boleh A. B. C. atau أ. ب. ج. د.; kunci boleh huruf Arab "
+                  "(Kunci: أ). Paragraf Arab boleh diatur kanan-ke-kiri di Word (Home > tombol arah teks ¶)."),
     ("Hindari", "Rumus MathType / Equation 3.0 lama, gambar di dalam kotak teks (Text Box), penomoran "
                 "otomatis di dalam bacaan, dan file .doc (simpan sebagai .docx)."),
 ]  # fmt: skip
@@ -153,10 +156,20 @@ class Builder:
         section = self.document.sections[0]
         section.left_margin = section.right_margin = Cm(2)
         section.top_margin = section.bottom_margin = Cm(2)
+        # Huruf Arab (complex script) lebih besar & berfont Arab, agar harakat terbaca jelas di Word.
+        rpr = style.element.get_or_add_rPr()
+        rpr.rFonts.set(qn("w:cs"), "Traditional Arabic")
+        size = OxmlElement("w:szCs")
+        size.set(qn("w:val"), "32")
+        rpr.append(size)
 
-    def para(self, *parts, bold=False, color=None, size=None, space=2):
-        """Paragraf dari potongan: teks biasa atau ("math", xml) atau ("image", buffer, lebar_cm)."""
+    def para(self, *parts, bold=False, color=None, size=None, space=2, rtl=False):
+        """Paragraf dari potongan: teks biasa atau ("math", xml) atau ("image", buffer, lebar_cm).
+        `rtl=True` = paragraf Arab (kanan-ke-kiri), seperti yang diatur guru di Word."""
         paragraph = self.document.add_paragraph()
+        if rtl:
+            # Sebelum spacing: Word menolak file jika urutan elemen pPr tidak sesuai skema.
+            paragraph._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
         paragraph.paragraph_format.space_after = Pt(space)
         for part in parts:
             if isinstance(part, tuple) and part[0] == "math":
@@ -165,6 +178,8 @@ class Builder:
                 paragraph.add_run().add_picture(part[1], width=Cm(part[2]))
             else:
                 run = paragraph.add_run(part)
+                if rtl:
+                    run._r.get_or_add_rPr().append(OxmlElement("w:rtl"))
                 run.bold = bold
                 if color:
                     run.font.color.rgb = color
@@ -299,5 +314,38 @@ def build_word_template(school_name=""):
     b.para("Grup: G1", space=10)
 
     # 11. Isian
-    b.para("11. [isian] Hasil dari ", M(sup(5, 2)), " adalah [[25]].")
+    b.para("11. [isian] Hasil dari ", M(sup(5, 2)), " adalah [[25]].", space=10)
+
+    # 12. Bahasa Arab: kalimat Indonesia + kata Arab (arah otomatis)
+    b.para("12. Arti kata «الْكِتَابُ» dalam bahasa Indonesia adalah ...")
+    for letter, value in zip("ABCD", ["Buku", "Pena", "Meja", "Tas"]):
+        b.para(f"{letter}. {value}")
+    b.para("Kunci: A", space=10)
+
+    # 13-14. Bahasa Arab penuh: bacaan berharakat, pilihan huruf Arab, paragraf kanan-ke-kiri
+    b.para(
+        "Stimulus: ",
+        "ذَهَبَ أَحْمَدُ إِلَى الْمَدْرَسَةِ صَبَاحًا، وَقَرَأَ الْكِتَابَ فِي الْفَصْلِ.",
+        rtl=True,
+    )
+    b.para("13. إِلَى أَيْنَ ذَهَبَ أَحْمَدُ؟", rtl=True)
+    for letter, value in zip(
+        "أبجد", ["إِلَى الْمَدْرَسَةِ", "إِلَى السُّوْقِ", "إِلَى الْبَيْتِ", "إِلَى الْمَسْجِدِ"]
+    ):
+        b.para(f"{letter}. {value}", rtl=True)
+    b.para("Kunci: أ")
+    b.para("Arah: rtl")
+    b.para("Grup: G2", space=10)
+    b.para("14. [kategori] حَدِّدْ صِحَّةَ الْعِبَارَاتِ التَّالِيَةِ.", rtl=True)
+    b.para("A. ذَهَبَ أَحْمَدُ صَبَاحًا.", rtl=True)
+    b.para("B. قَرَأَ أَحْمَدُ الْكِتَابَ فِي الْبَيْتِ.", rtl=True)
+    b.para("Label: صَحِيحٌ / خَطَأٌ")
+    b.para("Kunci: ص، خ")
+    b.para("Arah: rtl")
+    b.para("Grup: G2", space=10)
+
+    # 15. Esai bahasa Arab
+    b.para("15. [esai] اُكْتُبْ ثَلَاثَ جُمَلٍ عَنْ مَدْرَسَتِكَ.", rtl=True)
+    b.para("Arah: rtl")
+    b.para("Poin: 5")
     return b.bytes()

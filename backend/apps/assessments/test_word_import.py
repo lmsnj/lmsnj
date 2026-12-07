@@ -104,7 +104,7 @@ class WordImportTests(AssessmentTestBase):
         res = self.upload(SimpleUploadedFile("template.docx", res.content))
         self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
         questions = self.imported()
-        self.assertEqual(len(questions), 11)
+        self.assertEqual(len(questions), 15)
         self.assertEqual(questions[0].text, r"Nilai dari $\frac{1}{2}+\frac{1}{4}$ adalah ...")
         self.assertEqual(questions[0].choices[0], r"$\frac{3}{4}$")
         self.assertIn(r"\begin{pmatrix} 2 & 1 \\ 3 & 4 \end{pmatrix}", questions[4].text)
@@ -114,6 +114,24 @@ class WordImportTests(AssessmentTestBase):
         # Gambar soal no. 3 + tiga gambar pilihan no. 6 tersimpan tanpa ZIP.
         self.assertEqual(QuestionImage.objects.filter(question=questions[2], slot="question").count(), 1)
         self.assertEqual(QuestionImage.objects.filter(question=questions[5], slot="choice").count(), 3)
+        # Contoh bahasa Arab: harakat utuh, pilihan & kunci huruf Arab, kategori berlabel Arab (kunci "ص، خ").
+        mixed, arabic, category, essay = questions[11:15]
+        self.assertEqual(
+            (mixed.text, mixed.text_direction),
+            ("Arti kata «الْكِتَابُ» dalam bahasa Indonesia adalah ...", "auto"),
+        )
+        self.assertEqual(arabic.text, "إِلَى أَيْنَ ذَهَبَ أَحْمَدُ؟")
+        self.assertEqual(
+            arabic.stimulus,
+            "ذَهَبَ أَحْمَدُ إِلَى الْمَدْرَسَةِ صَبَاحًا، وَقَرَأَ الْكِتَابَ فِي الْفَصْلِ.",
+        )
+        self.assertEqual(arabic.choices[1], "إِلَى السُّوْقِ")
+        self.assertEqual((arabic.correct_choice, arabic.text_direction, arabic.group), (0, "rtl", "G2"))
+        self.assertEqual(category.category_labels, ["صَحِيحٌ", "خَطَأٌ"])
+        self.assertEqual(
+            (category.correct_choices, category.group, category.text_direction), ([0, 1], "G2", "rtl")
+        )
+        self.assertEqual((essay.kind, essay.text_direction, essay.points), ("essay", "rtl", 5))
 
     def test_auto_numbering_and_option_images(self):
         def build(document):

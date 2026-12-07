@@ -106,8 +106,9 @@ KIND_TAG_RE = re.compile(
     re.IGNORECASE,
 )
 # Pemisah kunci PG kompleks: "A, C" / "A;C" / "A C". Kategori: "B, S, B" atau "Benar; Salah".
-KEY_SPLIT_RE = re.compile(r"[\s,;/]+")
-CATEGORY_KEY_SPLIT_RE = re.compile(r"\s*[,;]\s*")
+# Koma & titik koma Arab (، ؛) ikut dikenali: guru Bahasa Arab sering mengetik kunci dengan papan ketik Arab.
+KEY_SPLIT_RE = re.compile(r"[\s,;/،؛]+")
+CATEGORY_KEY_SPLIT_RE = re.compile(r"\s*[,;،؛]\s*")
 LABEL_SPLIT_RE = re.compile(r"\s*[/;|]\s*")
 
 
@@ -198,7 +199,7 @@ def normalize_item(label, raw):
         labels = [
             x for x in LABEL_SPLIT_RE.split(clean(raw.get("labels", "")).strip()) if x
         ] or DEFAULT_LABELS
-        splitter = CATEGORY_KEY_SPLIT_RE if re.search(r"[,;]", key_text) else re.compile(r"\s+")
+        splitter = CATEGORY_KEY_SPLIT_RE if re.search(r"[,;،؛]", key_text) else re.compile(r"\s+")
         correct_list = [category_index(token, labels) for token in splitter.split(key_text) if token]
         if -1 in correct_list or len(correct_list) != len(choices):
             errors.append(
