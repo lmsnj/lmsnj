@@ -54,6 +54,8 @@ class Assessment(models.Model):
     # Ujian di lab: urutan soal / pilihan PG berbeda tiap siswa (lihat shuffle.py). Jawaban tetap nomor asli.
     shuffle_questions = models.BooleanField("acak urutan soal", default=False)
     shuffle_choices = models.BooleanField("acak urutan pilihan PG", default=False)
+    # Pengerjaan terikat ke perangkat (browser) tempat siswa mulai; pindah perangkat lewat pengawas.
+    lock_device = models.BooleanField("kunci satu perangkat", default=False)
     is_published = models.BooleanField("terbit", default=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -203,6 +205,10 @@ class Attempt(models.Model):
     extra_minutes = models.PositiveIntegerField("tambahan waktu (menit)", default=0)
     # Terakhir perangkat siswa menghubungi server (simpan jawaban sementara), untuk panel pengawas.
     last_seen_at = models.DateTimeField("terakhir aktif", null=True, blank=True)
+    # Kunci satu perangkat: kode acak dari browser siswa (kosong = terikat ke perangkat berikutnya).
+    device_id = models.CharField("kode perangkat", max_length=64, blank=True)
+    # Terakhir kali perangkat LAIN mencoba membuka pengerjaan ini (ditolak), untuk pengawas.
+    other_device_at = models.DateTimeField("dicoba dari perangkat lain", null=True, blank=True)
 
     class Meta:
         verbose_name = "pengerjaan"
@@ -262,6 +268,7 @@ class ProctorAction(models.Model):
         ADD_TIME = "add_time", "Tambah waktu"
         REOPEN = "reopen", "Buka kembali"
         RESET = "reset", "Ulang dari awal"
+        UNLOCK = "unlock", "Pindah perangkat"
 
     assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="proctor_actions")
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")

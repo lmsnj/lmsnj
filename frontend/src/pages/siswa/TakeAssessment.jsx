@@ -7,6 +7,7 @@ import {
   Grid3x3,
   Info,
   Maximize,
+  MonitorX,
   ShieldAlert,
   X,
 } from 'lucide-react'
@@ -474,6 +475,9 @@ export default function TakeAssessment({ assessment, data, onSubmitted, onReset 
   const [submitting, setSubmitting] = useState(false)
   const [finished, setFinished] = useState(false)
   const [error, setError] = useState('')
+  // Asesmen "Kunci satu perangkat": pengerjaan dipegang perangkat lain (409). Pesan dari server.
+  const [lockedOut, setLockedOut] = useState('')
+  const [retrying, setRetrying] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(() => Boolean(document.fullscreenElement))
   // Selisih jam perangkat dengan jam server, agar timer tidak tertipu jam HP yang salah.
   const [clockOffset] = useState(() => new Date(data.server_time).getTime() - Date.now())
@@ -491,11 +495,15 @@ export default function TakeAssessment({ assessment, data, onSubmitted, onReset 
     () =>
       assessmentsApi
         .saveDraft(assessment.id, toPayload(questions, answersRef.current, flagsRef.current))
-        .then((res) => res?.deadline && setDeadline(res.deadline))
+        .then((res) => {
+          setLockedOut('')
+          if (res?.deadline) setDeadline(res.deadline)
+        })
         .catch((err) => {
+          if (err.response?.status === 409) setLockedOut(getErrorMessage(err))
           // 404 = pengerjaan dihapus pengawas (Ulang dari Awal). Error lain (koneksi) diabaikan:
           // draf berikutnya dikirim lagi.
-          if (err.response?.status === 404 && !finishedRef.current) {
+          else if (err.response?.status === 404 && !finishedRef.current) {
             finishedRef.current = true
             setFinished(true)
             writeStorage(draftKey(attempt.id), undefined)
@@ -900,6 +908,34 @@ export default function TakeAssessment({ assessment, data, onSubmitted, onReset 
           <p>Setelah dikumpulkan, jawaban tidak bisa diubah lagi.</p>
         </div>
       </Modal>
+
+      {lockedOut && (
+        <div
+          role="alertdialog"
+          aria-labelledby="judul-perangkat-lain"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4"
+        >
+          <div className="w-full max-w-md rounded-xl bg-white p-6 text-center shadow-lg">
+            <MonitorX className="mx-auto size-12 text-red-600" aria-hidden="true" />
+            <h2 id="judul-perangkat-lain" className="mt-3 text-lg font-bold text-slate-900">
+              Ujian Dibuka di Perangkat Lain
+            </h2>
+            <p className="mt-2 text-sm text-slate-600">{lockedOut}</p>
+            <p className="mt-2 text-xs text-slate-500">Jawaban yang sudah tersimpan tetap aman.</p>
+            <Button
+              className="mt-5"
+              loading={retrying}
+              onClick={async () => {
+                setRetrying(true)
+                await syncDraft()
+                setRetrying(false)
+              }}
+            >
+              Coba Lagi
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

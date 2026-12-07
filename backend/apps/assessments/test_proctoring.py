@@ -21,7 +21,7 @@ def make_user(username, role, **extra):
     return user
 
 
-class ProctoringTests(APITestCase):
+class ProctoringBase(APITestCase):
     def setUp(self):
         school = default_school()
         self.teacher = make_user("siti", Role.TEACHER)
@@ -83,6 +83,8 @@ class ProctoringTests(APITestCase):
         self.assertEqual(res.status_code, 200, res.data)
         return {row["student"]["username"]: row["attempt"] for row in res.data["rows"]}
 
+
+class ProctoringTests(ProctoringBase):
     def test_monitor_shows_progress_per_student(self):
         self.start(self.ani)
         res = self.client.post(
@@ -201,3 +203,58 @@ class ProctoringTests(APITestCase):
         res = self.proctor("reset", [self.ani])
         self.assertEqual(res.status_code, 400)
         self.assertTrue(Attempt.objects.filter(student=self.ani).exists())
+
+
+class DeviceLockTests(ProctoringBase):
+    """Kunci satu perangkat (`Assessment.lock_device`)."""
+
+    def setUp(self):
+        super().setUp()
+        Assessment.objects.filter(pk=self.assessment.pk).update(lock_device=True)
+
+    def post(self, name, device, **data):
+        return self.client.post(self.url(name), {**data, "device": device}, format="json")
+
+    def test_attempt_bound_to_first_device(self):
+        self.as_student(self.ani)
+        self.assertEqual(self.post("start", "lab-12").status_code, 200)
+        self.assertEqual(Attempt.objects.get(student=self.ani).device_id, "lab-12")
+        self.assertEqual(self.post("draft", "lab-12", answers=self.answers(1)).status_code, 200)
+        # Perangkat lain (HP) ditolak di semua jalur dan dicatat untuk pengawas.
+        self.assertEqual(self.post("start", "hp").status_code, 409)
+        self.assertEqual(self.client.get(self.url("my-attempt"), {"device": "hp"}).status_code, 409)
+        self.assertEqual(self.post("draft", "hp", answers=self.answers(2)).status_code, 409)
+        self.assertEqual(self.post("violation", "hp", kind="hidden").status_code, 409)
+        self.assertEqual(self.post("submit", "hp", answers=self.answers(2)).status_code, 409)
+        self.assertEqual(self.post("draft", "", answers=self.answers(2)).status_code, 409)
+        attempt = Attempt.objects.get(student=self.ani)
+        self.assertIsNone(attempt.submitted_at)
+        self.assertEqual(attempt.draft_answers[0]["choice"], 1)
+        self.assertIsNotNone(self.monitor_rows()["ani"]["other_device_at"])
+        # Perangkat asli tetap jalan, termasuk melanjutkan lewat my-attempt.
+        self.as_student(self.ani)
+        self.assertEqual(self.client.get(self.url("my-attempt"), {"device": "lab-12"}).status_code, 200)
+        self.assertEqual(self.post("submit", "lab-12", answers=self.answers(0)).status_code, 200)
+        # Setelah dikumpulkan, hasil boleh dilihat dari perangkat mana pun.
+        self.assertEqual(self.client.get(self.url("my-attempt"), {"device": "hp"}).status_code, 200)
+
+    def test_proctor_unlock_moves_to_next_device(self):
+        self.as_student(self.ani)
+        self.post("start", "lab-12")
+        self.post("draft", "lab-12", answers=self.answers(1, 2))
+        res = self.proctor("unlock", [self.ani])
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertFalse(self.monitor_rows()["ani"]["device_locked"])
+        self.as_student(self.ani)
+        res = self.post("start", "lab-07")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(res.data["draft"]), 2)  # jawaban ikut pindah
+        self.assertEqual(self.post("draft", "lab-12", answers=self.answers(0)).status_code, 409)
+        self.assertEqual(ProctorAction.objects.get().kind, "unlock")
+
+    def test_without_lock_any_device_allowed(self):
+        Assessment.objects.filter(pk=self.assessment.pk).update(lock_device=False)
+        self.as_student(self.ani)
+        self.post("start", "lab-12")
+        self.assertEqual(self.post("draft", "hp", answers=self.answers(1)).status_code, 200)
+        self.assertEqual(Attempt.objects.get(student=self.ani).device_id, "")

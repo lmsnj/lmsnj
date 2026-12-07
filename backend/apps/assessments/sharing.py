@@ -23,6 +23,7 @@ ASSESSMENT_FIELDS = [
     "remedial_attempts",
     "shuffle_questions",
     "shuffle_choices",
+    "lock_device",
 ]
 QUESTION_FIELDS = [
     "order",

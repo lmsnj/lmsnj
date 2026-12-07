@@ -732,6 +732,12 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   siswa), **buka kembali** (jawaban akhir -> draf, nilai & `violation_count` dinolkan, catatan keluar halaman tetap; sisa waktu
   minimal N menit), **ulang dari awal** (pengerjaan dihapus; ditolak jika tenggat utama lewat; halaman siswa menerima 404 lalu
   kembali ke layar mulai).
+  **Kunci satu perangkat** (`Assessment.lock_device`, centang di form): browser siswa mengirim `device` (kode acak di
+  localStorage, `utils/device.js`) di start/draft/submit/violation/checkpoint (my-attempt: `?device=`). `services.check_device`:
+  perangkat pertama mengikat `Attempt.device_id` (update bersyarat agar dua perangkat tidak sama-sama lolos), perangkat lain
+  -> 409 `OtherDevice` + `other_device_at` (lencana merah di panel); pengerjaan yang sudah dikumpulkan bebas dilihat.
+  Pengawas: tindakan `unlock` "Pindah perangkat" (kosongkan `device_id`, perangkat berikutnya memegang); buka kembali juga
+  mengosongkannya. Halaman ujian yang menerima 409 menampilkan layar "Ujian Dibuka di Perangkat Lain" + Coba Lagi.
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan
@@ -878,7 +884,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/assessments/{id}/questions/`, `.../results/` | Guru pengampu/admin |
 | GET/POST | `/api/assessments/{id}/copy-targets/`, `.../copy/` (`targets: [id pengampu]`, `due_at` opsional) | Guru tim: salin asesmen ke kelas lain (mapel sama) sebagai draf |
 | GET    | `/api/assessments/{id}/results-export/?file=xlsx\|csv` | Guru pengampu/admin: unduh rekap nilai (`export.py`; data sama dengan `results`, + nilai per soal) |
-| GET/POST | `/api/assessments/{id}/monitor/`, `.../proctor/` (`action` add_time/reopen/reset, `students`, `minutes`) | Guru tim & admin: panel pengawas |
+| GET/POST | `/api/assessments/{id}/monitor/`, `.../proctor/` (`action` add_time/reopen/reset/unlock, `students`, `minutes`) | Guru tim & admin: panel pengawas |
 | POST/GET | `/api/assessments/{id}/start/` (`token` jika ada `exam_event`, `remedial`), `.../submit/`, `.../my-attempt/`, `.../draft/`, `.../violation/` | Siswa |
 | CRUD   | `/api/assessment-questions/` (soal interaktif: `spec`, `scoring_mode`; baca `content`, `key`) | Guru pengampu (terkunci setelah ada pengerjaan) |
 | POST/DELETE | `/api/assessment-questions/{id}/images/` (`slot` stimulus/question/choice/video, `index`, `file`) | Guru pengampu |

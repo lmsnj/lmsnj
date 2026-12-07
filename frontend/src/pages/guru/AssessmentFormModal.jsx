@@ -26,6 +26,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
     require_fullscreen: assessment?.require_fullscreen ?? false,
     shuffle_questions: assessment?.shuffle_questions ?? false,
     shuffle_choices: assessment?.shuffle_choices ?? false,
+    lock_device: assessment?.lock_device ?? false,
     exam_event: assessment?.exam_event ? String(assessment.exam_event) : '',
     passing_score: assessment?.passing_score ?? '',
     remedial_attempts: assessment?.remedial_attempts ?? 0,
@@ -259,6 +260,20 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
             Acak urutan pilihan PG untuk setiap siswa. Jangan dipakai jika ada pilihan yang menyebut
             huruf lain, mis. &ldquo;A dan B benar&rdquo; atau &ldquo;semua benar&rdquo; yang harus
             di urutan terakhir.
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="lock_device"
+            checked={form.lock_device}
+            onChange={handleChange}
+            className="mt-0.5 size-4 rounded border-slate-300"
+          />
+          <span>
+            Kunci satu perangkat. Setelah mulai, ujian hanya bisa dilanjutkan di perangkat (browser)
+            yang sama, jadi akun siswa tidak bisa ikut dibuka di HP lain. Jika komputer rusak,
+            pengawas menekan &ldquo;Pindah perangkat&rdquo; di tab Pengawasan.
           </span>
         </label>
       </fieldset>

@@ -1,3 +1,4 @@
+import { deviceId } from '../utils/device'
 import api from './client'
 
 const get = (url, params) => api.get(url, { params }).then((res) => res.data)
@@ -36,22 +37,24 @@ export const assessmentsApi = {
   // remedial: true = mulai percobaan remedial (hanya jika hasil berstatus remedial).
   start: (id, token, remedial = false) =>
     post(`/assessments/${id}/start/`, {
+      device: deviceId(),
       ...(token ? { token } : {}),
       ...(remedial ? { remedial } : {}),
     }),
-  submit: (id, answers) => post(`/assessments/${id}/submit/`, { answers }),
-  myAttempt: (id) => get(`/assessments/${id}/my-attempt/`),
+  // `device`: kode perangkat untuk asesmen "Kunci satu perangkat" (409 = perangkat lain).
+  submit: (id, answers) => post(`/assessments/${id}/submit/`, { answers, device: deviceId() }),
+  myAttempt: (id) => get(`/assessments/${id}/my-attempt/`, { device: deviceId() }),
   // Pengawasan: simpan jawaban sementara & catat keluar dari halaman ujian.
   // Draf tidak diulang saat server sibuk (noBusyRetry): draf berikutnya selalu dikirim lagi, dan draf lama
   // yang tiba belakangan bisa menimpa jawaban yang lebih baru.
   saveDraft: (id, answers) =>
     api
-      .post(`/assessments/${id}/draft/`, { answers }, { noBusyRetry: true })
+      .post(`/assessments/${id}/draft/`, { answers, device: deviceId() }, { noBusyRetry: true })
       .then((res) => res.data),
-  violation: (id, kind) => post(`/assessments/${id}/violation/`, { kind }),
+  violation: (id, kind) => post(`/assessments/${id}/violation/`, { kind, device: deviceId() }),
   // Video interaktif mode latihan: periksa satu checkpoint (benar/salah + pembahasan, lalu terkunci).
   checkpoint: (id, question, checkpoint, response) =>
-    post(`/assessments/${id}/checkpoint/`, { question, checkpoint, response }),
+    post(`/assessments/${id}/checkpoint/`, { question, checkpoint, response, device: deviceId() }),
 }
 
 // Alamat lengkap video soal (alamat bertanda tangan dari API, diputar langsung oleh <video>).

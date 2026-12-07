@@ -44,6 +44,7 @@ from .serializers import (
 )
 from .services import (
     check_checkpoint,
+    check_device,
     checkpoint_feedback,
     ensure_editable,
     grade_answers,
@@ -80,6 +81,11 @@ def assessments_for(user, school):
     if user.role == Role.STUDENT:
         queryset = queryset.filter(is_published=True)
     return queryset
+
+
+def device_of(request):
+    """Kode perangkat ujian dari browser siswa (body POST, atau ?device= untuk my-attempt)."""
+    return request.data.get("device") or request.query_params.get("device")
 
 
 def attempt_with_answers():
@@ -238,6 +244,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         token = str(request.data.get("token", ""))
         remedial = str(request.data.get("remedial", "")).lower() in ("1", "true")
         attempt = start_attempt(assessment, request.user, token, remedial)
+        check_device(attempt, device_of(request))
         if attempt.submitted_at:
             return self._my_attempt_response(attempt)
         return Response(
@@ -269,6 +276,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         attempt = latest_attempt(self.get_object(), request.user)
         if attempt is None:
             raise NotFound()
+        check_device(attempt, device_of(request))
         return attempt
 
     @action(detail=True, methods=["post"], permission_classes=[IsStudent])
@@ -308,6 +316,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         attempt = latest_attempt(assessment, request.user)
         if attempt is None:
             raise NotFound()
+        check_device(attempt, device_of(request))
         serializer = SubmitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         submit_attempt(attempt, serializer.validated_data["answers"])

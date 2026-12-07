@@ -472,6 +472,7 @@ export default function AssessmentEditorPage() {
               .join(' & ')}
           </Badge>
         )}
+        {a.lock_device && <Badge color="blue">Kunci satu perangkat</Badge>}
         {a.needs_grading_count > 0 && (
           <Badge color="amber">{a.needs_grading_count} esai perlu dinilai</Badge>
         )}

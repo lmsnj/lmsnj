@@ -60,6 +60,8 @@ def attempt_state(attempt, now, question_count):
         "auto_submitted": attempt.auto_submitted,
         "is_late": attempt.is_late,
         "extra_minutes": attempt.extra_minutes,
+        "device_locked": bool(attempt.device_id),
+        "other_device_at": attempt.other_device_at,
     }
 
 
@@ -135,11 +137,19 @@ def apply(assessment, student, action, minutes, actor):
         # Hitungan keluar halaman dimulai lagi (catatannya tetap ada), agar tidak langsung
         # terkumpul otomatis lagi pada pelanggaran berikutnya.
         attempt.violation_count = 0
+        attempt.device_id = ""  # boleh dilanjutkan di perangkat mana pun
         if minutes or attempt.deadline <= now:
             _extend(attempt, minutes or 5, now)
             minutes = minutes or 5
         attempt.save()
         message = f"Pengerjaan {student.full_name} dibuka kembali."
+    elif action == ProctorAction.Kind.UNLOCK:
+        if attempt is None or attempt.submitted_at:
+            raise ValidationError({"detail": f"{student.full_name} tidak sedang mengerjakan."})
+        attempt.device_id = ""
+        attempt.save(update_fields=["device_id"])
+        minutes = 0
+        message = f"Kunci perangkat {student.full_name} dibuka. Siswa bisa melanjutkan di perangkat lain."
     elif action == ProctorAction.Kind.RESET:
         if attempt is None:
             raise ValidationError({"detail": f"{student.full_name} belum mulai mengerjakan."})

@@ -306,6 +306,7 @@ class AssessmentSerializer(serializers.ModelSerializer):
             "show_answers",
             "shuffle_questions",
             "shuffle_choices",
+            "lock_device",
             "max_violations",
             "require_fullscreen",
             "passing_score",

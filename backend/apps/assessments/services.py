@@ -21,7 +21,7 @@ from decimal import Decimal
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 
 from apps.exams.services import verify_card
 
@@ -47,6 +47,36 @@ def ensure_publishable(assessment):
     missing = [str(index) for index, q in enumerate(questions, start=1) if not q.has_answer_key]
     if missing:
         raise ValidationError({"is_published": f"Soal nomor {', '.join(missing)} belum punya kunci jawaban."})
+
+
+class OtherDevice(APIException):
+    """409: pengerjaan terikat ke perangkat lain (asesmen `lock_device`). Frontend mengenali status ini."""
+
+    status_code = 409
+    default_detail = (
+        "Ujian ini sedang dikerjakan di perangkat lain. Minta pengawas menekan "
+        '"Pindah perangkat", lalu coba lagi.'
+    )
+    default_code = "other_device"
+
+
+def check_device(attempt, device):
+    """Kunci satu perangkat: perangkat pertama yang menghubungi server memegang pengerjaan;
+    perangkat lain ditolak (dan dicatat untuk pengawas) sampai pengawas membuka kuncinya."""
+    if not attempt.assessment.lock_device or attempt.submitted_at:
+        return
+    device = str(device or "").strip()[:64]
+    if not device:
+        raise OtherDevice("Muat ulang halaman ujian ini (tekan F5), lalu coba lagi.")
+    if not attempt.device_id:
+        # Diikat hanya jika masih kosong, agar dua perangkat yang bersamaan tidak sama-sama lolos.
+        if Attempt.objects.filter(pk=attempt.pk, device_id="").update(device_id=device):
+            attempt.device_id = device
+            return
+        attempt.refresh_from_db(fields=["device_id"])
+    if attempt.device_id != device:
+        Attempt.objects.filter(pk=attempt.pk).update(other_device_at=timezone.now())
+        raise OtherDevice()
 
 
 def latest_attempt(assessment, student):

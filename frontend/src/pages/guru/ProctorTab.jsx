@@ -1,6 +1,7 @@
 import {
   AlarmClockPlus,
   EllipsisVertical,
+  MonitorSmartphone,
   RotateCcw,
   Search,
   Timer,
@@ -44,6 +45,12 @@ const ACTIONS = {
     submit: 'Buka Kembali',
     minutes: 10,
     info: 'Pengerjaan yang sudah dikumpulkan dibuka lagi dengan jawaban terakhirnya. Nilai dihapus sampai siswa mengumpulkan lagi, hitungan keluar halaman dimulai dari nol. Siswa membuka asesmen lalu menekan Lanjutkan.',
+  },
+  unlock: {
+    title: 'Pindah Perangkat',
+    submit: 'Buka Kunci Perangkat',
+    minutes: 0,
+    info: 'Kunci perangkat dibuka. Perangkat berikutnya yang dipakai siswa membuka asesmen akan memegang ujian ini, dan jawaban yang sudah tersimpan ikut pindah. Pastikan siswa itu sendiri yang pindah komputer.',
   },
   reset: {
     title: 'Ulang dari Awal',
@@ -108,7 +115,7 @@ function ActionModal({ assessment, action, students, onClose, onDone }) {
   )
 }
 
-function StudentTile({ row, now, onAction }) {
+function StudentTile({ row, now, lockDevice, onAction }) {
   const { student, attempt } = row
   const state = proctorState(attempt, now)
   const remaining = attempt?.status === 'in_progress' ? remainingText(attempt.deadline, now) : null
@@ -135,6 +142,14 @@ function StudentTile({ row, now, onAction }) {
                     onClick={() => (close(), onAction('add_time', [student]))}
                   >
                     Tambah waktu
+                  </DropdownItem>
+                )}
+                {lockDevice && attempt.status === 'in_progress' && (
+                  <DropdownItem
+                    icon={MonitorSmartphone}
+                    onClick={() => (close(), onAction('unlock', [student]))}
+                  >
+                    Pindah perangkat
                   </DropdownItem>
                 )}
                 {attempt.status === 'submitted' && (
@@ -164,6 +179,15 @@ function StudentTile({ row, now, onAction }) {
           <Badge color="red">Keluar {attempt.violation_count}×</Badge>
         )}
         {attempt?.extra_minutes > 0 && <Badge color="gray">+{attempt.extra_minutes} mnt</Badge>}
+        {lockDevice && attempt?.status === 'in_progress' && attempt.other_device_at && (
+          <Badge color="red">
+            Perangkat lain mencoba{' '}
+            {new Date(attempt.other_device_at).toLocaleTimeString('id-ID', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </Badge>
+        )}
       </div>
       {attempt && (
         <>
@@ -322,6 +346,7 @@ export default function ProctorTab({ assessment }) {
               key={row.student.id}
               row={row}
               now={now}
+              lockDevice={assessment.lock_device}
               onAction={(action, students) => setDialog({ action, students })}
             />
           ))}
