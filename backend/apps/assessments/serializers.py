@@ -13,6 +13,7 @@ from .models import INTERACTIVE_KINDS, Assessment, ImageSlot, Question, Question
 from .results import final_result, max_score_of
 from .services import ensure_editable, ensure_publishable
 from .sharing import event_covers
+from .shuffle import choice_order
 
 MAX_CHOICES = 6
 DEFAULT_CATEGORY_LABELS = ["Benar", "Salah"]
@@ -229,6 +230,7 @@ class StudentQuestionSerializer(serializers.ModelSerializer):
 
     images = serializers.SerializerMethodField()
     content = serializers.SerializerMethodField()
+    choice_order = serializers.SerializerMethodField()
 
     class Meta:
         model = Question
@@ -246,7 +248,14 @@ class StudentQuestionSerializer(serializers.ModelSerializer):
             "category_labels",
             "images",
             "content",
+            "choice_order",
         ]
+
+    def get_choice_order(self, obj):
+        """Urutan tampil pilihan PG (context `shuffle_choices`); None = urutan asli."""
+        if not self.context.get("shuffle_choices"):
+            return None
+        return choice_order(obj, self.context.get("seed", 0))
 
     def get_images(self, obj):
         data = images_data(obj)
@@ -295,6 +304,8 @@ class AssessmentSerializer(serializers.ModelSerializer):
             "due_at",
             "duration_minutes",
             "show_answers",
+            "shuffle_questions",
+            "shuffle_choices",
             "max_violations",
             "require_fullscreen",
             "passing_score",

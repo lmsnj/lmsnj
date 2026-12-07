@@ -718,6 +718,11 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   asesmen bersama): pengaturan + soal + kunci + gambar/video (file baru), DRAF, tanpa pengerjaan. `due_at` kosong =
   tenggat asal (wajib diisi jika sudah lewat), tenggat remedial ikut bergeser. `exam_event` ikut hanya jika acara
   mencakup kelas tujuan (`event_covers`, dipakai juga serializer). Semua atau tidak sama sekali.
+- **Acak soal & pilihan** (`apps/assessments/shuffle.py`, `Assessment.shuffle_questions` / `shuffle_choices`, untuk CBT di lab):
+  hanya URUTAN TAMPIL yang diacak, seed = id Attempt (tetap saat refresh/pindah perangkat, beda antar siswa & remedial).
+  `start` mengirim soal teracak (blok grup stimulus tidak dipisah) + `choice_order` per soal PG/PG kompleks (nomor
+  pilihan asli per posisi tampil). Frontend `utils/exam.js::displayChoices`: huruf = posisi tampil, jawaban & pintasan
+  A-E tetap nomor ASLI, jadi penilaian, kunci, `answer_sheet`, rekap tidak berubah (tampilan hasil memakai urutan asli).
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan

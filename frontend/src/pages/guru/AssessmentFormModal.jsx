@@ -24,6 +24,8 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
     show_answers: assessment?.show_answers ?? true,
     max_violations: assessment?.max_violations ?? 3,
     require_fullscreen: assessment?.require_fullscreen ?? false,
+    shuffle_questions: assessment?.shuffle_questions ?? false,
+    shuffle_choices: assessment?.shuffle_choices ?? false,
     exam_event: assessment?.exam_event ? String(assessment.exam_event) : '',
     passing_score: assessment?.passing_score ?? '',
     remedial_attempts: assessment?.remedial_attempts ?? 0,
@@ -231,6 +233,32 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
           <span>
             Wajib layar penuh (laptop/PC). Keluar dari layar penuh dihitung pelanggaran. Tidak
             berlaku di iPhone yang tidak mendukung layar penuh.
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="shuffle_questions"
+            checked={form.shuffle_questions}
+            onChange={handleChange}
+            className="mt-0.5 size-4 rounded border-slate-300"
+          />
+          <span>
+            Acak urutan soal untuk setiap siswa. Soal satu grup (stimulus bersama) tetap berurutan.
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="shuffle_choices"
+            checked={form.shuffle_choices}
+            onChange={handleChange}
+            className="mt-0.5 size-4 rounded border-slate-300"
+          />
+          <span>
+            Acak urutan pilihan PG untuk setiap siswa. Jangan dipakai jika ada pilihan yang menyebut
+            huruf lain, mis. &ldquo;A dan B benar&rdquo; atau &ldquo;semua benar&rdquo; yang harus
+            di urutan terakhir.
           </span>
         </label>
       </fieldset>

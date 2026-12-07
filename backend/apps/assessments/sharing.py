@@ -21,6 +21,8 @@ ASSESSMENT_FIELDS = [
     "require_fullscreen",
     "passing_score",
     "remedial_attempts",
+    "shuffle_questions",
+    "shuffle_choices",
 ]
 QUESTION_FIELDS = [
     "order",

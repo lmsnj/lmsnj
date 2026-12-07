@@ -30,9 +30,16 @@ class AssessmentRecapTests(APITestCase):
         self.wali = make_user("wali", Role.TEACHER)
         year = "2026/2027"
         self.rpl = Classroom.objects.create(
-            school=school, name="X RPL 1", grade="X", major="RPL", academic_year=year, homeroom_teacher=self.wali
+            school=school,
+            name="X RPL 1",
+            grade="X",
+            major="RPL",
+            academic_year=year,
+            homeroom_teacher=self.wali,
         )
-        self.tkj = Classroom.objects.create(school=school, name="X TKJ 1", grade="X", major="TKJ", academic_year=year)
+        self.tkj = Classroom.objects.create(
+            school=school, name="X TKJ 1", grade="X", major="TKJ", academic_year=year
+        )
         bindo = Subject.objects.create(school=school, code="BIN", name="Bahasa Indonesia")
         mtk = Subject.objects.create(school=school, code="MTK", name="Matematika")
         rpl_bin = TeachingAssignment.objects.create(teacher=self.siti, subject=bindo, classroom=self.rpl)

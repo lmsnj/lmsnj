@@ -78,6 +78,17 @@ export function choiceKeyIndex(key) {
   return String(key).length === 1 ? index : -1
 }
 
+/**
+ * Urutan tampil pilihan PG: daftar nomor pilihan ASLI, mis. [2, 0, 1] = tampil C, A, B sebagai A, B, C.
+ * `choice_order` dari server (asesmen "acak urutan pilihan"); jawaban tetap memakai nomor asli.
+ */
+export function displayChoices(question) {
+  const count = question.choices?.length ?? 0
+  const order = question.choice_order
+  if (Array.isArray(order) && order.length === count) return order
+  return Array.from({ length: count }, (_, i) => i)
+}
+
 const hasStimulus = (q) => Boolean(q.stimulus?.trim() || q.images?.stimulus)
 
 /**

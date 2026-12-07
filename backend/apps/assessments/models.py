@@ -51,6 +51,9 @@ class Assessment(models.Model):
         blank=True,
         related_name="assessments",
     )
+    # Ujian di lab: urutan soal / pilihan PG berbeda tiap siswa (lihat shuffle.py). Jawaban tetap nomor asli.
+    shuffle_questions = models.BooleanField("acak urutan soal", default=False)
+    shuffle_choices = models.BooleanField("acak urutan pilihan PG", default=False)
     is_published = models.BooleanField("terbit", default=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

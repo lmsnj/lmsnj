@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   answerPayload,
   choiceKeyIndex,
+  displayChoices,
   fromServerDraft,
   instructionFor,
   isAnswered,
@@ -111,4 +112,12 @@ test('pulihkan jawaban: perangkat dulu, lalu server; format lama tetap terbaca',
     current: 0,
   })
   assert.equal(restoreExamState(null, questions, draft).answers[4], 'esai')
+})
+
+test('urutan tampil pilihan mengikuti choice_order dari server', () => {
+  assert.deepEqual(displayChoices({ choices: ['a', 'b', 'c'] }), [0, 1, 2])
+  assert.deepEqual(displayChoices({ choices: ['a', 'b', 'c'], choice_order: [2, 0, 1] }), [2, 0, 1])
+  // Data tidak cocok (jumlah beda) -> urutan asli, jangan sampai pilihan hilang.
+  assert.deepEqual(displayChoices({ choices: ['a', 'b', 'c'], choice_order: [1, 0] }), [0, 1, 2])
+  assert.deepEqual(displayChoices({ choices: ['a', 'b'], choice_order: null }), [0, 1])
 })

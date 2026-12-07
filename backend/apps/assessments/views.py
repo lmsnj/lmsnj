@@ -22,7 +22,7 @@ from apps.common.mixins import ProtectedDeleteMixin
 from apps.materials.sharing import copy_targets
 from apps.schools.context import active_school
 
-from . import interactive, sharing
+from . import interactive, sharing, shuffle
 from .export import XLSX_CONTENT_TYPE, export_filename, results_csv, results_rows, results_xlsx
 from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
@@ -245,11 +245,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 "attempt": attempt_summary(attempt),
                 # Video mode latihan: checkpoint yang sudah diperiksa (dipulihkan setelah refresh).
                 "checkpoints": checkpoint_feedback(attempt),
-                "questions": StudentQuestionSerializer(
-                    assessment.questions.prefetch_related("images"),
-                    many=True,
-                    context={"request": request, "seed": attempt.id},
-                ).data,
+                "questions": self._student_questions(request, assessment, attempt),
                 # Jawaban sementara di server, dipulihkan jika pindah perangkat / cache terhapus.
                 "draft": attempt.draft_answers,
                 "rules": {
@@ -259,6 +255,13 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 "server_time": timezone.now(),
             }
         )
+
+    def _student_questions(self, request, assessment, attempt):
+        questions = list(assessment.questions.prefetch_related("images"))
+        if assessment.shuffle_questions:
+            questions = shuffle.question_order(questions, attempt.id)
+        context = {"request": request, "seed": attempt.id, "shuffle_choices": assessment.shuffle_choices}
+        return StudentQuestionSerializer(questions, many=True, context=context).data
 
     def _my_open_attempt(self, request):
         """Pengerjaan terbaru siswa (remedial jika ada). Yang sudah dikumpulkan ditolak/diabaikan oleh

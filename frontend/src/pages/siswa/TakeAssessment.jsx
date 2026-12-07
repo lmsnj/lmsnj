@@ -28,6 +28,7 @@ import { getErrorMessage } from '../../utils/errors'
 import {
   categoryLabels,
   choiceKeyIndex,
+  displayChoices,
   instructionFor,
   isAnswered,
   questionStatus,
@@ -285,7 +286,7 @@ function ChoiceCards({ question, value, number, onPick }) {
       dir={questionDir(question)}
       className="space-y-4"
     >
-      {question.choices.map((_, i) => {
+      {displayChoices(question).map((i, position) => {
         const selected = isSelected(i)
         return (
           <label
@@ -324,14 +325,14 @@ function ChoiceCards({ question, value, number, onPick }) {
                     : 'border-slate-300 bg-white text-slate-700'
                 }`}
               >
-                {choiceLetter(i)}
+                {choiceLetter(position)}
               </span>
             )}
             <span className="flex min-w-0 flex-1 gap-2 pt-[0.2em]">
               {multiple ? (
-                <span className="font-semibold text-slate-500">{choiceLetter(i)}.</span>
+                <span className="font-semibold text-slate-500">{choiceLetter(position)}.</span>
               ) : (
-                <span className="sr-only">{choiceLetter(i)}. </span>
+                <span className="sr-only">{choiceLetter(position)}. </span>
               )}
               <ChoiceContent question={question} index={i} />
             </span>
@@ -593,10 +594,11 @@ export default function TakeAssessment({ assessment, data, onSubmitted }) {
         event.preventDefault()
         goTo(current + (event.key === 'ArrowRight' ? 1 : -1))
       } else if (question.kind === 'choice') {
-        const index = choiceKeyIndex(event.key)
-        if (index >= 0 && index < question.choices.length) {
+        // Huruf = posisi tampil; pilihan bisa diacak, jadi diterjemahkan ke nomor pilihan asli.
+        const original = displayChoices(question)[choiceKeyIndex(event.key)]
+        if (original !== undefined) {
           event.preventDefault()
-          setAnswer(question.id, index)
+          setAnswer(question.id, original)
         }
       }
     }

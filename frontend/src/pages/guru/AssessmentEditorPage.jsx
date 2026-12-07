@@ -462,6 +462,14 @@ export default function AssessmentEditorPage() {
         <Badge color={a.is_published ? 'green' : 'amber'}>
           {a.is_published ? 'Terbit — terlihat oleh siswa' : 'Draf — belum terlihat oleh siswa'}
         </Badge>
+        {(a.shuffle_questions || a.shuffle_choices) && (
+          <Badge color="blue">
+            Diacak per siswa:{' '}
+            {[a.shuffle_questions && 'urutan soal', a.shuffle_choices && 'pilihan PG']
+              .filter(Boolean)
+              .join(' & ')}
+          </Badge>
+        )}
         {a.needs_grading_count > 0 && (
           <Badge color="amber">{a.needs_grading_count} esai perlu dinilai</Badge>
         )}
