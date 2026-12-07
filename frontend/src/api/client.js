@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { tenantFromHost } from '../utils/tenant'
+import { isInvalidSession, isRetryableStatus, MAX_RETRIES, retryDelay } from '../utils/retry'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api'
 const REFRESH_KEY = 'lms_refresh_token'
@@ -71,20 +72,35 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Refresh dengan pengulangan saat 502/503 (permintaan belum sampai ke aplikasi, jadi token lama belum dipakai).
+async function postRefresh(refresh) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await axios.post(`${BASE_URL}/auth/refresh/`, { refresh })
+    } catch (error) {
+      if (attempt > MAX_RETRIES || !isRetryableStatus(error.response?.status)) throw error
+      await wait(retryDelay(attempt))
+    }
+  }
+}
+
 // Refresh token dirotasi oleh backend (sekali pakai), jadi beberapa request yang
 // bersamaan harus berbagi satu proses refresh yang sama.
 export function refreshAccessToken() {
   if (!refreshPromise) {
     const refresh = tokenStore.getRefresh()
     if (!refresh) return Promise.reject(new Error('Tidak ada refresh token'))
-    refreshPromise = axios
-      .post(`${BASE_URL}/auth/refresh/`, { refresh })
+    refreshPromise = postRefresh(refresh)
       .then(({ data }) => {
         tokenStore.set(data)
         return data.access
       })
       .catch((error) => {
-        tokenStore.clear()
+        // Server sibuk / jaringan putus: sesi JANGAN dihapus (siswa yang sedang ujian tidak boleh
+        // terlempar ke halaman login); cukup gagal sekarang dan dicoba lagi pada permintaan berikutnya.
+        if (isInvalidSession(error)) tokenStore.clear()
         throw error
       })
       .finally(() => {
@@ -98,13 +114,22 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config
+    // Server sibuk (lihat utils/retry.js): ulangi diam-diam dengan jeda bertahap.
+    if (original && !original.noBusyRetry && isRetryableStatus(error.response?.status)) {
+      original._busyRetries = (original._busyRetries ?? 0) + 1
+      if (original._busyRetries <= MAX_RETRIES) {
+        await wait(retryDelay(original._busyRetries))
+        return api(original)
+      }
+    }
     const isAuthRequest = original?.url?.startsWith('/auth/login')
     if (error.response?.status === 401 && original && !original._retry && !isAuthRequest) {
       original._retry = true
       try {
         await refreshAccessToken()
         return api(original)
-      } catch {
+      } catch (refreshError) {
+        if (!isInvalidSession(refreshError) && tokenStore.getRefresh()) throw error
         onSessionExpired()
       }
     }

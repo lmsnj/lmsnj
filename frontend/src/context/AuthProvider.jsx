@@ -12,6 +12,7 @@ import { schoolsApi } from '../api/schools'
 import { ROLES } from '../utils/constants'
 import { pickSchool } from '../utils/schools'
 import { AuthContext } from './auth-context'
+import { isInvalidSession } from '../utils/retry'
 
 // Daftar sekolah yang boleh dibuka + sekolah aktif (yang tersimpan, atau sekolah pertama).
 // Super Admin tidak otomatis membuka sekolah: tanpa pilihan ia berada di "mode Super Admin".
@@ -47,7 +48,9 @@ export default function AuthProvider({ children }) {
         setSchoolState(await loadSchools(me))
         setUser(me)
       })
-      .catch(() => tokenStore.clear())
+      // Hapus sesi hanya jika token memang ditolak. Server sibuk = sesi disimpan, cukup muat ulang
+      // halaman nanti (siswa yang sedang ujian tidak perlu login ulang).
+      .catch((error) => isInvalidSession(error) && tokenStore.clear())
       .finally(() => setInitializing(false))
   }, [])
 

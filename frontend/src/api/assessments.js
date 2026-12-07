@@ -37,7 +37,12 @@ export const assessmentsApi = {
   submit: (id, answers) => post(`/assessments/${id}/submit/`, { answers }),
   myAttempt: (id) => get(`/assessments/${id}/my-attempt/`),
   // Pengawasan: simpan jawaban sementara & catat keluar dari halaman ujian.
-  saveDraft: (id, answers) => post(`/assessments/${id}/draft/`, { answers }),
+  // Draf tidak diulang saat server sibuk (noBusyRetry): draf berikutnya selalu dikirim lagi, dan draf lama
+  // yang tiba belakangan bisa menimpa jawaban yang lebih baru.
+  saveDraft: (id, answers) =>
+    api
+      .post(`/assessments/${id}/draft/`, { answers }, { noBusyRetry: true })
+      .then((res) => res.data),
   violation: (id, kind) => post(`/assessments/${id}/violation/`, { kind }),
   // Video interaktif mode latihan: periksa satu checkpoint (benar/salah + pembahasan, lalu terkunci).
   checkpoint: (id, question, checkpoint, response) =>
