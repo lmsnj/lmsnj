@@ -8,6 +8,75 @@ export const REQUIREMENT_FIELDS = [
   { name: 'min_paid_quarter', label: 'Lunas minimal sampai triwulan', max: 4 },
 ]
 
+/**
+ * Syarat otomatis di form acara, ditampilkan sebagai daftar yang bisa ditambah/dihapus.
+ * `field` = field ExamEvent (batas angka) atau `require_homeroom_check` (centang wali kelas);
+ * `initial` = isian awal saat syarat ditambahkan (admin bisa langsung mengubahnya).
+ */
+export const AUTO_REQUIREMENTS = [
+  {
+    key: 'attendance',
+    field: 'min_attendance',
+    label: 'Kehadiran (presensi)',
+    unit: '%',
+    max: 100,
+    initial: '90',
+    hint: 'Dari presensi pertemuan dalam periode hitung.',
+  },
+  {
+    key: 'task_rate',
+    field: 'min_task_rate',
+    label: 'Tugas terkumpul',
+    unit: '%',
+    max: 100,
+    initial: '75',
+    hint: 'Tugas terbit yang tenggatnya sudah lewat dalam periode hitung.',
+  },
+  {
+    key: 'average',
+    field: 'min_average',
+    label: 'Rata-rata nilai',
+    unit: '',
+    max: 100,
+    initial: '75',
+    hint: 'Sama dengan rata-rata di laporan nilai kelas.',
+  },
+  {
+    key: 'paid_quarter',
+    field: 'min_paid_quarter',
+    label: 'Lunas pembayaran sampai triwulan',
+    unit: '',
+    max: 4,
+    initial: '4',
+    hint: 'Dari menu Status Pembayaran.',
+  },
+  {
+    key: 'homeroom',
+    field: 'require_homeroom_check',
+    label: 'Persetujuan wali kelas',
+    unit: '',
+    max: null,
+    initial: true,
+    hint: 'Wali kelas mencentang siswa yang boleh ikut ujian.',
+  },
+]
+
+const isUsed = (form, requirement) =>
+  requirement.max === null ? Boolean(form[requirement.field]) : form[requirement.field] !== ''
+
+/** Syarat otomatis yang sedang dipakai di form, sesuai urutan AUTO_REQUIREMENTS. */
+export const usedAutoRequirements = (form) => AUTO_REQUIREMENTS.filter((r) => isUsed(form, r))
+
+/** Syarat otomatis yang belum dipakai (pilihan "Tambah syarat"). */
+export const unusedAutoRequirements = (form) => AUTO_REQUIREMENTS.filter((r) => !isUsed(form, r))
+
+/** Form setelah syarat ditambah (isian awal) atau dihapus (kosong = tidak dipakai). */
+export function toggleAutoRequirement(form, key, use) {
+  const requirement = AUTO_REQUIREMENTS.find((r) => r.key === key)
+  const off = requirement.max === null ? false : ''
+  return { ...form, [requirement.field]: use ? requirement.initial : off }
+}
+
 const TEXT_FIELDS = ['name', 'academic_year', 'card_note', 'signer_title', 'signer_name']
 const DATE_FIELDS = ['exam_start', 'exam_end', 'period_start', 'period_end']
 

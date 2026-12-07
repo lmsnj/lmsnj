@@ -1,12 +1,20 @@
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { examsApi } from '../../api/exams'
+import Button from '../../components/Button'
 import FormModal from '../../components/FormModal'
 import TextAreaField from '../../components/TextAreaField'
-import TextField from '../../components/TextField'
+import TextField, { inputClass } from '../../components/TextField'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import useGrades from '../../hooks/useGrades'
 import { currentAcademicYear } from '../../utils/academic'
-import { eventToForm, formToPayload, REQUIREMENT_FIELDS } from '../../utils/exams'
+import {
+  eventToForm,
+  formToPayload,
+  toggleAutoRequirement,
+  unusedAutoRequirements,
+  usedAutoRequirements,
+} from '../../utils/exams'
 
 function Checkbox({ label, hint, checked, onChange }) {
   return (
@@ -46,6 +54,8 @@ export default function ExamEventFormModal({ event, onClose, onSaved }) {
   })
 
   const set = (name, value) => setForm({ ...form, [name]: value })
+  const used = usedAutoRequirements(form)
+  const unused = unusedAutoRequirements(form)
   const handleChange = (e) => set(e.target.name, e.target.value)
   const toggleGrade = (grade) =>
     set(
@@ -131,36 +141,78 @@ export default function ExamEventFormModal({ event, onClose, onSaved }) {
       </div>
 
       <Section
-        title="Syarat kartu ujian"
-        hint="Kosongkan batas yang tidak dipakai. Data yang belum ada (mis. presensi belum diisi guru) dianggap memenuhi."
+        title="Syarat otomatis kartu ujian"
+        hint="Tambah hanya syarat yang dipakai. Data yang belum ada (mis. presensi belum diisi guru) dianggap memenuhi. Syarat lain yang diisi petugas (centang/angka) ditambah di halaman acara, bagian Syarat tambahan."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          {REQUIREMENT_FIELDS.map((field) => (
-            <TextField
-              key={field.name}
-              label={field.label}
-              type="number"
-              min={0}
-              max={field.max}
-              name={field.name}
-              value={form[field.name]}
-              onChange={handleChange}
-              error={errors[field.name]}
-              placeholder="Tidak dipakai"
-            />
+        {used.length === 0 && <p className="text-sm text-slate-500">Belum ada syarat otomatis.</p>}
+        <ul className="space-y-3">
+          {used.map((requirement) => (
+            <li key={requirement.key} className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-slate-900">{requirement.label}</p>
+                  <p className="text-xs text-slate-500">{requirement.hint}</p>
+                </div>
+                {requirement.max !== null && (
+                  <label className="flex items-center gap-1.5 text-sm text-slate-600">
+                    min.
+                    <input
+                      type="number"
+                      min={0}
+                      max={requirement.max}
+                      required
+                      aria-label={`Batas minimal ${requirement.label}`}
+                      value={form[requirement.field]}
+                      onChange={(e) => set(requirement.field, e.target.value)}
+                      className={`${inputClass} w-20 ${errors[requirement.field] ? 'ring-red-400' : 'ring-slate-300'}`}
+                    />
+                    {requirement.unit}
+                  </label>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setForm(toggleAutoRequirement(form, requirement.key, false))}
+                  title="Hapus syarat"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                  <span className="sr-only">Hapus syarat {requirement.label}</span>
+                </Button>
+              </div>
+              {errors[requirement.field] && (
+                <p className="mt-1 text-xs text-red-600">{errors[requirement.field]}</p>
+              )}
+              {requirement.key === 'attendance' && (
+                <div className="mt-2">
+                  <Checkbox
+                    label="Sakit dan Izin dihitung hadir"
+                    checked={form.count_excused}
+                    onChange={(value) => set('count_excused', value)}
+                  />
+                </div>
+              )}
+            </li>
           ))}
-        </div>
-        <Checkbox
-          label="Sakit dan Izin dihitung hadir"
-          checked={form.count_excused}
-          onChange={(value) => set('count_excused', value)}
-        />
-        <Checkbox
-          label="Perlu persetujuan wali kelas"
-          hint="Wali kelas mencentang siswa yang boleh ikut ujian (mis. sudah tertib administrasi)."
-          checked={form.require_homeroom_check}
-          onChange={(value) => set('require_homeroom_check', value)}
-        />
+        </ul>
+        {unused.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Pilih syarat otomatis yang ditambahkan"
+              value=""
+              onChange={(e) =>
+                e.target.value && setForm(toggleAutoRequirement(form, e.target.value, true))
+              }
+              className={`${inputClass} ring-slate-300 sm:max-w-xs`}
+            >
+              <option value="">+ Tambah syarat otomatis…</option>
+              {unused.map((requirement) => (
+                <option key={requirement.key} value={requirement.key}>
+                  {requirement.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </Section>
 
       <Section

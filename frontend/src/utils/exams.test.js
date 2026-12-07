@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   changesToRecords,
+  toggleAutoRequirement,
+  unusedAutoRequirements,
+  usedAutoRequirements,
   checkerLabel,
   countEligibility,
   eligibilityStatus,
@@ -159,4 +162,22 @@ test('perubahan -> records API', () => {
       ],
     },
   ])
+})
+
+test('syarat otomatis di form: tambah & hapus', () => {
+  let form = eventToForm(null, '2026/2027')
+  assert.deepEqual(usedAutoRequirements(form), [])
+  assert.equal(unusedAutoRequirements(form).length, 5)
+  form = toggleAutoRequirement(form, 'attendance', true)
+  form = toggleAutoRequirement(form, 'homeroom', true)
+  assert.deepEqual(
+    usedAutoRequirements(form).map((r) => r.key),
+    ['attendance', 'homeroom'],
+  )
+  assert.equal(form.min_attendance, '90')
+  form = toggleAutoRequirement(form, 'attendance', false)
+  assert.equal(formToPayload(form).min_attendance, null)
+  assert.equal(formToPayload(form).require_homeroom_check, true)
+  form = toggleAutoRequirement(form, 'homeroom', false)
+  assert.equal(form.require_homeroom_check, false)
 })
