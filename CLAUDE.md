@@ -648,6 +648,12 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   kelas-mapel miliknya. Ubah/hapus: penulis atau admin.
 - **Laporan nilai kelas** (`apps/tasks/reports.py`): dibangun dari `build_gradebook`, jadi rata-ratanya
   sama dengan rekap guru. Akses: admin dan wali kelas (hanya kelasnya).
+- **Rekap asesmen** (`apps/assessments/recap.py`, `recap_views.py`; tab "Nilai Asesmen" & "Asesmen Semua Kelas" di
+  `pages/ReportPage.jsx` -> `pages/AssessmentRecap.jsx`): baca saja, asesmen TERBIT. Per kelas = siswa x asesmen (per mapel)
+  + rata-rata per mapel; nilai sel = `final_result` (sama dengan layar guru), rata-rata hanya dari nilai yang ada. Akses
+  sama dengan Laporan Nilai (admin, wali kelas untuk kelasnya). "Asesmen Semua Kelas" (admin): asesmen kembar = mapel +
+  judul (huruf besar/spasi diabaikan) + tahun ajaran sama, mis. hasil Salin ke Kelas Lain. Laporan Nilai tugas & syarat
+  kartu ujian `min_average` TIDAK memakai nilai asesmen (menunggu Tahap 7).
 - **Sesi mengajar:** mode `offline` (ruang) atau `online` (wajib link). Guru pengampu yang mengatur.
 - **Presensi** (`apps/attendance`): satu `Attendance` = satu siswa di satu sesi mengajar (status H/S/I/A,
   unik per sesi-siswa, PROTECT — sesi berisi presensi tidak bisa dihapus). Diisi guru pengampu (atau
@@ -836,6 +842,8 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/gradebook/{teaching_assignment_id}/` dan `.../export/` (CSV) | Guru pengampu/admin |
 | CRUD   | `/api/announcements/` (`?teaching_assignment=<id>` atau `school`) | Baca: semua (sekolah + kelas-mapelnya). Buat: admin & guru. Ubah/hapus: penulis/admin |
 | GET    | `/api/reports/classrooms/{id}/` dan `.../export/` (CSV) | Admin & wali kelas |
+| GET    | `/api/reports/classrooms/{id}/assessments/` dan `.../export/` (Excel) | Admin & wali kelas: rekap asesmen satu kelas |
+| GET    | `/api/reports/assessments/`, `/api/reports/assessments/{id}/` dan `.../export/` (Excel) | Admin: grup asesmen (mapel + judul + tahun ajaran) / rekap satu asesmen di semua kelasnya |
 | CRUD   | `/api/sessions/` (filter `teaching_assignment`, `starts_at__gte/lte`) | Seperti materi; ada `attendance_count` |
 | GET/PUT | `/api/sessions/{id}/attendance/` (PUT `records: [{student, status, note}]`) | Guru pengampu/admin |
 | GET    | `/api/attendance/summary/` (`classroom` ATAU `teaching_assignment`, `date_from`, `date_to`) | Lihat aturan presensi |

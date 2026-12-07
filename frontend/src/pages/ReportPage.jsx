@@ -10,9 +10,11 @@ import SelectField from '../components/SelectField'
 import Spinner from '../components/Spinner'
 import useAuth from '../hooks/useAuth'
 import useFetch from '../hooks/useFetch'
+import { useTabs } from '../hooks/useTabs'
 import { ALL, toOptions } from '../utils/academic'
 import { isAdminRole } from '../utils/constants'
 import { formatScore } from '../utils/tasks'
+import { AssessmentGroupRecap, ClassAssessmentRecap } from './AssessmentRecap'
 
 // Warna nilai: merah < 70 (di bawah KKM umum), hijau >= 85.
 function scoreClass(value) {
@@ -116,10 +118,18 @@ function ReportTable({ classroomId }) {
   )
 }
 
+const CLASS_TABS = [
+  { id: 'tugas', label: 'Nilai Tugas' },
+  { id: 'asesmen', label: 'Nilai Asesmen' },
+]
+// Admin juga bisa melihat satu asesmen di semua kelas (mis. PTS Bahasa Indonesia semua jurusan).
+const ADMIN_TABS = [...CLASS_TABS, { id: 'lintas-kelas', label: 'Asesmen Semua Kelas' }]
+
 // Laporan nilai per kelas. Admin: semua kelas. Guru: hanya kelas yang ia walikan.
 export default function ReportPage() {
   const { user } = useAuth()
   const isAdmin = isAdminRole(user.role)
+  const [tab, tabsBar] = useTabs(isAdmin ? ADMIN_TABS : CLASS_TABS)
   const classrooms = useFetch(
     classroomsApi.list,
     isAdmin ? ALL : { ...ALL, homeroom_teacher: user.id },
@@ -133,9 +143,12 @@ export default function ReportPage() {
     <>
       <PageHeader
         title={isAdmin ? 'Laporan Nilai Kelas' : 'Laporan Kelas Wali'}
-        description="Rekap rata-rata nilai tugas setiap siswa per mata pelajaran."
+        description="Rekap nilai tugas dan nilai asesmen setiap siswa per mata pelajaran."
       />
-      {classrooms.loading && !classrooms.data ? (
+      {tabsBar}
+      {tab === 'lintas-kelas' ? (
+        <AssessmentGroupRecap />
+      ) : classrooms.loading && !classrooms.data ? (
         <div className="py-10 text-center text-brand-600">
           <Spinner />
         </div>
@@ -152,10 +165,12 @@ export default function ReportPage() {
             className="mb-4 sm:max-w-sm"
             aria-label="Pilih kelas"
           />
-          {classroomId ? (
-            <ReportTable key={classroomId} classroomId={classroomId} />
-          ) : (
+          {!classroomId ? (
             <EmptyState title="Pilih kelas untuk melihat laporannya" />
+          ) : tab === 'asesmen' ? (
+            <ClassAssessmentRecap key={classroomId} classroomId={classroomId} />
+          ) : (
+            <ReportTable key={classroomId} classroomId={classroomId} />
           )}
         </>
       )}
