@@ -706,6 +706,12 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   `show_answers` (`key_revealed`). Batas waktu = mulai + durasi (maks. tenggat); lewat batas tetap
   disimpan tapi `is_late`. Esai kosong = 0, esai berisi dinilai guru; `Attempt.score` terisi setelah
   semua jawaban dinilai.
+- **Salin asesmen ke kelas lain** (`apps/assessments/sharing.py`, `pages/guru/CopyAssessmentModal.jsx`, tombol di
+  halaman detail asesmen): untuk mapel lintas jurusan (mis. Bahasa Indonesia). Tujuan = `materials.sharing.copy_targets`
+  (mapel sama, kelas lain, boleh kelas guru lain), banyak kelas sekaligus. Tiap kelas mendapat salinan SENDIRI (bukan
+  asesmen bersama): pengaturan + soal + kunci + gambar/video (file baru), DRAF, tanpa pengerjaan. `due_at` kosong =
+  tenggat asal (wajib diisi jika sudah lewat), tenggat remedial ikut bergeser. `exam_event` ikut hanya jika acara
+  mencakup kelas tujuan (`event_covers`, dipakai juga serializer). Semua atau tidak sama sekali.
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan
@@ -848,6 +854,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/chat/conversations/contacts/`, `.../unread-count/` | Login |
 | CRUD   | `/api/assessments/` | Seperti tugas; untuk siswa ada `my_attempt` |
 | GET    | `/api/assessments/{id}/questions/`, `.../results/` | Guru pengampu/admin |
+| GET/POST | `/api/assessments/{id}/copy-targets/`, `.../copy/` (`targets: [id pengampu]`, `due_at` opsional) | Guru tim: salin asesmen ke kelas lain (mapel sama) sebagai draf |
 | GET    | `/api/assessments/{id}/results-export/?file=xlsx\|csv` | Guru pengampu/admin: unduh rekap nilai (`export.py`; data sama dengan `results`, + nilai per soal) |
 | POST/GET | `/api/assessments/{id}/start/` (`token` jika ada `exam_event`, `remedial`), `.../submit/`, `.../my-attempt/`, `.../draft/`, `.../violation/` | Siswa |
 | CRUD   | `/api/assessment-questions/` (soal interaktif: `spec`, `scoring_mode`; baca `content`, `key`) | Guru pengampu (terkunci setelah ada pengerjaan) |

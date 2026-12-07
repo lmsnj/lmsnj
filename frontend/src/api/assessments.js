@@ -20,6 +20,12 @@ export const assessmentsApi = {
       .get(`/assessments/${id}/results-export/`, { params: { file }, responseType: 'blob' })
       .then((res) => res.data),
 
+  // Salin ke kelas lain (mapel sama) sebagai draf. copyTargets = [{ teaching_assignment,
+  // classroom_name, academic_year, grade, teachers, exam_event }]; due_at kosong = tenggat asal.
+  copyTargets: (id) => get(`/assessments/${id}/copy-targets/`),
+  copy: (id, targets, dueAt) =>
+    post(`/assessments/${id}/copy/`, { targets, ...(dueAt ? { due_at: dueAt } : {}) }),
+
   // Siswa: mulai/lanjutkan, kumpulkan, lihat hasil.
   // token: dari kartu peserta ujian, wajib jika asesmen ditautkan ke acara ujian (exam_event).
   // remedial: true = mulai percobaan remedial (hanya jika hasil berstatus remedial).

@@ -4,7 +4,7 @@ from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
@@ -12,15 +12,17 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.academics.filters import TeamContentFilter
+from apps.academics.models import TeachingAssignment
 from apps.academics.selectors import team_assignments_for, team_assignments_for_request
 from apps.accounts.models import Role, User
 from apps.accounts.permissions import ContentPermission, IsAdminOrTeacher, IsStudent, IsTeacher
 from apps.common.excel import import_response, is_dry_run, template_response
 from apps.common.files import file_response
 from apps.common.mixins import ProtectedDeleteMixin
+from apps.materials.sharing import copy_targets
 from apps.schools.context import active_school
 
-from . import interactive
+from . import interactive, sharing
 from .export import XLSX_CONTENT_TYPE, export_filename, results_csv, results_rows, results_xlsx
 from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
@@ -31,6 +33,7 @@ from .question_word_template import build_word_template
 from .results import final_result, max_score_of
 from .serializers import (
     AssessmentSerializer,
+    CopyAssessmentSerializer,
     GradeSerializer,
     QuestionSerializer,
     StudentQuestionSerializer,
@@ -178,6 +181,52 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             items = parse_excel(request.FILES.get("file"))
         rows = prepare(assessment, request, items, zip_images, image_errors)
         return import_response(preview(rows), is_dry_run(request), lambda: save_imported(rows, zip_images))
+
+    @action(detail=True, url_path="copy-targets", permission_classes=[IsTeacher])
+    def copy_targets(self, request, pk=None):
+        """Kelas lain (mapel sama, sekolah ini) tujuan Salin ke Kelas Lain; `exam_event` = acara ujian
+        ikut tersalin ke kelas itu."""
+        assessment = self.get_object()
+        event = assessment.exam_event
+        targets = copy_targets(assessment.teaching_assignment, active_school(request))
+        classrooms = {
+            ta.id: ta.classroom
+            for ta in TeachingAssignment.objects.filter(
+                pk__in=[t["teaching_assignment"] for t in targets]
+            ).select_related("classroom")
+        }
+        for target in targets:
+            classroom = classrooms[target["teaching_assignment"]]
+            target["grade"] = classroom.grade
+            target["exam_event"] = bool(event and sharing.event_covers(event, classroom))
+        return Response(targets)
+
+    @action(detail=True, methods=["post"], permission_classes=[IsTeacher])
+    def copy(self, request, pk=None):
+        """{targets: [id pengampu], due_at?} - salin asesmen (pengaturan + soal + gambar) ke kelas lain
+        sebagai draf."""
+        assessment = self.get_object()
+        serializer = CopyAssessmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        allowed = {
+            t["teaching_assignment"]
+            for t in copy_targets(assessment.teaching_assignment, active_school(request))
+        }
+        chosen = list(dict.fromkeys(data["targets"]))
+        if any(target_id not in allowed for target_id in chosen):
+            raise ValidationError({"targets": "Kelas tujuan harus kelas lain dengan mapel yang sama."})
+        due_at = data.get("due_at")
+        if not due_at and assessment.due_at <= timezone.now():
+            raise ValidationError({"due_at": "Tenggat asesmen asal sudah lewat. Isi tenggat baru."})
+        targets = TeachingAssignment.objects.filter(pk__in=chosen).select_related("classroom")
+        targets = sorted(targets, key=lambda ta: ta.classroom.name)
+        copies = sharing.copy_assessment(assessment, targets, request.user, due_at)
+        names = ", ".join(ta.classroom.name for ta in targets)
+        return Response(
+            {"copied": len(copies), "detail": f"Asesmen disalin ke {names} sebagai draf."},
+            status=status.HTTP_201_CREATED,
+        )
 
     @action(detail=True, methods=["post"], permission_classes=[IsStudent])
     def start(self, request, pk=None):

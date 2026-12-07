@@ -12,6 +12,7 @@ from .images import images_data
 from .models import INTERACTIVE_KINDS, Assessment, ImageSlot, Question, QuestionKind, ViolationKind
 from .results import final_result, max_score_of
 from .services import ensure_editable, ensure_publishable
+from .sharing import event_covers
 
 MAX_CHOICES = 6
 DEFAULT_CATEGORY_LABELS = ["Benar", "Salah"]
@@ -351,11 +352,7 @@ class AssessmentSerializer(serializers.ModelSerializer):
         if event is None or assignment is None:
             return
         classroom = assignment.classroom
-        if (
-            event.school_id != classroom.school_id
-            or event.academic_year != classroom.academic_year
-            or (event.grades and classroom.grade not in event.grades)
-        ):
+        if not event_covers(event, classroom):
             raise serializers.ValidationError(
                 {"exam_event": f"Kelas {classroom.name} tidak ikut acara ujian ini."}
             )
@@ -389,6 +386,17 @@ class AssessmentSerializer(serializers.ModelSerializer):
                 )
             ensure_publishable(self.instance)
         return attrs
+
+
+class CopyAssessmentSerializer(serializers.Serializer):
+    targets = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=50)
+    # Kosong = tenggat asal (wajib diisi jika tenggat asal sudah lewat).
+    due_at = serializers.DateTimeField(required=False, allow_null=True)
+
+    def validate_due_at(self, value):
+        if value and value <= timezone.now():
+            raise serializers.ValidationError("Tenggat harus di masa yang akan datang.")
+        return value
 
 
 class SubmitAnswerSerializer(serializers.Serializer):

@@ -3,6 +3,7 @@ import {
   ArrowUp,
   ChevronDown,
   Clapperboard,
+  Copy,
   FileSpreadsheet,
   FileText,
   FileUp,
@@ -40,6 +41,7 @@ import { getErrorMessage, getFieldErrors } from '../../utils/errors'
 import { formatDate } from '../../utils/media'
 import { formatScore } from '../../utils/tasks'
 import AssessmentFormModal from './AssessmentFormModal'
+import CopyAssessmentModal from './CopyAssessmentModal'
 import GradeAttemptModal from './GradeAttemptModal'
 import ImportQuestionsModal from './ImportQuestionsModal'
 import QuestionFormModal from './QuestionFormModal'
@@ -386,7 +388,7 @@ export default function AssessmentEditorPage() {
   const navigate = useNavigate()
   const assessment = useFetch(assessmentsApi.get, id)
   const [tab, tabsBar] = useTabs(TABS)
-  const [dialog, setDialog] = useState(null) // 'edit' | 'delete'
+  const [dialog, setDialog] = useState(null) // 'edit' | 'copy' | 'delete'
   const [notice, setNotice] = useState({ type: 'success', text: '' })
 
   if (assessment.error) {
@@ -441,6 +443,15 @@ export default function AssessmentEditorPage() {
             <Button variant="secondary" onClick={() => setDialog('edit')}>
               Ubah Info
             </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setDialog('copy')}
+              disabled={!a.question_count}
+              title={a.question_count ? undefined : 'Tambahkan soal dulu'}
+            >
+              <Copy className="size-4" aria-hidden="true" />
+              Salin ke Kelas Lain
+            </Button>
             <Button variant="danger" onClick={() => setDialog('delete')}>
               Hapus
             </Button>
@@ -474,6 +485,16 @@ export default function AssessmentEditorPage() {
             setDialog(null)
             setNotice({ type: 'success', text: 'Info asesmen diperbarui.' })
             assessment.reload()
+          }}
+        />
+      )}
+      {dialog === 'copy' && (
+        <CopyAssessmentModal
+          assessment={a}
+          onClose={() => setDialog(null)}
+          onCopied={(detail) => {
+            setDialog(null)
+            setNotice({ type: 'success', text: detail })
           }}
         />
       )}
