@@ -165,6 +165,15 @@ export default function StudentAssessmentPage() {
     [assessment],
   )
 
+  // Pengawas menghapus pengerjaan (Ulang dari Awal): kembali ke layar mulai.
+  const handleReset = useCallback(() => {
+    setSession(null)
+    setError(
+      'Pengerjaan Anda diulang dari awal oleh pengawas. Tekan tombol mulai untuk mengerjakan lagi.',
+    )
+    assessment.reload()
+  }, [assessment])
+
   if (assessment.error) {
     return (
       <Alert type="error">
@@ -208,6 +217,7 @@ export default function StudentAssessmentPage() {
           assessment={a}
           data={session}
           onSubmitted={handleSubmitted}
+          onReset={handleReset}
         />
       ) : current ? (
         <ResultView assessment={a} data={session} onRemedial={() => setConfirmMode('remedial')} />

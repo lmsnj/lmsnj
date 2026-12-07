@@ -723,6 +723,15 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   `start` mengirim soal teracak (blok grup stimulus tidak dipisah) + `choice_order` per soal PG/PG kompleks (nomor
   pilihan asli per posisi tampil). Frontend `utils/exam.js::displayChoices`: huruf = posisi tampil, jawaban & pintasan
   A-E tetap nomor ASLI, jadi penilaian, kunci, `answer_sheet`, rekap tidak berubah (tampilan hasil memakai urutan asli).
+- **Panel pengawas** (`apps/assessments/proctoring.py`, tab "Pengawasan" di halaman asesmen guru -> `pages/guru/ProctorTab.jsx`,
+  fungsi murni `utils/proctoring.js`): guru tim & admin melihat tiap siswa (belum mulai / mengerjakan / tidak terhubung /
+  waktu habis / selesai, jumlah dijawab & ragu-ragu, sisa waktu, keluar halaman), dibaca ulang tiap 10 detik.
+  `Attempt.last_seen_at` diisi saat simpan draf; halaman ujian menyimpan draf minimal tiap 30 detik (heartbeat), "terhubung" =
+  ≤75 detik. Tindakan (`ProctorAction`, catatan baca saja di admin Django): **tambah waktu** (`Attempt.extra_minutes`, ditambahkan
+  ke `deadline`, boleh melewati tenggat; jika sudah habis dihitung dari sekarang; respons draf mengirim `deadline` baru ke
+  siswa), **buka kembali** (jawaban akhir -> draf, nilai & `violation_count` dinolkan, catatan keluar halaman tetap; sisa waktu
+  minimal N menit), **ulang dari awal** (pengerjaan dihapus; ditolak jika tenggat utama lewat; halaman siswa menerima 404 lalu
+  kembali ke layar mulai).
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan
@@ -869,6 +878,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/assessments/{id}/questions/`, `.../results/` | Guru pengampu/admin |
 | GET/POST | `/api/assessments/{id}/copy-targets/`, `.../copy/` (`targets: [id pengampu]`, `due_at` opsional) | Guru tim: salin asesmen ke kelas lain (mapel sama) sebagai draf |
 | GET    | `/api/assessments/{id}/results-export/?file=xlsx\|csv` | Guru pengampu/admin: unduh rekap nilai (`export.py`; data sama dengan `results`, + nilai per soal) |
+| GET/POST | `/api/assessments/{id}/monitor/`, `.../proctor/` (`action` add_time/reopen/reset, `students`, `minutes`) | Guru tim & admin: panel pengawas |
 | POST/GET | `/api/assessments/{id}/start/` (`token` jika ada `exam_event`, `remedial`), `.../submit/`, `.../my-attempt/`, `.../draft/`, `.../violation/` | Siswa |
 | CRUD   | `/api/assessment-questions/` (soal interaktif: `spec`, `scoring_mode`; baca `content`, `key`) | Guru pengampu (terkunci setelah ada pengerjaan) |
 | POST/DELETE | `/api/assessment-questions/{id}/images/` (`slot` stimulus/question/choice/video, `index`, `file`) | Guru pengampu |

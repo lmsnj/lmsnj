@@ -44,6 +44,7 @@ import AssessmentFormModal from './AssessmentFormModal'
 import CopyAssessmentModal from './CopyAssessmentModal'
 import GradeAttemptModal from './GradeAttemptModal'
 import ImportQuestionsModal from './ImportQuestionsModal'
+import ProctorTab from './ProctorTab'
 import QuestionFormModal from './QuestionFormModal'
 
 // Soal interaktif yang bisa ditambahkan (menu "+ Soal Interaktif").
@@ -57,6 +58,7 @@ const INTERACTIVE_MENU = [
 const TABS = [
   { id: 'soal', label: 'Soal' },
   { id: 'hasil', label: 'Hasil' },
+  { id: 'pengawasan', label: 'Pengawasan' },
 ]
 
 function QuestionsTab({ assessment, onChanged }) {
@@ -484,6 +486,7 @@ export default function AssessmentEditorPage() {
       {tabsBar}
       {tab === 'soal' && <QuestionsTab assessment={a} onChanged={assessment.reload} />}
       {tab === 'hasil' && <ResultsTab assessment={a} />}
+      {tab === 'pengawasan' && <ProctorTab assessment={a} />}
 
       {dialog === 'edit' && (
         <AssessmentFormModal

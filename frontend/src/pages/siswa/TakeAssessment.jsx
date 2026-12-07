@@ -41,6 +41,9 @@ import {
 import { isInteractive } from '../../utils/interactive'
 
 const DRAFT_SYNC_MS = 1500
+// Simpan berkala walau tidak ada jawaban baru: tanda "masih terhubung" di panel pengawas dan cara
+// menerima tambahan waktu dari pengawas.
+const HEARTBEAT_MS = 30000
 // Ukuran huruf soal (A- / A / A+). Isi soal memakai satuan em agar ikut membesar.
 const FONT_SIZES = ['15px', '17px', '19px', '22px']
 const DEFAULT_FONT = 1
@@ -445,8 +448,9 @@ function AnswerArea({ question, value, number, onChange, ...extra }) {
  * Mode ujian bergaya simulasi TKA: sidebar nomor soal + satu soal per layar. Tampil menutupi
  * seluruh aplikasi (menu disembunyikan) dan diawasi useExamGuard.
  * `onSubmitted(result)` dipanggil setelah dikumpulkan (manual, waktu habis, atau otomatis).
+ * `onReset()` dipanggil jika pengawas menghapus pengerjaan ini (Ulang dari Awal).
  */
-export default function TakeAssessment({ assessment, data, onSubmitted }) {
+export default function TakeAssessment({ assessment, data, onSubmitted, onReset }) {
   const { user } = useAuth()
   const attempt = data.attempt
   const questions = data.questions
@@ -473,6 +477,8 @@ export default function TakeAssessment({ assessment, data, onSubmitted }) {
   const [isFullscreen, setIsFullscreen] = useState(() => Boolean(document.fullscreenElement))
   // Selisih jam perangkat dengan jam server, agar timer tidak tertipu jam HP yang salah.
   const [clockOffset] = useState(() => new Date(data.server_time).getTime() - Date.now())
+  // Batas waktu bisa bertambah jika pengawas menambah waktu (dikirim balik saat menyimpan draf).
+  const [deadline, setDeadline] = useState(attempt.deadline)
   const shared = useMemo(() => sharedStimuli(questions), [questions])
   // Video mode latihan: hasil checkpoint yang sudah diperiksa server, per soal.
   const [checkpointResults, setCheckpointResults] = useState(data.checkpoints ?? {})
@@ -480,15 +486,38 @@ export default function TakeAssessment({ assessment, data, onSubmitted }) {
 
   const answersRef = useRef(answers)
   const flagsRef = useRef(flags)
+  const finishedRef = useRef(false)
+  const syncDraft = useCallback(
+    () =>
+      assessmentsApi
+        .saveDraft(assessment.id, toPayload(questions, answersRef.current, flagsRef.current))
+        .then((res) => res?.deadline && setDeadline(res.deadline))
+        .catch((err) => {
+          // 404 = pengerjaan dihapus pengawas (Ulang dari Awal). Error lain (koneksi) diabaikan:
+          // draf berikutnya dikirim lagi.
+          if (err.response?.status === 404 && !finishedRef.current) {
+            finishedRef.current = true
+            setFinished(true)
+            writeStorage(draftKey(attempt.id), undefined)
+            exitFullscreen()
+            onReset?.()
+          }
+        }),
+    [assessment.id, questions, attempt.id, onReset],
+  )
   useEffect(() => {
     answersRef.current = answers
     flagsRef.current = flags
     // Simpan juga ke server (dipakai jika jawaban dikumpulkan otomatis atau pindah perangkat).
-    const timer = setTimeout(() => {
-      assessmentsApi.saveDraft(assessment.id, toPayload(questions, answers, flags)).catch(() => {})
-    }, DRAFT_SYNC_MS)
+    const timer = setTimeout(syncDraft, DRAFT_SYNC_MS)
     return () => clearTimeout(timer)
-  }, [answers, flags, assessment.id, questions])
+  }, [answers, flags, syncDraft])
+
+  useEffect(() => {
+    if (finished) return undefined
+    const beat = setInterval(syncDraft, HEARTBEAT_MS)
+    return () => clearInterval(beat)
+  }, [finished, syncDraft])
 
   useEffect(() => {
     if (!finished) writeStorage(draftKey(attempt.id), { answers, flags, current })
@@ -509,6 +538,7 @@ export default function TakeAssessment({ assessment, data, onSubmitted }) {
 
   const finish = useCallback(
     (result) => {
+      finishedRef.current = true
       setFinished(true)
       writeStorage(draftKey(attempt.id), undefined)
       exitFullscreen()
@@ -522,9 +552,7 @@ export default function TakeAssessment({ assessment, data, onSubmitted }) {
       setWarning(kind)
       // Kirim jawaban terbaru dulu, agar pengumpulan otomatis memakai jawaban paling baru.
       // Jika gagal, pelanggaran tetap dilaporkan (memakai jawaban sementara terakhir di server).
-      await assessmentsApi
-        .saveDraft(assessment.id, toPayload(questions, answersRef.current, flagsRef.current))
-        .catch(() => {})
+      await syncDraft()
       try {
         const res = await assessmentsApi.violation(assessment.id, kind)
         if (res.attempt.status === 'in_progress') setViolations(res.attempt.violation_count)
@@ -533,7 +561,7 @@ export default function TakeAssessment({ assessment, data, onSubmitted }) {
         // Gagal terhubung: peringatan tetap tampil; pencatatan dicoba lagi pada kejadian berikutnya.
       }
     },
-    [assessment.id, questions, finish],
+    [assessment.id, syncDraft, finish],
   )
 
   const blocker = useExamGuard({
@@ -642,7 +670,7 @@ export default function TakeAssessment({ assessment, data, onSubmitted }) {
           </p>
         </div>
         <FontSizeControl value={fontSize} onChange={setFontSize} />
-        <Countdown deadline={attempt.deadline} clockOffset={clockOffset} onExpire={submit} />
+        <Countdown deadline={deadline} clockOffset={clockOffset} onExpire={submit} />
       </header>
 
       <div className="flex min-h-0 flex-1">

@@ -147,7 +147,8 @@ def save_draft(attempt, answers):
         {q.id: q for q in attempt.assessment.questions.all()}, answers, attempt.checkpoint_answers
     )
     attempt.draft_answers = [{"question": qid, **value} for qid, value in given.items()]
-    attempt.save(update_fields=["draft_answers"])
+    attempt.last_seen_at = timezone.now()
+    attempt.save(update_fields=["draft_answers", "last_seen_at"])
     return attempt
 
 

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Answer, Assessment, Attempt, Question
+from .models import Answer, Assessment, Attempt, ProctorAction, Question
 
 
 class QuestionInline(admin.TabularInline):
@@ -22,3 +22,17 @@ class AttemptAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Answer)
+
+
+@admin.register(ProctorAction)
+class ProctorActionAdmin(admin.ModelAdmin):
+    """Baca saja: riwayat tindakan pengawas."""
+
+    list_display = ["created_at", "assessment", "student", "kind", "minutes", "actor"]
+    list_filter = ["kind"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

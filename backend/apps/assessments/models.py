@@ -199,6 +199,10 @@ class Attempt(models.Model):
     # Video interaktif mode latihan: jawaban checkpoint yang sudah diperiksa server (sudah melihat
     # benar/salah) dikunci di sini agar tidak bisa diganti. {question_id: {checkpoint_id: jawaban}}
     checkpoint_answers = models.JSONField("jawaban checkpoint terkunci", default=dict, blank=True)
+    # Tambahan waktu dari pengawas (menit), di atas durasi/tenggat. Lihat proctoring.py.
+    extra_minutes = models.PositiveIntegerField("tambahan waktu (menit)", default=0)
+    # Terakhir perangkat siswa menghubungi server (simpan jawaban sementara), untuk panel pengawas.
+    last_seen_at = models.DateTimeField("terakhir aktif", null=True, blank=True)
 
     class Meta:
         verbose_name = "pengerjaan"
@@ -216,8 +220,9 @@ class Attempt(models.Model):
         """Batas waktu mengerjakan: mulai + durasi, tetapi tidak melewati tenggat (remedial: tenggat remedial)."""
         due = self.assessment.due_at if self.number == 1 else self.assessment.last_due_at
         if self.assessment.duration_minutes:
-            return min(self.started_at + timedelta(minutes=self.assessment.duration_minutes), due)
-        return due
+            due = min(self.started_at + timedelta(minutes=self.assessment.duration_minutes), due)
+        # Tambahan waktu pengawas boleh melewati tenggat (mis. listrik lab padam).
+        return due + timedelta(minutes=self.extra_minutes)
 
 
 class Answer(models.Model):
@@ -247,6 +252,30 @@ class ViolationKind(models.TextChoices):
     BLUR = "blur", "Membuka jendela lain"
     FULLSCREEN_EXIT = "fullscreen_exit", "Keluar dari layar penuh"
     NAVIGATE = "navigate", "Meninggalkan halaman ujian"
+
+
+class ProctorAction(models.Model):
+    """Catatan tindakan pengawas (tambah waktu, buka kembali, ulang dari awal) agar bisa ditelusuri.
+    Menyimpan asesmen & siswa langsung karena "ulang dari awal" menghapus pengerjaannya."""
+
+    class Kind(models.TextChoices):
+        ADD_TIME = "add_time", "Tambah waktu"
+        REOPEN = "reopen", "Buka kembali"
+        RESET = "reset", "Ulang dari awal"
+
+    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="proctor_actions")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    kind = models.CharField("tindakan", max_length=10, choices=Kind.choices)
+    minutes = models.PositiveIntegerField("menit", default=0)
+    created_at = models.DateTimeField("waktu", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "tindakan pengawas"
+        verbose_name_plural = "tindakan pengawas"
+        ordering = ["-created_at"]
 
 
 class AttemptEvent(models.Model):

@@ -22,7 +22,7 @@ from apps.common.mixins import ProtectedDeleteMixin
 from apps.materials.sharing import copy_targets
 from apps.schools.context import active_school
 
-from . import interactive, sharing, shuffle
+from . import interactive, proctoring, sharing, shuffle
 from .export import XLSX_CONTENT_TYPE, export_filename, results_csv, results_rows, results_xlsx
 from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
@@ -276,8 +276,9 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         """Simpan jawaban sementara (otomatis beberapa detik sekali saat siswa mengerjakan)."""
         serializer = SubmitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        save_draft(self._my_open_attempt(request), serializer.validated_data["answers"])
-        return Response({"saved": True})
+        attempt = save_draft(self._my_open_attempt(request), serializer.validated_data["answers"])
+        # Batas waktu terbaru: bisa bertambah jika pengawas menambah waktu.
+        return Response({"saved": True, "deadline": attempt.deadline, "server_time": timezone.now()})
 
     @action(detail=True, methods=["post"], permission_classes=[IsStudent])
     def checkpoint(self, request, pk=None):
@@ -340,6 +341,46 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 "answers_revealed": reveal,
             }
         )
+
+    @action(detail=True, permission_classes=[IsAdminOrTeacher])
+    def monitor(self, request, pk=None):
+        """Panel pengawas: keadaan setiap siswa saat ini (dibaca ulang berkala oleh halaman guru)."""
+        return Response(proctoring.monitor(self.get_object()))
+
+    @action(detail=True, methods=["post"], permission_classes=[IsAdminOrTeacher])
+    def proctor(self, request, pk=None):
+        """{action: add_time|reopen|reset, students: [id], minutes} - tindakan pengawas."""
+        assessment = self.get_object()
+        ids = request.data.get("students")
+        if not isinstance(ids, list) or not ids:
+            raise ValidationError({"students": "Pilih siswa."})
+        students = list(
+            assessment.teaching_assignment.classroom.students.filter(
+                pk__in=[i for i in ids if str(i).isdigit()]
+            )
+        )
+        if len(students) != len(set(ids)):
+            raise ValidationError({"students": "Ada siswa yang bukan anggota kelas ini."})
+        messages, errors = [], []
+        for student in students:
+            try:
+                messages.append(
+                    proctoring.apply(
+                        assessment,
+                        student,
+                        request.data.get("action"),
+                        request.data.get("minutes"),
+                        request.user,
+                    )
+                )
+            except ValidationError:
+                if len(students) == 1:
+                    raise
+                errors.append(student.full_name)
+        detail = " ".join(messages) if len(messages) <= 3 else f"Berhasil untuk {len(messages)} siswa."
+        if errors:
+            detail += f" Dilewati: {', '.join(errors)}."
+        return Response({"detail": detail, "done": len(messages)})
 
     @action(detail=True, permission_classes=[IsAdminOrTeacher])
     def results(self, request, pk=None):

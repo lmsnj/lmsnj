@@ -20,6 +20,11 @@ export const assessmentsApi = {
       .get(`/assessments/${id}/results-export/`, { params: { file }, responseType: 'blob' })
       .then((res) => res.data),
 
+  // Panel pengawas: keadaan setiap siswa, dan tindakan action = 'add_time' | 'reopen' | 'reset'.
+  monitor: (id) => get(`/assessments/${id}/monitor/`),
+  proctor: (id, action, students, minutes) =>
+    post(`/assessments/${id}/proctor/`, { action, students, ...(minutes ? { minutes } : {}) }),
+
   // Salin ke kelas lain (mapel sama) sebagai draf. copyTargets = [{ teaching_assignment,
   // classroom_name, academic_year, grade, teachers, exam_event }]; due_at kosong = tenggat asal.
   copyTargets: (id) => get(`/assessments/${id}/copy-targets/`),
