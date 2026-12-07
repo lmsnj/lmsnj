@@ -681,6 +681,11 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   dihapus. Aturan lolos `services.requirement_check` = `utils/exams.js::mergeRequirementCheck`. Eligibility mengirim
   `editable_requirements` + `can_homeroom`; PUT records boleh berisi `requirements: [{requirement, checked, value,
   not_applicable}]` (dicek `services.can_check`). Jenis terkunci setelah ada isian. Menu guru: "Syarat & Kartu Ujian".
+  **Isi lewat Excel** (`excel.py`, `test_excel.py`; tombol "Isi Syarat lewat Excel" -> `ImportExcelModal kind="exam-events/<id>"`):
+  template per pengguna = siswa kelas yang boleh ia buka + HANYA kolom syarat miliknya (+ Persetujuan Wali Kelas), terisi
+  data saat ini (dropdown Sudah/Belum/Tidak berlaku, angka; sel abu-abu = bukan tugasnya). Impor: dicocokkan kolom ID
+  (cadangan NIS), sel kosong = tidak diubah, semua kolom syarat acara dikenali (isian di kolom bukan tugasnya = error),
+  hanya baris berubah yang ditampilkan, disimpan lewat `save_participants` (semua atau tidak sama sekali).
   Cetak kartu: `/cetak/kartu-ujian/:id?kelas=` (`ExamCardsPrintPage`, DI LUAR
   `DashboardLayout` agar header/menu tidak ikut tercetak; 8 kartu per A4, `@page` di `index.css`).
   **Token kartu:** `ExamParticipant.token` (6 karakter tanpa 0/O/1/I, unik per acara) dibuat saat endpoint
@@ -833,6 +838,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET/POST | `/api/payments/import-template/`, `/api/payments/import/` | Admin |
 | CRUD   | `/api/exam-events/` | Baca: admin & guru. Tulis: admin |
 | GET    | `/api/exam-events/{id}/classrooms/` | Admin & petugas syarat tambahan (semua kelas acara), wali kelas (kelasnya) |
+| GET/POST | `/api/exam-events/{id}/import-template/`, `.../import/` (multipart `file`, `dry_run`) | Admin, wali kelas, petugas: template/impor Excel kelengkapan syarat (kolom sesuai hak isi) |
 | CRUD   | `/api/exam-requirements/?event=` (`label`, `kind` check/number, `minimum`, `unit`, `allow_not_applicable`, `checker` admin/homeroom/users, `checkers`), `.../reorder/` (`event`, `requirements`) | Admin: syarat tambahan kartu ujian |
 | GET/PUT | `/api/exam-events/{id}/eligibility/` (GET `?classroom=`; PUT `classroom`, `records: [{student, homeroom_checked, exempted, exemption_reason, room, requirements}]`) | Admin; wali kelas `homeroom_checked` + syarat wali; petugas hanya syaratnya |
 | GET    | `/api/exam-events/{id}/cards/?classroom=` | Admin & wali kelas: data kartu siswa yang layak (+ token) |

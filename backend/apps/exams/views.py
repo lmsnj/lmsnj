@@ -8,10 +8,11 @@ from rest_framework.response import Response
 
 from apps.accounts.models import Role, User
 from apps.accounts.permissions import IsAdmin, IsAdminOrTeacher
+from apps.common.excel import import_response, is_dry_run, template_response
 from apps.common.mixins import ProtectedDeleteMixin
 from apps.schools.context import active_school
 
-from . import services
+from . import excel, services
 from .models import ExamEvent, ExamRequirement
 from .permissions import ExamEventPermission
 from .serializers import (
@@ -118,6 +119,20 @@ class ExamEventViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 "rows": rows,
             }
         )
+
+    @action(detail=True, url_path="import-template", permission_classes=[IsAdminOrTeacher])
+    def import_template(self, request, pk=None):
+        """Template Excel kelengkapan syarat: siswa kelas yang boleh dibuka + kolom syarat milik pengguna."""
+        event = self.get_object()
+        content = excel.build_template(event, request.user, self.classrooms_of(event))
+        return template_response(content, f"Syarat Kartu Ujian - {event.name}.xlsx")
+
+    @action(detail=True, methods=["post"], url_path="import", permission_classes=[IsAdminOrTeacher])
+    def import_requirements(self, request, pk=None):
+        """multipart `file`, `dry_run`: periksa / simpan isian syarat dari template (semua atau tidak sama sekali)."""
+        event = self.get_object()
+        rows, records = excel.parse(event, request.user, self.classrooms_of(event), request.FILES.get("file"))
+        return import_response(rows, is_dry_run(request), lambda: excel.save(event, request.user, records))
 
     @action(detail=True)
     def cards(self, request, pk=None):

@@ -48,7 +48,9 @@ class RequirementCheckTests(APITestCase):
         self.assertTrue(services.requirement_check(self.requirement(allow_not_applicable=True), na)["passed"])
 
 
-class ExamRequirementApiTests(APITestCase):
+class RequirementTestBase(APITestCase):
+    """Data & helper bersama (dipakai juga test_excel.py)."""
+
     def setUp(self):
         school = default_school()
         self.admin = make_user("admin1", Role.ADMIN)
@@ -96,6 +98,8 @@ class ExamRequirementApiTests(APITestCase):
     def row(self, response, student):
         return next(r for r in response.data["rows"] if r["student"] == student.id)
 
+
+class ExamRequirementApiTests(RequirementTestBase):
     def test_admin_manages_requirements_with_validation(self):
         res = self.create(label="Kehadiran Al-Qur'an", kind="number", checker="admin")
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)

@@ -1,4 +1,12 @@
-import { CheckCheck, CircleCheck, CircleX, KeyRound, Printer, Save } from 'lucide-react'
+import {
+  CheckCheck,
+  CircleCheck,
+  CircleX,
+  FileSpreadsheet,
+  KeyRound,
+  Printer,
+  Save,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { examsApi } from '../api/exams'
@@ -9,6 +17,7 @@ import ClassHero from '../components/ClassHero'
 import { StatCard, StatGrid } from '../components/Dashboard'
 import DataTable from '../components/DataTable'
 import EmptyState from '../components/EmptyState'
+import ImportExcelModal from '../components/ImportExcelModal'
 import SelectField from '../components/SelectField'
 import Spinner from '../components/Spinner'
 import { inputClass } from '../components/TextField'
@@ -410,6 +419,7 @@ export default function ExamEventPage() {
   const [notice, setNotice] = useState('')
   // Naik setiap syarat tambahan diubah admin, agar tabel kelas dimuat ulang dengan kolom baru.
   const [version, setVersion] = useState(0)
+  const [importing, setImporting] = useState(false)
   const list = classrooms.data ?? []
   const classroomId = chosen || (list[0] ? String(list[0].id) : '')
 
@@ -488,6 +498,15 @@ export default function ExamEventPage() {
         </EmptyState>
       ) : (
         <>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-100">
+            <p className="text-sm text-slate-700">
+              Banyak siswa? Unduh template Excel berisi siswa & syarat yang menjadi tugas Anda, isi,
+              lalu unggah kembali.
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => setImporting(true)}>
+              <FileSpreadsheet className="size-4" aria-hidden="true" /> Isi Syarat lewat Excel
+            </Button>
+          </div>
           {list.length > 1 && (
             <SelectField
               label="Kelas"
@@ -508,6 +527,26 @@ export default function ExamEventPage() {
             onSaved={setNotice}
           />
         </>
+      )}
+      {importing && (
+        <ImportExcelModal
+          kind={`exam-events/${event.data.id}`}
+          title="Isi Kelengkapan Syarat lewat Excel"
+          description="Template berisi siswa di kelas yang boleh Anda buka dan hanya kolom syarat yang menjadi tugas Anda, sudah terisi data saat ini. Ubah seperlunya (Sudah / Belum / Tidak berlaku, atau angka), sel kosong = tidak diubah, lalu unggah. Yang ditampilkan hanya baris yang berubah."
+          templateName={`Syarat Kartu Ujian - ${event.data.name}.xlsx`}
+          columns={[
+            { key: 'classroom', header: 'Kelas' },
+            { key: 'nis', header: 'NIS' },
+            { key: 'full_name', header: 'Nama' },
+            { key: 'changes', header: 'Perubahan' },
+          ]}
+          onClose={() => setImporting(false)}
+          onImported={(count) => {
+            setImporting(false)
+            setNotice(`Isian syarat ${count} siswa disimpan dari Excel.`)
+            setVersion((v) => v + 1)
+          }}
+        />
       )}
     </>
   )
