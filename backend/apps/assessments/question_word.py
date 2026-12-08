@@ -316,6 +316,27 @@ class Lines:
         self.lines += [f"Gambar: {name}" for name in names]
 
 
+def image_only(parts):
+    return any(names for _, names in parts) and not any(text.strip() for text, _ in parts)
+
+
+def row_question_images(cells):
+    """Baris tabel tata letak berisi sel soal ("1. ...") + sel yang hanya berisi gambar -> nama gambarnya."""
+    if not any(parts and QUESTION_RE.match(parts[0][0]) for parts, _ in cells):
+        return []
+    return [name for parts, _ in cells if image_only(parts) for _, names in parts for name in names]
+
+
+# Gaya Heading/Judul = judul bagian lembar soal (mis. "أ. اِخْتَرِ ..." / "A. Pilihlah ..."): tidak diimpor,
+# agar tidak terbaca sebagai pilihan jawaban.
+HEADING_STYLE_RE = re.compile(r"^(heading|title|subtitle|judul)", re.IGNORECASE)
+
+
+def is_heading(paragraph):
+    style = paragraph.find(f"{tag(W, 'pPr')}/{tag(W, 'pStyle')}")
+    return style is not None and bool(HEADING_STYLE_RE.match(style.get(tag(W, "val")) or ""))
+
+
 def read_table(table, numbering, images, lines):
     rows = []
     for row in table.findall(tag(W, "tr")):
@@ -329,9 +350,14 @@ def read_table(table, numbering, images, lines):
     if any(QUESTION_RE.match(t) or OPTION_RE.match(t) or META_RE.match(t) for t in firsts):
         # Tabel tata letak (mis. pilihan A-D disusun 2 kolom): baca sel demi sel seperti paragraf.
         for cells in rows:
+            side_images = row_question_images(cells)
             for parts, _ in cells:
+                if side_images and image_only(parts):
+                    continue
                 for text, names in parts:
                     lines.add(text, names)
+            # Gambar di kolom samping soal (lembar soal bergambar) = gambar soal, bukan gambar pilihan terakhir.
+            lines.lines += [f"Gambar: {name}" for name in side_images]
         return
     table_rows, table_images = [], []
     for cells in rows:
@@ -357,6 +383,8 @@ def document_lines(document):
     def walk(container):
         for element in container:
             if element.tag == tag(W, "p"):
+                if is_heading(element):
+                    continue
                 text, names = paragraph_text(element, numbering, images)
                 if START_RE.match(text):
                     lines.lines.clear()  # template: buang judul & petunjuk di atas penanda

@@ -633,6 +633,10 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   diuji lolos impor (`test_word_import.py`). Template Word juga berisi contoh soal bahasa Arab (paragraf
   kanan-ke-kiri `w:bidi` — wajib SEBELUM `w:spacing` di pPr, kalau tidak Word menolak file; pilihan أ ب ج د, kunci huruf
   Arab, kategori berlabel Arab). Kunci boleh dipisah koma/titik koma Arab (، ؛).
+  **Template Bahasa Arab** (`?jenis=arab`, `build_arabic_word_template`, tombol "Template Bahasa Arab"): gaya lembar
+  soal Arab — judul bagian Arab + terjemahan bergaya Heading (paragraf Heading/Title/Judul TIDAK diimpor,
+  `question_word.is_heading`), nomor ١ ٢ ٣, soal bergambar = tabel tata letak tanpa garis (gambar di sel sendiri pada
+  baris yang berisi soal = gambar soal, `row_question_images`), pilihan 2 kolom = tabel kecil `bidiVisual`.
 - **Data demo:** `seed_demo` membuat 3 sekolah (SMKS lengkap; MTs & MI ringkas, `OTHER_SCHOOLS`), akun
   Admin Yayasan `yayasan`, guru `bu.siti` di SMKS & MTs, dan NIS yang sama di sekolah berbeda. Juga ujian contoh "Simulasi TKA" (isi di
   `apps/common/management/commands/_demo_exam.py`) berisi semua bentuk soal.

@@ -9,8 +9,7 @@ from xml.sax.saxutils import escape
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import parse_xml
-from docx.oxml import OxmlElement
+from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 from docx.shared import Cm, Pt, RGBColor
 
@@ -163,10 +162,11 @@ class Builder:
         size.set(qn("w:val"), "32")
         rpr.append(size)
 
-    def para(self, *parts, bold=False, color=None, size=None, space=2, rtl=False):
+    def para(self, *parts, bold=False, color=None, size=None, space=2, rtl=False, container=None, style=None):
         """Paragraf dari potongan: teks biasa atau ("math", xml) atau ("image", buffer, lebar_cm).
-        `rtl=True` = paragraf Arab (kanan-ke-kiri), seperti yang diatur guru di Word."""
-        paragraph = self.document.add_paragraph()
+        `rtl=True` = paragraf Arab (kanan-ke-kiri), seperti yang diatur guru di Word.
+        `container` = sel tabel (bawaan: dokumen), `style` = gaya paragraf (mis. "Heading 1")."""
+        paragraph = (container or self.document).add_paragraph(style=style)
         if rtl:
             # Sebelum spacing: Word menolak file jika urutan elemen pPr tidak sesuai skema.
             paragraph._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
@@ -353,14 +353,20 @@ def build_word_template(school_name=""):
 
 # ---------------------------------------------------------------- template khusus Bahasa Arab
 
-# Petunjuk ringkas untuk guru Bahasa Arab: tanpa rumus/gambar agar tidak membingungkan.
+# Petunjuk ringkas untuk guru Bahasa Arab: tanpa rumus agar tidak membingungkan.
 GUIDE_ARABIC = [
-    ("1. Pertanyaan", "Awali setiap soal dengan nomor (1. 2. 3. ...). Penomoran otomatis Word juga boleh."),
+    ("١. Pertanyaan", "Awali setiap soal dengan nomor: angka Arab (١. ٢. ٣.) atau 1. 2. 3. Penomoran otomatis "
+                      "Word juga boleh. Nomor bersambung di semua bagian."),
     ("أ. ب. ج. د.", "Pilihan jawaban, satu per baris. Boleh juga A. B. C. D."),
     ("Kunci: ب", "Jawaban benar: huruf Arab (أ ب ج د) atau Latin (A B C D). Lebih dari satu kunci "
                  "dipisah koma, boleh koma Arab: Kunci: أ، ج"),
     ("Arah: rtl", "Tulis di bawah soal yang SELURUHNYA berbahasa Arab (tampil kanan-ke-kiri). "
                   "Soal campuran Indonesia + Arab tidak perlu baris ini."),
+    ("Judul bagian", "Judul seperti «أ. اِخْتَرِ ...» dan «A. Pilihlah ...» memakai gaya Heading (Judul) dan "
+                     "TIDAK ikut diimpor. Untuk bagian baru, salin judul contoh lalu ubah tulisannya."),
+    ("Gambar di samping soal", "Pakai tabel tanpa garis seperti contoh: soal + pilihan di kolom kanan, gambar di "
+                               "kolom kiri (Insert > Pictures). Gambar itu menjadi gambar soal."),
+    ("Pilihan 2 kolom", "Boleh: tabel kecil 2 kolom, kolom kanan أ ب, kolom kiri ج د (lihat soal ٢)."),
     ("[esai] [pg kompleks] [kategori] [isian]",
      "Jenis soal, ditulis setelah nomor. Tanpa penanda = pilihan ganda."),
     ("Stimulus: ...", "Bacaan (نَصّ) untuk soal sesudahnya. Beberapa soal satu bacaan: beri Grup: G1."),
@@ -368,19 +374,82 @@ GUIDE_ARABIC = [
     ("[[jawaban]]", "Soal isian: jawaban benar di dalam kurung siku ganda; jawaban lain yang juga benar "
                     "dipisah garis tegak: [[جواب|جواب آخر]]."),
     ("Poin: 5", "Opsional. Bawaan: PG 1 poin, esai 5 poin."),
-    ("Harakat", "Ketik atau salin teks Arab berharakat langsung; harakat disimpan apa adanya. Paragraf Arab "
-                "boleh diatur kanan-ke-kiri di Word (Home > tombol arah teks ¶)."),
+    ("Harakat", "Ketik atau salin teks Arab berharakat langsung; harakat disimpan apa adanya."),
     ("Jawaban siswa", "Soal esai boleh dijawab siswa dengan tulisan Arab (papan ketik Arab di HP/komputer)."),
 ]  # fmt: skip
+
+BLACK = RGBColor(0, 0, 0)
+
+
+def _arabic_picture(kind):
+    """Gambar sederhana buatan sendiri (bukan dari buku lain) untuk contoh soal bergambar."""
+    image, draw, _ = _canvas(240, 240)
+    if kind == "book":
+        draw.polygon([(30, 70), (120, 90), (120, 200), (30, 180)], fill="#2E7D4F", outline="black")
+        draw.polygon([(120, 90), (210, 70), (210, 180), (120, 200)], fill="#3E9D63", outline="black")
+        for y in (110, 130, 150):
+            draw.line([(45, y - 10), (105, y + 3)], fill="white", width=3)
+            draw.line([(135, y + 3), (195, y - 10)], fill="white", width=3)
+    elif kind == "pencil":
+        draw.polygon([(40, 150), (160, 30), (200, 70), (80, 190)], fill="#F2B632", outline="black")
+        draw.polygon([(40, 150), (80, 190), (20, 215)], fill="#F5DEB3", outline="black")
+        draw.polygon([(26, 196), (36, 206), (20, 215)], fill="black")
+        draw.polygon([(160, 30), (200, 70), (215, 55), (175, 15)], fill="#E57373", outline="black")
+    else:  # house
+        draw.polygon([(30, 115), (120, 35), (210, 115)], fill="#C0504D", outline="black")
+        draw.rectangle([50, 115, 190, 210], fill="#F4E3C1", outline="black")
+        draw.rectangle([105, 150, 140, 210], fill="#8B5A2B", outline="black")
+        draw.rectangle([65, 135, 92, 162], fill="#9CC9E8", outline="black")
+        draw.rectangle([152, 135, 179, 162], fill="#9CC9E8", outline="black")
+    return _png(image)
+
+
+def _style_headings(document):
+    """Heading 1 = judul bagian Arab (besar, tebal), Heading 2 = terjemahan Indonesia (miring). Hitam."""
+    for name, size, size_cs, italic in (("Heading 1", 13, 36, False), ("Heading 2", 11, 28, True)):
+        style = document.styles[name]
+        style.font.color.rgb = BLACK
+        style.font.size = Pt(size)
+        style.font.bold = not italic
+        style.font.italic = italic
+        style.font.name = "Arial"
+        style.paragraph_format.space_before = Pt(10 if not italic else 0)
+        style.paragraph_format.space_after = Pt(4)
+        rpr = style.element.get_or_add_rPr()
+        rpr.rFonts.set(qn("w:cs"), "Traditional Arabic")
+        size_el = OxmlElement("w:szCs")
+        size_el.set(qn("w:val"), str(size_cs))
+        rpr.append(size_el)
+
+
+def _layout_table(container, cols, widths):
+    """Tabel tata letak tanpa garis, kanan-ke-kiri (sel pertama tampil paling kanan)."""
+    table = container.add_table(rows=1, cols=cols)
+    tbl_pr = table._tbl.tblPr
+    bidi = OxmlElement("w:bidiVisual")
+    style = tbl_pr.find(qn("w:tblStyle"))
+    # Urutan elemen tblPr wajib sesuai skema (bidiVisual sebelum tblW), kalau tidak Word menolak file.
+    tbl_pr.insert(list(tbl_pr).index(style) + 1 if style is not None else 0, bidi)
+    for cell, width in zip(table.rows[0].cells, widths):
+        cell.width = Cm(width)
+    return table
+
+
+def _drop_first_empty(cell):
+    """Sel baru selalu berisi satu paragraf kosong; dibuang agar baris pertama sel = nomor soal."""
+    first = cell.paragraphs[0]
+    if not first.text and len(cell._tc.findall(qn("w:p"))) > 1:
+        first._p.getparent().remove(first._p)
 
 
 def build_arabic_word_template(school_name=""):
     b = Builder()
+    _style_headings(b.document)
     b.para("Template Soal Bahasa Arab (Word)", bold=True, size=18, color=GREEN, space=0)
     b.para(
         f"{school_name} - " if school_name else "",
         "Isi soal di bawah baris MULAI SOAL, simpan sebagai .docx, lalu unggah di menu Impor Soal > "
-        "Unggah Word.",
+        "Unggah Word. Gambar ikut terbaca otomatis.",
         color=GREY,
         space=8,
     )
@@ -388,64 +457,115 @@ def build_arabic_word_template(school_name=""):
     b.table([("Tulis", "Keterangan")] + GUIDE_ARABIC, widths=[4.5, 12.5], header_color=GREEN)
     b.para("", space=6)
     b.para(
-        "Semua teks di atas baris MULAI SOAL tidak dibaca (boleh dibiarkan). "
-        "Contoh di bawah sudah lolos impor; ganti dengan soal Anda.",
+        "Semua teks di atas baris MULAI SOAL tidak dibaca (boleh dibiarkan). Baris abu-abu kecil (Kunci, Arah, "
+        "Grup, Poin) wajib ada untuk impor. Contoh di bawah sudah lolos impor; ganti dengan soal Anda.",
         color=GREY,
         space=8,
     )
     b.para(START_LINE, bold=True, color=GREEN, space=10)
 
-    # 1. Campuran: kalimat Indonesia + kata Arab (arah otomatis, tanpa "Arah: rtl")
-    b.para("1. Arti kata «الْمَدْرَسَةُ» dalam bahasa Indonesia adalah ...")
+    def heading(arabic, indonesian):
+        b.para(arabic, rtl=True, style="Heading 1")
+        b.para(indonesian, style="Heading 2")
+
+    def meta(*lines, container=None):
+        for line in lines:
+            b.para(line, color=GREY, size=9, space=0, container=container)
+
+    def picture_question(number, text, kind, choices, key, two_columns=False):
+        table = _layout_table(b.document, 2, [11.5, 5.5])
+        question, picture = table.rows[0].cells
+        b.para(f"{number}. {text}", rtl=True, container=question, space=4)
+        if two_columns:
+            inner = _layout_table(question, 2, [4.5, 4.5])
+            right, left = inner.rows[0].cells
+            for cell, pairs in ((right, choices[:2]), (left, choices[2:])):
+                for letter, value in pairs:
+                    b.para(f"{letter}. {value}", rtl=True, container=cell)
+                _drop_first_empty(cell)
+        else:
+            for letter, value in choices:
+                b.para(f"{letter}. {value}", rtl=True, container=question)
+        meta(f"Kunci: {key}", "Arah: rtl", container=question)
+        _drop_first_empty(question)
+        picture.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        picture.paragraphs[0].add_run().add_picture(_arabic_picture(kind), width=Cm(3.2))
+        b.para("", space=4)
+
+    # ---- أ. Pilihan ganda bergambar
+    heading(
+        "أ. اِخْتَرِ الْجَوَابَ الصَّحِيْحَ مِنْ أ، ب، ج، أَوْ د!",
+        "A. Pilihlah jawaban yang benar (a, b, c, atau d)!",
+    )
+    picture_question(
+        "١",
+        "مَا هٰذَا؟ هٰذَا ...",
+        "book",
+        list(zip("أبجد", ["كِتَابٌ", "قَلَمٌ", "بَيْتٌ", "بَابٌ"])),
+        "أ",
+    )
+    picture_question(
+        "٢",
+        "مَا ذٰلِكَ؟ ... قَلَمٌ.",
+        "pencil",
+        list(zip("أبجد", ["هٰذِهِ", "تِلْكَ", "هٰذَا", "ذٰلِكَ"])),
+        "د",
+        two_columns=True,
+    )
+    picture_question(
+        "٣",
+        "هَلْ هٰذَا بَيْتٌ؟ نَعَمْ، ... بَيْتٌ.",
+        "house",
+        list(zip("أبجد", ["تِلْكَ", "هٰذَا", "هٰذِهِ", "ذٰلِكَ"])),
+        "ب",
+    )
+    # Soal campuran Indonesia + Arab: arah otomatis, tanpa "Arah: rtl".
+    b.para("٤. Arti kata «الْمَدْرَسَةُ» dalam bahasa Indonesia adalah ...")
     for letter, value in zip("ABCD", ["Sekolah", "Masjid", "Rumah", "Pasar"]):
         b.para(f"{letter}. {value}")
-    b.para("Kunci: A", space=10)
+    meta("Kunci: A")
 
-    # 2. Arab penuh: pilihan & kunci huruf Arab
-    b.para("2. مَا مُرَادِفُ كَلِمَةِ «جَمِيْلٌ»؟", rtl=True)
-    for letter, value in zip("أبجد", ["قَبِيْحٌ", "حَسَنٌ", "كَبِيْرٌ", "صَغِيْرٌ"]):
-        b.para(f"{letter}. {value}", rtl=True)
-    b.para("Kunci: ب")
-    b.para("Arah: rtl", space=10)
-
-    # 3-4. Bacaan (stimulus) dipakai dua soal: PG + kategori
+    # ---- ب. Bacaan
+    heading(
+        "ب. اِقْرَأِ النَّصَّ التَّالِيَ ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ!",
+        "B. Bacalah teks berikut, kemudian jawablah pertanyaannya!",
+    )
     b.para(
         "Stimulus: ",
         "ذَهَبَ أَحْمَدُ إِلَى الْمَدْرَسَةِ صَبَاحًا، وَقَرَأَ الْكِتَابَ فِي الْفَصْلِ، "
         "ثُمَّ رَجَعَ إِلَى الْبَيْتِ ظُهْرًا.",
         rtl=True,
+        space=6,
     )
-    b.para("3. مَتَى رَجَعَ أَحْمَدُ إِلَى الْبَيْتِ؟", rtl=True)
+    b.para("٥. مَتَى رَجَعَ أَحْمَدُ إِلَى الْبَيْتِ؟", rtl=True)
     for letter, value in zip("أبجد", ["صَبَاحًا", "ظُهْرًا", "مَسَاءً", "لَيْلًا"]):
         b.para(f"{letter}. {value}", rtl=True)
-    b.para("Kunci: ب")
-    b.para("Arah: rtl")
-    b.para("Grup: G1", space=10)
-    b.para("4. [kategori] حَدِّدْ صِحَّةَ الْعِبَارَاتِ التَّالِيَةِ.", rtl=True)
+    meta("Kunci: ب", "Arah: rtl", "Grup: G1")
+    b.para("٦. [kategori] حَدِّدْ صِحَّةَ الْعِبَارَاتِ التَّالِيَةِ.", rtl=True)
     b.para("أ. قَرَأَ أَحْمَدُ الْكِتَابَ فِي الْفَصْلِ.", rtl=True)
     b.para("ب. ذَهَبَ أَحْمَدُ إِلَى السُّوْقِ.", rtl=True)
-    b.para("Label: صَحِيحٌ / خَطَأٌ")
-    b.para("Kunci: ص، خ")
-    b.para("Arah: rtl")
-    b.para("Grup: G1", space=10)
+    meta("Label: صَحِيحٌ / خَطَأٌ", "Kunci: ص، خ", "Arah: rtl", "Grup: G1")
 
-    # 5. PG kompleks: lebih dari satu jawaban benar
-    b.para("5. [pg kompleks] اِخْتَرِ الْكَلِمَاتِ الَّتِي هِيَ اِسْمٌ.", rtl=True)
+    # ---- ج. Pilihan ganda kompleks
+    heading(
+        "ج. اِخْتَرِ الْأَجْوِبَةَ الصَّحِيْحَةَ (أَكْثَرَ مِنْ جَوَابٍ وَاحِدٍ)!",
+        "C. Pilihlah semua jawaban yang benar (lebih dari satu)!",
+    )
+    b.para("٧. [pg kompleks] اِخْتَرِ الْكَلِمَاتِ الَّتِي هِيَ اِسْمٌ.", rtl=True)
     for letter, value in zip("أبجد", ["كِتَابٌ", "ذَهَبَ", "قَلَمٌ", "فِي"]):
         b.para(f"{letter}. {value}", rtl=True)
-    b.para("Kunci: أ، ج")
-    b.para("Arah: rtl", space=10)
+    meta("Kunci: أ، ج", "Arah: rtl")
 
-    # 6. Isian singkat
-    b.para("6. [isian] أَنَا [[طَالِبٌ|تِلْمِيْذٌ]] فِي الْمَدْرَسَةِ.", rtl=True)
-    b.para("Arah: rtl", space=10)
+    # ---- د. Isian
+    heading("د. أَكْمِلِ الْجُمْلَةَ التَّالِيَةَ!", "D. Lengkapilah kalimat berikut!")
+    b.para("٨. [isian] أَنَا [[طَالِبٌ|تِلْمِيْذٌ]] فِي الْمَدْرَسَةِ.", rtl=True)
+    meta("Arah: rtl")
 
-    # 7. Esai: perintah bahasa Indonesia, siswa menjawab dengan tulisan Arab
-    b.para("7. [esai] Terjemahkan ke dalam bahasa Arab: «Saya pergi ke sekolah setiap pagi.»")
-    b.para("Poin: 5", space=10)
-
-    # 8. Esai bahasa Arab penuh
-    b.para("8. [esai] اُكْتُبْ ثَلَاثَ جُمَلٍ عَنْ مَدْرَسَتِكَ.", rtl=True)
-    b.para("Arah: rtl")
-    b.para("Poin: 5")
+    # ---- هـ. Esai
+    heading("هـ. أَجِبْ عَنِ الْأَسْئِلَةِ التَّالِيَةِ!", "E. Jawablah pertanyaan berikut!")
+    # Perintah bahasa Indonesia, siswa menjawab dengan tulisan Arab.
+    b.para("٩. [esai] Terjemahkan ke dalam bahasa Arab: «Saya pergi ke sekolah setiap pagi.»")
+    meta("Poin: 5")
+    b.para("١٠. [esai] اُكْتُبْ ثَلَاثَ جُمَلٍ عَنْ مَدْرَسَتِكَ.", rtl=True)
+    meta("Arah: rtl", "Poin: 5")
     return b.bytes()

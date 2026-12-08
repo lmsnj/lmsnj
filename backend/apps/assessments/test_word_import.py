@@ -140,12 +140,21 @@ class WordImportTests(AssessmentTestBase):
         res = self.upload(SimpleUploadedFile("arab.docx", res.content))
         self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
         questions = self.imported()
-        self.assertEqual(len(questions), 8)
-        mixed, synonym, reading, category, multiple, blank, translate, essay = questions
+        # Judul bagian (gaya Heading) tidak terbaca sebagai soal/pilihan.
+        self.assertEqual(len(questions), 10)
+        book, pencil, house, mixed, reading, category, multiple, blank, translate, essay = questions
+        self.assertEqual(book.text, "مَا هٰذَا؟ هٰذَا ...")
+        self.assertEqual((book.choices, book.correct_choice), (["كِتَابٌ", "قَلَمٌ", "بَيْتٌ", "بَابٌ"], 0))
+        # Pilihan dua kolom (kanan أ ب, kiri ج د) tetap berurutan.
+        self.assertEqual(
+            (pencil.choices, pencil.correct_choice), (["هٰذِهِ", "تِلْكَ", "هٰذَا", "ذٰلِكَ"], 3)
+        )
+        self.assertEqual((house.correct_choice, house.text_direction), (1, "rtl"))
+        # Gambar di kolom samping = gambar soal (bukan gambar pilihan د).
+        for question in (book, pencil, house):
+            self.assertEqual(question.images.filter(slot="question").count(), 1)
+            self.assertFalse(question.images.filter(slot="choice").exists())
         self.assertEqual((mixed.correct_choice, mixed.text_direction), (0, "auto"))
-        self.assertEqual(synonym.text, "مَا مُرَادِفُ كَلِمَةِ «جَمِيْلٌ»؟")
-        self.assertEqual((synonym.correct_choice, synonym.text_direction), (1, "rtl"))
-        self.assertEqual(synonym.choices[1], "حَسَنٌ")
         self.assertIn("رَجَعَ إِلَى الْبَيْتِ ظُهْرًا", reading.stimulus)
         self.assertEqual((reading.correct_choice, reading.group), (1, "G1"))
         self.assertEqual(category.category_labels, ["صَحِيحٌ", "خَطَأٌ"])
@@ -154,6 +163,22 @@ class WordImportTests(AssessmentTestBase):
         self.assertEqual((blank.kind, blank.text_direction), ("fill_blank", "rtl"))
         self.assertEqual((translate.kind, translate.text_direction, translate.points), ("essay", "auto", 5))
         self.assertEqual((essay.kind, essay.text_direction), ("essay", "rtl"))
+
+    def test_heading_paragraphs_are_skipped(self):
+        def build(document):
+            document.add_paragraph("A. Pilihlah jawaban yang benar!", style="Heading 2")
+            document.add_paragraph("1. Ibu kota Indonesia adalah ...")
+            document.add_paragraph("A. Jakarta")
+            document.add_paragraph("B. Bandung")
+            document.add_paragraph("Kunci: A")
+            document.add_paragraph("B. Jawablah pertanyaan berikut!", style="Heading 1")
+            document.add_paragraph("2. [esai] Jelaskan ...")
+
+        res = self.upload(docx_file(build))
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        first, second = self.imported()
+        self.assertEqual(first.choices, ["Jakarta", "Bandung"])
+        self.assertEqual(second.kind, "essay")
 
     def test_auto_numbering_and_option_images(self):
         def build(document):
