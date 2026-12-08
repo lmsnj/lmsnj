@@ -93,9 +93,13 @@ export const questionsApi = {
 export const questionImportApi = {
   template: () =>
     api.get('/assessments/question-template/', { responseType: 'blob' }).then((res) => res.data),
-  wordTemplate: () =>
+  // `jenis = 'arab'` = template ringkas khusus soal Bahasa Arab.
+  wordTemplate: (jenis) =>
     api
-      .get('/assessments/question-template-word/', { responseType: 'blob' })
+      .get('/assessments/question-template-word/', {
+        params: jenis ? { jenis } : undefined,
+        responseType: 'blob',
+      })
       .then((res) => res.data),
   // mode 'word' (file .docx: rumus & gambar ikut), 'text' (teks tempel), atau 'excel' (file .xlsx);
   // `images` = ZIP gambar (opsional).

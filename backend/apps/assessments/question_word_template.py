@@ -349,3 +349,103 @@ def build_word_template(school_name=""):
     b.para("Arah: rtl")
     b.para("Poin: 5")
     return b.bytes()
+
+
+# ---------------------------------------------------------------- template khusus Bahasa Arab
+
+# Petunjuk ringkas untuk guru Bahasa Arab: tanpa rumus/gambar agar tidak membingungkan.
+GUIDE_ARABIC = [
+    ("1. Pertanyaan", "Awali setiap soal dengan nomor (1. 2. 3. ...). Penomoran otomatis Word juga boleh."),
+    ("أ. ب. ج. د.", "Pilihan jawaban, satu per baris. Boleh juga A. B. C. D."),
+    ("Kunci: ب", "Jawaban benar: huruf Arab (أ ب ج د) atau Latin (A B C D). Lebih dari satu kunci "
+                 "dipisah koma, boleh koma Arab: Kunci: أ، ج"),
+    ("Arah: rtl", "Tulis di bawah soal yang SELURUHNYA berbahasa Arab (tampil kanan-ke-kiri). "
+                  "Soal campuran Indonesia + Arab tidak perlu baris ini."),
+    ("[esai] [pg kompleks] [kategori] [isian]",
+     "Jenis soal, ditulis setelah nomor. Tanpa penanda = pilihan ganda."),
+    ("Stimulus: ...", "Bacaan (نَصّ) untuk soal sesudahnya. Beberapa soal satu bacaan: beri Grup: G1."),
+    ("Label: صَحِيحٌ / خَطَأٌ", "Label soal kategori. Kuncinya huruf awal label: Kunci: ص، خ"),
+    ("[[jawaban]]", "Soal isian: jawaban benar di dalam kurung siku ganda; jawaban lain yang juga benar "
+                    "dipisah garis tegak: [[جواب|جواب آخر]]."),
+    ("Poin: 5", "Opsional. Bawaan: PG 1 poin, esai 5 poin."),
+    ("Harakat", "Ketik atau salin teks Arab berharakat langsung; harakat disimpan apa adanya. Paragraf Arab "
+                "boleh diatur kanan-ke-kiri di Word (Home > tombol arah teks ¶)."),
+    ("Jawaban siswa", "Soal esai boleh dijawab siswa dengan tulisan Arab (papan ketik Arab di HP/komputer)."),
+]  # fmt: skip
+
+
+def build_arabic_word_template(school_name=""):
+    b = Builder()
+    b.para("Template Soal Bahasa Arab (Word)", bold=True, size=18, color=GREEN, space=0)
+    b.para(
+        f"{school_name} - " if school_name else "",
+        "Isi soal di bawah baris MULAI SOAL, simpan sebagai .docx, lalu unggah di menu Impor Soal > "
+        "Unggah Word.",
+        color=GREY,
+        space=8,
+    )
+    b.para("Petunjuk singkat", bold=True, size=13)
+    b.table([("Tulis", "Keterangan")] + GUIDE_ARABIC, widths=[4.5, 12.5], header_color=GREEN)
+    b.para("", space=6)
+    b.para(
+        "Semua teks di atas baris MULAI SOAL tidak dibaca (boleh dibiarkan). "
+        "Contoh di bawah sudah lolos impor; ganti dengan soal Anda.",
+        color=GREY,
+        space=8,
+    )
+    b.para(START_LINE, bold=True, color=GREEN, space=10)
+
+    # 1. Campuran: kalimat Indonesia + kata Arab (arah otomatis, tanpa "Arah: rtl")
+    b.para("1. Arti kata «الْمَدْرَسَةُ» dalam bahasa Indonesia adalah ...")
+    for letter, value in zip("ABCD", ["Sekolah", "Masjid", "Rumah", "Pasar"]):
+        b.para(f"{letter}. {value}")
+    b.para("Kunci: A", space=10)
+
+    # 2. Arab penuh: pilihan & kunci huruf Arab
+    b.para("2. مَا مُرَادِفُ كَلِمَةِ «جَمِيْلٌ»؟", rtl=True)
+    for letter, value in zip("أبجد", ["قَبِيْحٌ", "حَسَنٌ", "كَبِيْرٌ", "صَغِيْرٌ"]):
+        b.para(f"{letter}. {value}", rtl=True)
+    b.para("Kunci: ب")
+    b.para("Arah: rtl", space=10)
+
+    # 3-4. Bacaan (stimulus) dipakai dua soal: PG + kategori
+    b.para(
+        "Stimulus: ",
+        "ذَهَبَ أَحْمَدُ إِلَى الْمَدْرَسَةِ صَبَاحًا، وَقَرَأَ الْكِتَابَ فِي الْفَصْلِ، "
+        "ثُمَّ رَجَعَ إِلَى الْبَيْتِ ظُهْرًا.",
+        rtl=True,
+    )
+    b.para("3. مَتَى رَجَعَ أَحْمَدُ إِلَى الْبَيْتِ؟", rtl=True)
+    for letter, value in zip("أبجد", ["صَبَاحًا", "ظُهْرًا", "مَسَاءً", "لَيْلًا"]):
+        b.para(f"{letter}. {value}", rtl=True)
+    b.para("Kunci: ب")
+    b.para("Arah: rtl")
+    b.para("Grup: G1", space=10)
+    b.para("4. [kategori] حَدِّدْ صِحَّةَ الْعِبَارَاتِ التَّالِيَةِ.", rtl=True)
+    b.para("أ. قَرَأَ أَحْمَدُ الْكِتَابَ فِي الْفَصْلِ.", rtl=True)
+    b.para("ب. ذَهَبَ أَحْمَدُ إِلَى السُّوْقِ.", rtl=True)
+    b.para("Label: صَحِيحٌ / خَطَأٌ")
+    b.para("Kunci: ص، خ")
+    b.para("Arah: rtl")
+    b.para("Grup: G1", space=10)
+
+    # 5. PG kompleks: lebih dari satu jawaban benar
+    b.para("5. [pg kompleks] اِخْتَرِ الْكَلِمَاتِ الَّتِي هِيَ اِسْمٌ.", rtl=True)
+    for letter, value in zip("أبجد", ["كِتَابٌ", "ذَهَبَ", "قَلَمٌ", "فِي"]):
+        b.para(f"{letter}. {value}", rtl=True)
+    b.para("Kunci: أ، ج")
+    b.para("Arah: rtl", space=10)
+
+    # 6. Isian singkat
+    b.para("6. [isian] أَنَا [[طَالِبٌ|تِلْمِيْذٌ]] فِي الْمَدْرَسَةِ.", rtl=True)
+    b.para("Arah: rtl", space=10)
+
+    # 7. Esai: perintah bahasa Indonesia, siswa menjawab dengan tulisan Arab
+    b.para("7. [esai] Terjemahkan ke dalam bahasa Arab: «Saya pergi ke sekolah setiap pagi.»")
+    b.para("Poin: 5", space=10)
+
+    # 8. Esai bahasa Arab penuh
+    b.para("8. [esai] اُكْتُبْ ثَلَاثَ جُمَلٍ عَنْ مَدْرَسَتِكَ.", rtl=True)
+    b.para("Arah: rtl")
+    b.para("Poin: 5")
+    return b.bytes()

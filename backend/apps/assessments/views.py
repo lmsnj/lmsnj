@@ -29,7 +29,7 @@ from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, Que
 from .question_import import build_question_template, parse_excel, parse_text, prepare, preview
 from .question_import import save as save_imported
 from .question_word import parse_word
-from .question_word_template import build_word_template
+from .question_word_template import build_arabic_word_template, build_word_template
 from .results import final_result, max_score_of
 from .serializers import (
     AssessmentSerializer,
@@ -160,12 +160,16 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         permission_classes=[IsAdminOrTeacher],
     )
     def question_template_word(self, request):
-        """Template Word soal: rumus Word (Equation) & gambar contoh yang langsung bisa diimpor."""
+        """Template Word soal: rumus Word (Equation) & gambar contoh yang langsung bisa diimpor.
+        `?jenis=arab` = template ringkas khusus soal Bahasa Arab (tanpa contoh rumus/gambar)."""
         school = active_school(request)
-        response = HttpResponse(
-            build_word_template(school.name if school else ""), content_type=DOCX_CONTENT_TYPE
-        )
-        response["Content-Disposition"] = 'attachment; filename="Template Soal Asesmen.docx"'
+        name = school.name if school else ""
+        if request.query_params.get("jenis") == "arab":
+            content, filename = build_arabic_word_template(name), "Template Soal Bahasa Arab.docx"
+        else:
+            content, filename = build_word_template(name), "Template Soal Asesmen.docx"
+        response = HttpResponse(content, content_type=DOCX_CONTENT_TYPE)
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response
 
     @action(detail=True, methods=["post"], url_path="import-questions", permission_classes=[IsTeacher])

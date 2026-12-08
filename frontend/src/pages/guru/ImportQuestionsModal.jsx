@@ -223,12 +223,20 @@ export default function ImportQuestionsModal({ assessmentId, onClose, onImported
               <strong>Insert &gt; Equation</strong> (Alt + =) dan sisipkan gambar langsung, lalu
               unggah filenya. Rumus dan gambar ikut terbaca, tanpa ZIP.
             </p>
-            <FileDownloadButton
-              fetchBlob={questionImportApi.wordTemplate}
-              filename="Template Soal Asesmen.docx"
-            >
-              Unduh Template Word
-            </FileDownloadButton>
+            <div className="flex flex-wrap gap-2">
+              <FileDownloadButton
+                fetchBlob={() => questionImportApi.wordTemplate()}
+                filename="Template Soal Asesmen.docx"
+              >
+                Unduh Template Word
+              </FileDownloadButton>
+              <FileDownloadButton
+                fetchBlob={() => questionImportApi.wordTemplate('arab')}
+                filename="Template Soal Bahasa Arab.docx"
+              >
+                Template Bahasa Arab
+              </FileDownloadButton>
+            </div>
             <FileInput
               label="File Word yang sudah diisi"
               accept=".docx"

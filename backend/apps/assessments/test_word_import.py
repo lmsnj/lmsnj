@@ -133,6 +133,28 @@ class WordImportTests(AssessmentTestBase):
         )
         self.assertEqual((essay.kind, essay.text_direction, essay.points), ("essay", "rtl", 5))
 
+    def test_arabic_template_examples_import(self):
+        res = self.client.get(reverse("assessment-question-template-word"), {"jenis": "arab"})
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn("Bahasa Arab", res["Content-Disposition"])
+        res = self.upload(SimpleUploadedFile("arab.docx", res.content))
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        questions = self.imported()
+        self.assertEqual(len(questions), 8)
+        mixed, synonym, reading, category, multiple, blank, translate, essay = questions
+        self.assertEqual((mixed.correct_choice, mixed.text_direction), (0, "auto"))
+        self.assertEqual(synonym.text, "مَا مُرَادِفُ كَلِمَةِ «جَمِيْلٌ»؟")
+        self.assertEqual((synonym.correct_choice, synonym.text_direction), (1, "rtl"))
+        self.assertEqual(synonym.choices[1], "حَسَنٌ")
+        self.assertIn("رَجَعَ إِلَى الْبَيْتِ ظُهْرًا", reading.stimulus)
+        self.assertEqual((reading.correct_choice, reading.group), (1, "G1"))
+        self.assertEqual(category.category_labels, ["صَحِيحٌ", "خَطَأٌ"])
+        self.assertEqual((category.correct_choices, category.group), ([0, 1], "G1"))
+        self.assertEqual((multiple.kind, multiple.correct_choices), ("multiple", [0, 2]))
+        self.assertEqual((blank.kind, blank.text_direction), ("fill_blank", "rtl"))
+        self.assertEqual((translate.kind, translate.text_direction, translate.points), ("essay", "auto", 5))
+        self.assertEqual((essay.kind, essay.text_direction), ("essay", "rtl"))
+
     def test_auto_numbering_and_option_images(self):
         def build(document):
             document.add_paragraph("Ulangan Harian")  # judul sebelum soal diabaikan
