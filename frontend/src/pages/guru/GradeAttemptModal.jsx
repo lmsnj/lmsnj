@@ -3,6 +3,7 @@ import { attemptsApi } from '../../api/assessments'
 import Alert from '../../components/Alert'
 import AnswerReview from '../../components/AnswerReview'
 import { QuestionBody } from '../../components/QuestionContent'
+import RichText from '../../components/RichText'
 import Button from '../../components/Button'
 import Modal from '../../components/Modal'
 import Spinner from '../../components/Spinner'
@@ -144,8 +145,10 @@ export default function GradeAttemptModal({ attemptId, onClose, onSaved }) {
                 </>
               ) : (
                 <>
-                  <div className="rounded-lg bg-slate-50 p-3 text-sm whitespace-pre-wrap text-slate-800 ring-1 ring-slate-200">
-                    {q.answer?.text || (
+                  <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-800 ring-1 ring-slate-200">
+                    {q.answer?.text ? (
+                      <RichText text={q.answer.text} />
+                    ) : (
                       <span className="text-slate-400">(tidak dijawab — otomatis 0)</span>
                     )}
                   </div>

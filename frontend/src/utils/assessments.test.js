@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  essayAnswerClass,
   formatPercent,
+  hasMath,
+  insertSnippet,
   resultDisplay,
   resultsFilename,
   studentAssessmentStatus,
@@ -60,4 +63,29 @@ test('resultsFilename membuang karakter terlarang nama file', () => {
     resultsFilename({ title: 'Kuis 1: HTML/CSS?', classroom_name: 'XI RPL 1' }, 'xlsx'),
     'Nilai Asesmen Kuis 1 HTMLCSS - XI RPL 1.xlsx',
   )
+})
+
+test('jawaban esai berhuruf Arab diberi huruf lebih besar', () => {
+  assert.equal(
+    essayAnswerClass('ذَهَبَ أَحْمَدُ إِلَى الْمَدْرَسَةِ'),
+    'text-[1.3em] leading-loose',
+  )
+  assert.equal(essayAnswerClass('Ahmad pergi ke sekolah'), '')
+  assert.equal(essayAnswerClass(''), '')
+  assert.equal(essayAnswerClass(undefined), '')
+})
+
+test('hasMath mengenali rumus di jawaban esai', () => {
+  assert.equal(hasMath('Hasilnya $x^2 + 1$.'), true)
+  assert.equal(hasMath('$$\frac{1}{2}$$'), true)
+  assert.equal(hasMath('Harga $5 dan $10'), false)
+  assert.equal(hasMath('Tanpa rumus'), false)
+  assert.equal(hasMath(''), false)
+})
+
+test('insertSnippet menyisipkan rumus di posisi kursor dengan spasi pemisah', () => {
+  assert.deepEqual(insertSnippet('', 0, 0, '$x$'), { text: '$x$', caret: 3 })
+  assert.deepEqual(insertSnippet('Jadi=', 5, 5, '$x$'), { text: 'Jadi= $x$', caret: 9 })
+  assert.deepEqual(insertSnippet('a b', 1, 1, '$x$'), { text: 'a $x$ b', caret: 5 })
+  assert.deepEqual(insertSnippet('a XX b', 2, 4, '$y$'), { text: 'a $y$ b', caret: 5 })
 })

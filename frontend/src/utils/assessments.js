@@ -1,3 +1,4 @@
+import { hasArabic, parseRichText } from './richText.js'
 import { formatScore } from './tasks.js'
 
 /** Nilai skala 100 dengan koma desimal: 87.5 -> "87,5". */
@@ -125,3 +126,27 @@ export function formatCountdown(ms) {
 
 // Arah teks soal: 'auto' | 'rtl' | 'ltr' (diatur guru per soal).
 export const questionDir = (question) => question.text_direction || 'auto'
+
+/**
+ * Kelas tambahan untuk jawaban esai: berisi huruf Arab = lebih besar & berjarak baris lega agar
+ * harakat tidak bertumpuk. Arah teks jawaban selalu dir="auto" (mengikuti huruf pertama yang
+ * diketik), bukan arah soal — soal berbahasa Indonesia boleh dijawab dengan tulisan Arab, dan
+ * sebaliknya.
+ */
+export const essayAnswerClass = (text) => (hasArabic(text) ? 'text-[1.3em] leading-loose' : '')
+
+/** Ada rumus LaTeX ($...$ / $$...$$) di teks? Dipakai untuk menampilkan pratinjau jawaban esai. */
+export const hasMath = (text) => parseRichText(text).some((part) => part.type !== 'text')
+
+/**
+ * Sisipkan `snippet` (mis. rumus "$x^2$") menggantikan teks terpilih [start, end). Diberi spasi
+ * pemisah agar rumus tidak menempel ke kata. Mengembalikan {text, caret} (posisi kursor sesudahnya).
+ */
+export function insertSnippet(text, start, end, snippet) {
+  const before = text.slice(0, start)
+  const after = text.slice(end)
+  const lead = before && !/\s$/.test(before) ? ' ' : ''
+  const trail = after && !/^\s/.test(after) ? ' ' : ''
+  const inserted = lead + snippet + trail
+  return { text: before + inserted + after, caret: before.length + inserted.length }
+}

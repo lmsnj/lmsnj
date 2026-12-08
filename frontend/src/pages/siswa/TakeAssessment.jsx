@@ -7,6 +7,7 @@ import {
   Grid3x3,
   Info,
   Maximize,
+  Sigma,
   MonitorX,
   ShieldAlert,
   X,
@@ -16,15 +17,24 @@ import { assessmentsApi } from '../../api/assessments'
 import Alert from '../../components/Alert'
 import Button from '../../components/Button'
 import InteractiveAnswer from '../../components/interactive/InteractiveAnswer'
+import MathFieldDialog from '../../components/MathFieldDialog'
 import Modal from '../../components/Modal'
 import { ChoiceContent, QuestionText, Stimulus } from '../../components/QuestionContent'
+import RichText from '../../components/RichText'
 import useAuth from '../../hooks/useAuth'
 import useExamGuard, {
   enterFullscreen,
   exitFullscreen,
   fullscreenSupported,
 } from '../../hooks/useExamGuard'
-import { choiceLetter, formatCountdown, questionDir } from '../../utils/assessments'
+import {
+  choiceLetter,
+  essayAnswerClass,
+  formatCountdown,
+  hasMath,
+  insertSnippet,
+  questionDir,
+} from '../../utils/assessments'
 import { getErrorMessage } from '../../utils/errors'
 import {
   categoryLabels,
@@ -432,16 +442,62 @@ function AnswerArea({ question, value, number, onChange, ...extra }) {
       />
     )
   }
+  return <EssayAnswer value={value} number={number} onChange={onChange} />
+}
+
+/**
+ * Jawaban esai: teks bebas (boleh huruf Arab) + tombol "Sisipkan Rumus" (editor visual MathLive,
+ * sama dengan guru). Rumus disimpan sebagai LaTeX $...$ di dalam teks, lalu ditampilkan rapi lewat
+ * RichText di pratinjau siswa, layar penilaian guru, dan halaman hasil.
+ */
+function EssayAnswer({ value, number, onChange }) {
+  const area = useRef(null)
+  const [mathOpen, setMathOpen] = useState(false)
+  const text = value ?? ''
+
+  const insertMath = (snippet) => {
+    const el = area.current
+    const start = el?.selectionStart ?? text.length
+    const end = el?.selectionEnd ?? text.length
+    const next = insertSnippet(text, start, end, snippet)
+    onChange(next.text)
+    setMathOpen(false)
+    requestAnimationFrame(() => {
+      el?.focus()
+      el?.setSelectionRange(next.caret, next.caret)
+    })
+  }
+
   return (
-    <textarea
-      value={value ?? ''}
-      onChange={(event) => onChange(event.target.value)}
-      rows={8}
-      dir={questionDir(question)}
-      placeholder="Tulis jawabanmu di sini..."
-      aria-label={`Jawaban soal ${number}`}
-      className="block w-full rounded-xl border-0 px-4 py-3 text-[1em] leading-relaxed ring-1 ring-slate-300 ring-inset select-text focus:ring-2 focus:ring-brand-600"
-    />
+    <div className="space-y-2">
+      <textarea
+        ref={area}
+        value={text}
+        onChange={(event) => onChange(event.target.value)}
+        rows={8}
+        dir="auto"
+        placeholder="Tulis jawabanmu di sini..."
+        aria-label={`Jawaban soal ${number}`}
+        className={`${essayAnswerClass(text)} block w-full rounded-xl border-0 px-4 py-3 text-[1em] leading-relaxed ring-1 ring-slate-300 ring-inset select-text focus:ring-2 focus:ring-brand-600`}
+      />
+      <button
+        type="button"
+        onClick={() => setMathOpen(true)}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-800"
+      >
+        <Sigma className="size-4" aria-hidden="true" />
+        Sisipkan Rumus
+      </button>
+      {hasMath(text) && (
+        <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+          <p className="mb-1 text-xs text-slate-500">
+            Pratinjau jawaban (seperti yang dilihat guru)
+          </p>
+          <RichText text={text} className="text-slate-800" />
+        </div>
+      )}
+      {mathOpen && <MathFieldDialog onInsert={insertMath} onClose={() => setMathOpen(false)} />}
+    </div>
   )
 }
 
@@ -620,8 +676,9 @@ export default function TakeAssessment({ assessment, data, onSubmitted, onReset 
       }
       const target = event.target
       // Panah di dalam <video> dipakai untuk menggeser video, bukan pindah soal.
+      // Dialog (mis. editor rumus) & math-field MathLive memakai panah/huruf untuk mengetik.
       const typing = target.closest?.(
-        'textarea, video, input:not([type=radio]):not([type=checkbox])',
+        'textarea, video, math-field, [role=dialog], input:not([type=radio]):not([type=checkbox])',
       )
       // Radio di tabel kategori memakai panah bawaan browser untuk memilih label.
       const nativeRadio = target.matches?.('input[type=radio]:not([data-exam-choice])')
