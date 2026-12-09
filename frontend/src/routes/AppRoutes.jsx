@@ -63,6 +63,7 @@ const TimetablePage = lazy(() => import('../pages/TimetablePage'))
 const AssessmentEditorPage = lazy(() => import('../pages/guru/AssessmentEditorPage'))
 const ProctoringPage = lazy(() => import('../pages/ProctoringPage'))
 const TeacherAssessmentsPage = lazy(() => import('../pages/guru/TeacherAssessmentsPage'))
+const SasGuidePage = lazy(() => import('../pages/guru/SasGuidePage'))
 const StudentAssessmentPage = lazy(() => import('../pages/siswa/StudentAssessmentPage'))
 const StudentAssessmentsPage = lazy(() => import('../pages/siswa/StudentAssessmentsPage'))
 const ProfilePage = lazy(() => import('../pages/ProfilePage'))
@@ -178,6 +179,7 @@ export default function AppRoutes() {
               <Route path="tugas" element={<TeacherTasksPage />} />
               <Route path="tugas/:id" element={<TeacherTaskPage />} />
               <Route path="asesmen" element={<TeacherAssessmentsPage />} />
+              <Route path="panduan-sas" element={<SasGuidePage />} />
               <Route path="asesmen/:id" element={<AssessmentEditorPage />} />
               <Route path="pengawasan" element={<ProctoringPage base="/guru/pengawasan" />} />
               <Route path="pengawasan/:id" element={<ProctoringPage base="/guru/pengawasan" />} />

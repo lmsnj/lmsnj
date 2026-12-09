@@ -1,4 +1,5 @@
 import {
+  BookOpenCheck,
   Brain,
   CalendarCheck,
   ClipboardPen,
@@ -85,9 +86,14 @@ export default function TeacherAssessmentsPage() {
           icons: HERO_ICONS,
           centerIcon: ClipboardPen,
           actions: (
-            <HeroButton icon={Plus} onClick={() => setCreating(true)}>
-              Buat Lembar Asesmen
-            </HeroButton>
+            <>
+              <HeroButton icon={Plus} onClick={() => setCreating(true)}>
+                Buat Lembar Asesmen
+              </HeroButton>
+              <HeroButton icon={BookOpenCheck} onClick={() => navigate('/guru/panduan-sas')}>
+                Panduan SAS
+              </HeroButton>
+            </>
           ),
           stats: [
             {

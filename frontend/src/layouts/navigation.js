@@ -1,6 +1,7 @@
 import {
   Activity,
   BookOpen,
+  BookOpenCheck,
   CalendarClock,
   CalendarDays,
   CalendarSync,
@@ -138,6 +139,7 @@ export const NAVIGATION = {
       { label: 'Media Interaktif', icon: Sparkles, to: '/guru/media-interaktif' },
       { label: 'Tugas & Nilai', icon: ClipboardCheck, to: '/guru/tugas' },
       { label: 'Sumatif Akhir Semester (SAS)', icon: ClipboardPen, to: '/guru/asesmen' },
+      { label: 'Panduan SAS', icon: BookOpenCheck, to: '/guru/panduan-sas' },
       CHAT,
     ],
     more: [
