@@ -1,1 +1,0 @@
-import{a as e}from"./constants-Cr6CQ8A8.js";import{Mt as t,jt as n,vt as r}from"./index-CQ6lSKRw.js";function i(){let i=t(),a=n(),{user:o}=r();return()=>a.key==="default"?i(e[o.role]):i(-1)}export{i as t};
