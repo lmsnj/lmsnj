@@ -71,7 +71,7 @@ export default function StudentAssessmentsPage() {
   return (
     <ListExplorer
       hero={{
-        title: 'Lembar Asesmen',
+        title: 'Sumatif Akhir Semester (SAS)',
         description: 'Kuis online dari guru. Setiap asesmen hanya bisa dikerjakan satu kali.',
         icons: HERO_ICONS,
         centerIcon: ClipboardPen,

@@ -137,7 +137,7 @@ export const NAVIGATION = {
       { label: 'Materi Pembelajaran', icon: BookOpen, to: '/guru/materi' },
       { label: 'Media Interaktif', icon: Sparkles, to: '/guru/media-interaktif' },
       { label: 'Tugas & Nilai', icon: ClipboardCheck, to: '/guru/tugas' },
-      { label: 'Lembar Asesmen', icon: ClipboardPen, to: '/guru/asesmen' },
+      { label: 'Sumatif Akhir Semester (SAS)', icon: ClipboardPen, to: '/guru/asesmen' },
       CHAT,
     ],
     more: [
@@ -159,7 +159,7 @@ export const NAVIGATION = {
       { label: 'Ruang Kelas', icon: School, to: '/siswa/mapel' },
       { label: 'Materi Pembelajaran', icon: BookOpen, to: '/siswa/materi' },
       { label: 'Tugas', icon: ClipboardCheck, to: '/siswa/tugas' },
-      { label: 'Lembar Asesmen', icon: ClipboardPen, to: '/siswa/asesmen' },
+      { label: 'Sumatif Akhir Semester (SAS)', icon: ClipboardPen, to: '/siswa/asesmen' },
       CHAT,
     ],
     more: [

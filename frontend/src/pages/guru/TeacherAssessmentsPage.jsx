@@ -79,7 +79,7 @@ export default function TeacherAssessmentsPage() {
     <>
       <ListExplorer
         hero={{
-          title: 'Lembar Asesmen',
+          title: 'Sumatif Akhir Semester (SAS)',
           description:
             'Kuis online bergaya ujian: pilihan ganda, PG kompleks, kategori, dan esai. Soal otomatis dinilai.',
           icons: HERO_ICONS,
