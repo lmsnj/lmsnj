@@ -4,7 +4,8 @@ import Button from './Button'
 import Modal from './Modal'
 
 // Modal berisi form dengan tombol Batal/Simpan. Tombol Simpan mengirim form lewat atribut `form`.
-// `readOnly`: semua isian nonaktif (hanya dilihat) dan tombolnya hanya Tutup.
+// `readOnly`: semua isian nonaktif (hanya dilihat) dan tombolnya hanya Tutup. Fieldset diberi min-w-0
+// karena lebar minimum bawaannya = lebar isi, yang membuat modal bisa digulir ke samping.
 export default function FormModal({
   title,
   onClose,
@@ -44,7 +45,7 @@ export default function FormModal({
       <form id={formId} onSubmit={onSubmit} className="space-y-4">
         <Alert type="error">{error}</Alert>
         {readOnly ? (
-          <fieldset disabled className="space-y-4">
+          <fieldset disabled className="min-w-0 space-y-4">
             {children}
           </fieldset>
         ) : (

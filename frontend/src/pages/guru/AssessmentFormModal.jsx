@@ -170,7 +170,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
           </span>
         </p>
       )}
-      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
+      <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         <TextField
           label={mustSchedule ? 'Dibuka mulai (wajib sebelum terbit)' : 'Dibuka mulai (opsional)'}
           name="opens_at"
@@ -193,19 +193,19 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
           error={errors.due_at}
           required
         />
-        <TextField
-          label="Durasi (menit)"
-          name="duration_minutes"
-          type="number"
-          min={5}
-          max={300}
-          value={form.duration_minutes}
-          onChange={handleChange}
-          error={errors.duration_minutes}
-          hint="Kosongkan = tanpa batas waktu"
-          className="sm:w-40"
-        />
       </div>
+      <TextField
+        label="Durasi (menit)"
+        name="duration_minutes"
+        type="number"
+        min={5}
+        max={300}
+        value={form.duration_minutes}
+        onChange={handleChange}
+        error={errors.duration_minutes}
+        hint="Kosongkan = tanpa batas waktu"
+        className="sm:w-40"
+      />
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input
           type="checkbox"
@@ -217,7 +217,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
         Tampilkan kunci jawaban ke siswa setelah tenggat lewat
       </label>
 
-      <fieldset className="space-y-3 rounded-lg p-3 ring-1 ring-slate-200">
+      <fieldset className="min-w-0 space-y-3 rounded-lg p-3 ring-1 ring-slate-200">
         <legend className="px-1 text-sm font-semibold text-slate-800">KKM & remedial</legend>
         <p className="text-xs text-slate-500">
           Setelah mengumpulkan, siswa langsung melihat nilai akhir (skala 100) dan statusnya:
@@ -264,7 +264,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
         </p>
       </fieldset>
 
-      <fieldset className="space-y-2 rounded-lg bg-sky-50 p-3 ring-1 ring-sky-200">
+      <fieldset className="min-w-0 space-y-2 rounded-lg bg-sky-50 p-3 ring-1 ring-sky-200">
         <legend className="flex items-center gap-1.5 px-1 text-sm font-semibold text-sky-900">
           <IdCard className="size-4" aria-hidden="true" /> Kartu peserta ujian (token)
         </legend>
@@ -293,7 +293,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
         )}
       </fieldset>
 
-      <fieldset className="space-y-3 rounded-lg p-3 ring-1 ring-slate-200">
+      <fieldset className="min-w-0 space-y-3 rounded-lg p-3 ring-1 ring-slate-200">
         <legend className="px-1 text-sm font-semibold text-slate-800">Pengawasan ujian</legend>
         <ProctorPicker
           value={form.proctors}
