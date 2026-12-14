@@ -11,6 +11,7 @@ import {
   groupByTeacher,
   participationShareText,
   participationTotals,
+  pendingSubjects,
   recapPrintUrl,
   whatsAppUrl,
 } from './examRecap.js'
@@ -159,11 +160,17 @@ test('teks WhatsApp rekap soal guru ringkas per tingkat', () => {
       '❌ Kelas XI: 1 Mapel',
       '❌ *Total: 1 Mapel*',
       '',
-      '*Guru yang belum lengkap (1):*',
-      'Budi',
+      '*Guru yang Belum Lengkap (1):*',
+      '1. Budi — IPA',
     ].join('\n'),
   )
-  assert.match(collectionShareText(groupByTeacher(collection), info, 0), /Daftar lengkap di PDF/)
+  const rows = [
+    { subject: ipa, classroom: xRpl, status: 'missing' },
+    { subject: mtk, classroom: xRpl, status: 'ready' },
+    { subject: ipa, classroom: xiTkj, status: 'no_key' },
+    { subject: mtk, classroom: xiTkj, status: 'empty' },
+  ]
+  assert.equal(pendingSubjects(rows), 'IPA, Matematika')
 })
 
 test('teks WhatsApp peserta ujian per tingkat (dihitung per siswa)', () => {

@@ -194,11 +194,18 @@ const countBy = (items, key) => {
   return counts
 }
 
+/** Mapel yang belum siap (tanpa kelas, agar ringkas; rincian kelas ada di PDF): "IPA, PAI". */
+export function pendingSubjects(rows) {
+  return [...new Set(rows.filter((r) => r.status !== 'ready').map((r) => r.subject.name))].join(
+    ', ',
+  )
+}
+
 /**
- * Teks WA Rekap Soal Guru: kelas-mapel yang soalnya sudah / belum lengkap per tingkat, lalu nama guru
- * yang belum lengkap (hanya nama; jika lebih dari `maxNames`, cukup jumlahnya - rinciannya di PDF).
+ * Teks WA Rekap Soal Guru: kelas-mapel yang soalnya sudah / belum lengkap per tingkat, lalu setiap guru
+ * yang belum lengkap beserta mapelnya (satu baris per guru, lihat `pendingSubjects`).
  */
-export function collectionShareText(teachers, info, maxNames = 15) {
+export function collectionShareText(teachers, info) {
   const rows = teachers.flatMap((t) => t.rows)
   const grades = sortGrades(new Set(rows.map((r) => r.classroom.grade)))
   const grade = (r) => r.classroom.grade
@@ -229,9 +236,10 @@ export function collectionShareText(teachers, info, maxNames = 15) {
     ),
   ]
   if (pending.length) {
-    lines.push('', `*Guru yang belum lengkap (${pending.length}):*`)
-    if (pending.length <= maxNames) lines.push(pending.map((t) => t.teacher.full_name).join(', '))
-    else lines.push('_Daftar lengkap di PDF terlampir._')
+    lines.push('', `*Guru yang Belum Lengkap (${pending.length}):*`)
+    pending.forEach((t, n) =>
+      lines.push(`${n + 1}. ${t.teacher.full_name} — ${pendingSubjects(t.rows)}`),
+    )
   }
   return lines.join('\n')
 }
