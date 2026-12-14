@@ -373,7 +373,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         assessments = list(
             assessments_for(request.user, active_school(request))
             .filter(pk__in=ids)
-            .select_related("teaching_assignment__classroom")
+            .select_related("teaching_assignment__classroom__school")
         )
         if len(assessments) != len(ids):
             raise ValidationError({"assessments": "Ada asesmen yang tidak ditemukan di sekolah ini."})

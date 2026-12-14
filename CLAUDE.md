@@ -754,7 +754,11 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   sejak waktu itu (`services.start_attempt`; remedial/lanjut tidak terpengaruh), `is_open` dihitung server. Diisi guru di
   form asesmen, atau panitia (admin) sekaligus banyak lewat `/admin/jadwal-ujian` (`pages/admin/ExamSchedulePage.jsx`,
   fungsi murni `utils/examSchedule.js`) -> `POST /api/assessments/schedule/` (`services.apply_schedule`, semua atau tidak
-  sama sekali). Salin ke Kelas Lain menggeser jam buka sejauh tenggat.
+  sama sekali). Salin ke Kelas Lain menggeser jam buka sejauh tenggat. Aturan sekolah (tab "Jadwal Ujian" Pengaturan
+  Pembelajaran, boleh per kategori/mapel/kelas): `ujian.wajib_jadwal` (tidak bisa terbit tanpa jam dibuka) dan
+  `ujian.satu_hari` (tenggat = hari yang sama dengan jam dibuka), diperiksa `services.schedule_errors` (form, tombol
+  Terbitkan, dan Jadwal Ujian). Halaman Jadwal Ujian: mode "Satu hari" (tanggal + jam mulai/selesai) atau bebas,
+  peringatan asesmen terbit tanpa jadwal.
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan

@@ -13,7 +13,7 @@ from . import interactive
 from .images import images_data
 from .models import INTERACTIVE_KINDS, Assessment, ImageSlot, Question, QuestionKind, ViolationKind
 from .results import final_result, max_score_of
-from .services import ensure_editable, ensure_publishable
+from .services import ensure_editable, ensure_publishable, schedule_errors
 from .sharing import event_covers
 from .shuffle import choice_order
 
@@ -412,8 +412,19 @@ class AssessmentSerializer(serializers.ModelSerializer):
 
         if value("remedial_attempts") and value("passing_score") is None:
             raise serializers.ValidationError({"passing_score": "Isi KKM agar remedial bisa dipakai."})
-        if value("opens_at") and value("due_at") and value("opens_at") >= value("due_at"):
-            raise serializers.ValidationError({"opens_at": "Jam dibuka harus sebelum tenggat."})
+        assignment = value("teaching_assignment")
+        if assignment is not None and value("due_at"):
+            # Menerbitkan lewat tombol Terbitkan = pesan di is_published; menyimpan form = di jam dibuka.
+            publishing = bool(attrs.get("is_published"))
+            errors = schedule_errors(
+                assignment,
+                value("opens_at"),
+                value("due_at"),
+                bool(value("is_published")),
+                publish_key="is_published" if publishing else "opens_at",
+            )
+            if errors:
+                raise serializers.ValidationError(errors)
         if value("remedial_due_at") and value("due_at") and value("remedial_due_at") < value("due_at"):
             raise serializers.ValidationError(
                 {"remedial_due_at": "Tenggat remedial harus setelah tenggat utama."}

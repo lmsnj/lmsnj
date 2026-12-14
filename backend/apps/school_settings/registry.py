@@ -32,6 +32,7 @@ GROUPS = [
     ("kuis_qr", "Kuis QR"),
     ("lkpd", "LKPD"),
     ("monitoring", "Monitoring"),
+    ("ujian", "Jadwal Ujian"),
 ]
 
 
@@ -197,6 +198,27 @@ SETTINGS = [
         "bool",
         True,
         help="Timer hitung mundur di pojok layar presentasi.",
+    ),
+    # --- Jadwal ujian/asesmen (jam dibuka, lihat assessments/services.py::schedule_errors) ---
+    Setting(
+        "ujian.wajib_jadwal",
+        "ujian",
+        "Asesmen wajib dijadwalkan sebelum terbit",
+        "bool",
+        False,
+        scopes=(S, C, M, K),
+        help="Menyala = asesmen tidak bisa diterbitkan sebelum jam dibuka diisi (oleh guru di form asesmen "
+        "atau panitia di menu Jadwal Ujian), jadi siswa tidak bisa mengerjakan sebelum jadwalnya.",
+    ),
+    Setting(
+        "ujian.satu_hari",
+        "ujian",
+        "Hanya bisa dikerjakan pada hari jadwalnya",
+        "bool",
+        False,
+        scopes=(S, C, M, K),
+        help="Menyala = tenggat harus di hari yang sama dengan jam dibuka, jadi siswa hanya bisa mengerjakan "
+        "asesmen yang dijadwalkan hari itu. Tenggat remedial tidak terpengaruh.",
     ),
     # --- Kategori mapel & mode kelas (Tahap 2) ---
     Setting(

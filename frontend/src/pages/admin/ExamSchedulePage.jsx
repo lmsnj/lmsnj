@@ -1,5 +1,6 @@
-import { CalendarClock } from 'lucide-react'
+import { CalendarClock, Settings2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { assessmentsApi } from '../../api/assessments'
 import Alert from '../../components/Alert'
 import Badge from '../../components/Badge'
@@ -12,18 +13,20 @@ import TextField from '../../components/TextField'
 import useFetch from '../../hooks/useFetch'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import useGrades from '../../hooks/useGrades'
+import useSetting from '../../hooks/useSetting'
 import { ALL } from '../../utils/academic'
 import {
   EMPTY_SCHEDULE_FILTERS,
+  EMPTY_SCHEDULE_FORM,
   filterSchedule,
   hasScheduleChange,
+  isOpenWithoutSchedule,
   schedulePayload,
+  scheduleSummary,
   subjectNames,
 } from '../../utils/examSchedule'
 import { formatDate } from '../../utils/media'
 import { fromDatetimeLocal } from '../../utils/tasks'
-
-const EMPTY_FORM = { opens_at: '', due_at: '', duration_minutes: '', clearOpens: false }
 
 /**
  * Jadwal Ujian (admin = panitia): atur jam dibuka, tenggat, dan durasi banyak asesmen sekaligus,
@@ -34,11 +37,14 @@ export default function ExamSchedulePage() {
   const { grades } = useGrades()
   const [filters, setFilters] = useState(EMPTY_SCHEDULE_FILTERS)
   const [selected, setSelected] = useState(() => new Set())
-  const [form, setForm] = useState(EMPTY_FORM)
+  const [form, setForm] = useState(EMPTY_SCHEDULE_FORM)
+  const mustSchedule = useSetting('ujian.wajib_jadwal')
+  const sameDay = useSetting('ujian.satu_hari')
   const [message, setMessage] = useState('')
 
   const all = assessments.data?.results ?? []
   const shown = filterSchedule(all, filters)
+  const unscheduled = all.filter(isOpenWithoutSchedule)
   const allShownSelected = shown.length > 0 && shown.every((a) => selected.has(a.id))
 
   const setFilter = (name) => (event) => setFilters({ ...filters, [name]: event.target.value })
@@ -60,7 +66,16 @@ export default function ExamSchedulePage() {
       schedulePayload([...selected], form, fromDatetimeLocal),
     )
     setMessage(`Jadwal ${result.updated} asesmen berhasil disimpan.`)
-    setForm(EMPTY_FORM)
+    // Jam & mode dipertahankan agar hari berikutnya cukup mengganti tanggal.
+    setForm({
+      ...form,
+      date: '',
+      opens_at: '',
+      due_at: '',
+      duration_minutes: '',
+      clearOpens: false,
+    })
+    setSelected(new Set())
     assessments.reload()
   })
   const handleChange = (event) => {
@@ -75,6 +90,35 @@ export default function ExamSchedulePage() {
         description="Atur kapan asesmen (mis. SAS) mulai bisa dikerjakan siswa, tenggat, dan durasinya untuk banyak kelas sekaligus. Siswa baru bisa menekan Mulai setelah jam dibuka."
       />
       <Alert type="error">{assessments.error}</Alert>
+      {unscheduled.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+          <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
+          <p className="min-w-0 flex-1">
+            <strong>{unscheduled.length} asesmen sudah terbit tanpa jam dibuka</strong>, jadi siswa
+            bisa mengerjakannya sekarang juga. Jadwalkan agar hanya bisa dikerjakan pada harinya.
+          </p>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setFilters({ ...EMPTY_SCHEDULE_FILTERS, status: 'unscheduled' })
+              setSelected(new Set(unscheduled.map((a) => a.id)))
+            }}
+          >
+            Tampilkan & pilih semuanya
+          </Button>
+        </div>
+      )}
+      <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+        <Settings2 className="size-4 text-slate-400" aria-hidden="true" />
+        Aturan sekolah: wajib dijadwalkan sebelum terbit{' '}
+        <Badge color={mustSchedule ? 'green' : 'gray'}>{mustSchedule ? 'Ya' : 'Tidak'}</Badge>·
+        hanya dikerjakan di hari jadwalnya{' '}
+        <Badge color={sameDay ? 'green' : 'gray'}>{sameDay ? 'Ya' : 'Tidak'}</Badge>
+        <Link to="/admin/pengaturan-pembelajaran" className="text-brand-700 hover:underline">
+          Ubah di Pengaturan Pembelajaran (tab Jadwal Ujian)
+        </Link>
+      </p>
 
       <section className="mb-4 grid gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-4">
         <TextField
@@ -110,6 +154,7 @@ export default function ExamSchedulePage() {
             { value: '', label: 'Draf & terbit' },
             { value: 'draft', label: 'Draf' },
             { value: 'published', label: 'Terbit' },
+            { value: 'unscheduled', label: 'Terbit tanpa jadwal (terbuka)' },
           ]}
         />
       </section>
@@ -122,48 +167,111 @@ export default function ExamSchedulePage() {
           <CalendarClock className="size-5" aria-hidden="true" />
           Atur jadwal untuk {selected.size} asesmen terpilih
         </h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <TextField
-            label="Dibuka mulai"
-            name="opens_at"
-            type="datetime-local"
-            value={form.opens_at}
-            onChange={handleChange}
-            error={errors.opens_at}
-            disabled={form.clearOpens}
-          />
-          <TextField
-            label="Tenggat"
-            name="due_at"
-            type="datetime-local"
-            value={form.due_at}
-            onChange={handleChange}
-            error={errors.due_at}
-          />
-          <TextField
-            label="Durasi (menit)"
-            name="duration_minutes"
-            type="number"
-            min={5}
-            max={300}
-            value={form.duration_minutes}
-            onChange={handleChange}
-            error={errors.duration_minutes}
-          />
+        <div className="flex flex-wrap gap-4 text-sm text-slate-700">
+          {[
+            ['day', 'Satu hari (tanggal + jam mulai & selesai)'],
+            ['free', 'Bebas (jam dibuka & tenggat sendiri)'],
+          ].map(([value, label]) => (
+            <label key={value} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="mode"
+                value={value}
+                checked={form.mode === value}
+                onChange={handleChange}
+                className="size-4 text-brand-600"
+              />
+              {label}
+            </label>
+          ))}
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            name="clearOpens"
-            checked={form.clearOpens}
-            onChange={handleChange}
-            className="size-4 rounded border-slate-300"
-          />
-          Hapus jam dibuka (siswa langsung bisa mengerjakan begitu asesmen terbit)
-        </label>
+        {form.mode === 'day' ? (
+          <div className="grid gap-3 sm:grid-cols-4">
+            <TextField
+              label="Tanggal ujian"
+              name="date"
+              type="date"
+              value={form.date}
+              onChange={handleChange}
+              error={errors.opens_at}
+            />
+            <TextField
+              label="Jam mulai"
+              name="start"
+              type="time"
+              value={form.start}
+              onChange={handleChange}
+            />
+            <TextField
+              label="Jam selesai (tenggat)"
+              name="end"
+              type="time"
+              value={form.end}
+              onChange={handleChange}
+              error={errors.due_at}
+            />
+            <TextField
+              label="Durasi (menit)"
+              name="duration_minutes"
+              type="number"
+              min={5}
+              max={300}
+              value={form.duration_minutes}
+              onChange={handleChange}
+              error={errors.duration_minutes}
+              hint="Kosong = tidak diubah"
+            />
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <TextField
+                label="Dibuka mulai"
+                name="opens_at"
+                type="datetime-local"
+                value={form.opens_at}
+                onChange={handleChange}
+                error={errors.opens_at}
+                disabled={form.clearOpens}
+              />
+              <TextField
+                label="Tenggat"
+                name="due_at"
+                type="datetime-local"
+                value={form.due_at}
+                onChange={handleChange}
+                error={errors.due_at}
+              />
+              <TextField
+                label="Durasi (menit)"
+                name="duration_minutes"
+                type="number"
+                min={5}
+                max={300}
+                value={form.duration_minutes}
+                onChange={handleChange}
+                error={errors.duration_minutes}
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                name="clearOpens"
+                checked={form.clearOpens}
+                onChange={handleChange}
+                className="size-4 rounded border-slate-300"
+              />
+              Hapus jam dibuka (siswa langsung bisa mengerjakan begitu asesmen terbit)
+            </label>
+          </>
+        )}
+        {scheduleSummary(form) && (
+          <p className="text-sm font-medium text-brand-900">{scheduleSummary(form)}</p>
+        )}
         <p className="text-xs text-slate-600">
-          Isian yang dikosongkan tidak diubah. Mengubah durasi juga berlaku bagi siswa yang sedang
-          mengerjakan.
+          Siswa yang mulai mendekati jam selesai hanya punya waktu sampai jam selesai; pengawas bisa
+          menambah waktu. Isian yang dikosongkan tidak diubah. Mengubah durasi juga berlaku bagi
+          siswa yang sedang mengerjakan.
         </p>
         <Alert type="error">{generalError || errors.detail || errors.assessments}</Alert>
         <Alert type="success">{message}</Alert>

@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from apps.academics.models import Classroom, Subject, TeachingAssignment
 from apps.accounts.models import Role
+from apps.common.testing import default_school
 
 from .models import Assessment
 from .test_proctoring import ProctoringBase, make_user
@@ -110,3 +111,68 @@ class ScheduleTests(ProctoringBase):
 
     def test_requires_a_field(self):
         self.assertEqual(self.post({"assessments": [self.assessment.id]}).status_code, 400)
+
+
+class ScheduleRuleTests(ProctoringBase):
+    """Aturan sekolah di Pengaturan Pembelajaran (tab Jadwal Ujian)."""
+
+    def set_rule(self, key, value=True, **scope):
+        from apps.school_settings.models import SchoolSetting
+
+        SchoolSetting.objects.create(school=default_school(), key=key, value=value, **scope)
+
+    def patch(self, data):
+        self.client.force_authenticate(self.teacher)
+        return self.client.patch(reverse("assessment-detail", args=[self.assessment.id]), data, format="json")
+
+    def test_must_schedule_before_publish(self):
+        self.assessment.is_published = False
+        self.assessment.save()
+        self.set_rule("ujian.wajib_jadwal")
+        response = self.patch({"is_published": True})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("is_published", response.data)
+        opens = timezone.now() + timedelta(hours=1)
+        self.assertEqual(self.patch({"opens_at": opens.isoformat()}).status_code, 200)
+        self.assertEqual(self.patch({"is_published": True}).status_code, 200)
+        # Jadwal tidak bisa dikosongkan lagi selama terbit (lewat form maupun panitia).
+        self.assertIn("opens_at", self.patch({"opens_at": None}).data)
+        self.client.force_authenticate(self.admin)
+        url = reverse("assessment-schedule")
+        response = self.client.post(
+            url, {"assessments": [self.assessment.id], "opens_at": None}, format="json"
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_rule_off_by_default(self):
+        self.assessment.is_published = False
+        self.assessment.save()
+        self.assertEqual(self.patch({"is_published": True}).status_code, 200)
+
+    def test_same_day_rule(self):
+        self.set_rule("ujian.satu_hari")
+        opens = timezone.now() + timedelta(days=1)
+        response = self.patch(
+            {"opens_at": opens.isoformat(), "due_at": (opens + timedelta(days=1)).isoformat()}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("due_at", response.data)
+        local = timezone.localtime(opens).replace(hour=7, minute=30)
+        response = self.patch({"opens_at": local.isoformat(), "due_at": local.replace(hour=12).isoformat()})
+        self.assertEqual(response.status_code, 200, response.data)
+
+    def test_same_day_rule_per_subject(self):
+        from apps.school_settings.models import Scope
+
+        subject = self.assessment.teaching_assignment.subject
+        self.set_rule("ujian.satu_hari", scope=Scope.SUBJECT, scope_id=subject.id)
+        opens = timezone.now() + timedelta(days=1)
+        self.client.force_authenticate(self.admin)
+        data = {
+            "assessments": [self.assessment.id],
+            "opens_at": opens.isoformat(),
+            "due_at": (opens + timedelta(days=2)).isoformat(),
+        }
+        response = self.client.post(reverse("assessment-schedule"), data, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("hari yang sama", str(response.data))

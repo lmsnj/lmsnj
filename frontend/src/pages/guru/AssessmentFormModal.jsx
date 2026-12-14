@@ -9,6 +9,7 @@ import TextAreaField from '../../components/TextAreaField'
 import TextField, { inputClass } from '../../components/TextField'
 import useFetch from '../../hooks/useFetch'
 import useFormSubmit from '../../hooks/useFormSubmit'
+import useSetting from '../../hooks/useSetting'
 import { ALL, toOptions } from '../../utils/academic'
 import { defaultDueAt, fromDatetimeLocal, toDatetimeLocal } from '../../utils/tasks'
 
@@ -88,6 +89,9 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
     remedial_due_at: assessment?.remedial_due_at ? toDatetimeLocal(assessment.remedial_due_at) : '',
   })
   const events = useFetch(examsApi.list, ALL)
+  // Aturan sekolah (Pengaturan Pembelajaran > Jadwal Ujian); server tetap yang memeriksa.
+  const mustSchedule = useSetting('ujian.wajib_jadwal')
+  const sameDay = useSetting('ujian.satu_hari')
 
   const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
     const data = {
@@ -153,13 +157,17 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
       />
       <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
         <TextField
-          label="Dibuka mulai (opsional)"
+          label={mustSchedule ? 'Dibuka mulai (wajib sebelum terbit)' : 'Dibuka mulai (opsional)'}
           name="opens_at"
           type="datetime-local"
           value={form.opens_at}
           onChange={handleChange}
           error={errors.opens_at}
-          hint="Kosong = langsung bisa dikerjakan saat terbit"
+          hint={
+            sameDay
+              ? 'Tenggat harus di hari yang sama (aturan sekolah)'
+              : 'Kosong = langsung bisa dikerjakan saat terbit'
+          }
         />
         <TextField
           label="Tenggat"

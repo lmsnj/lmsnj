@@ -24,6 +24,7 @@ from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
 
 from apps.exams.services import verify_card
+from apps.school_settings.services import SettingReader
 
 from . import interactive
 from .models import AUTO_GRADED_KINDS, INTERACTIVE_KINDS, Answer, Attempt, AttemptEvent, QuestionKind
@@ -320,6 +321,22 @@ def check_checkpoint(attempt, question_id, checkpoint_id, response):
     return interactive.checkpoint_result(question, checkpoint_id, locked[checkpoint_id])
 
 
+def schedule_errors(assignment, opens_at, due_at, published, reader=None, publish_key="opens_at"):
+    """Aturan jadwal satu asesmen -> {field: pesan} (kosong = sah). Aturan sekolah dibaca dari
+    Pengaturan Pembelajaran (tab Jadwal Ujian), boleh berbeda per kategori/mapel/kelas."""
+    reader = reader or SettingReader(assignment.classroom.school)
+    scopes = {"classroom": assignment.classroom_id, "subject": assignment.subject_id}
+    if opens_at and due_at and opens_at >= due_at:
+        return {"opens_at": "Jam dibuka harus sebelum tenggat."}
+    if opens_at and due_at and reader.get("ujian.satu_hari", **scopes):
+        if timezone.localdate(opens_at) != timezone.localdate(due_at):
+            return {"due_at": "Tenggat harus di hari yang sama dengan jam dibuka (aturan sekolah: asesmen hanya "
+                    "dikerjakan pada hari jadwalnya)."}  # fmt: skip
+    if published and not opens_at and reader.get("ujian.wajib_jadwal", **scopes):
+        return {publish_key: "Isi jam dibuka dulu: sekolah mewajibkan asesmen dijadwalkan sebelum terbit."}
+    return {}
+
+
 def apply_schedule(assessments, data):
     """Jadwal Ujian (panitia): ubah jam dibuka / tenggat / durasi banyak asesmen sekaligus.
 
@@ -327,15 +344,23 @@ def apply_schedule(assessments, data):
     sekali: jika satu asesmen jadi tidak masuk akal (jam buka >= tenggat), tidak ada yang disimpan."""
     fields = [field for field in ("opens_at", "due_at", "duration_minutes") if field in data]
     problems = []
+    readers = {}  # satu pembaca pengaturan per sekolah
     for assessment in assessments:
         for field in fields:
             setattr(assessment, field, data[field])
-        if assessment.opens_at and assessment.opens_at >= assessment.due_at:
-            problems.append(f"{assessment.title} ({assessment.teaching_assignment.classroom.name})")
-    if problems:
-        raise ValidationError(
-            {"detail": "Jam dibuka harus sebelum tenggat. Periksa: " + "; ".join(problems[:5])}
+        assignment = assessment.teaching_assignment
+        school = assignment.classroom.school
+        reader = readers.setdefault(school.pk, SettingReader(school))
+        errors = schedule_errors(
+            assignment, assessment.opens_at, assessment.due_at, assessment.is_published, reader
         )
+        if errors:
+            problems.append(
+                f"{assessment.title} ({assignment.classroom.name}): {next(iter(errors.values()))}"
+            )
+    if problems:
+        more = f" (dan {len(problems) - 5} lainnya)" if len(problems) > 5 else ""
+        raise ValidationError({"detail": "Jadwal tidak disimpan. " + " ".join(problems[:5]) + more})
     with transaction.atomic():
         for assessment in assessments:
             assessment.save(update_fields=[*fields, "updated_at"])
