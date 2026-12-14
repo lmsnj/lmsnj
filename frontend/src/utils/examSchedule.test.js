@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   EMPTY_SCHEDULE_FILTERS,
   EMPTY_SCHEDULE_FORM,
+  formFromAssessment,
   isOpenWithoutSchedule,
   scheduleSummary,
   filterSchedule,
@@ -105,4 +106,26 @@ test('isOpenWithoutSchedule dan saringan "belum dijadwalkan"', () => {
     ids(filterSchedule(list, { ...EMPTY_SCHEDULE_FILTERS, status: 'unscheduled' })),
     [1],
   )
+})
+
+test('formFromAssessment: jadwal satu hari & bebas', () => {
+  const toLocal = (value) => value.slice(0, 16) // contoh: waktu sudah setempat
+  assert.deepEqual(
+    formFromAssessment(
+      { opens_at: '2026-12-16T07:30', due_at: '2026-12-16T12:00', duration_minutes: 90 },
+      toLocal,
+    ),
+    {
+      ...EMPTY_SCHEDULE_FORM,
+      mode: 'day',
+      date: '2026-12-16',
+      start: '07:30',
+      end: '12:00',
+      duration_minutes: '90',
+    },
+  )
+  const free = formFromAssessment({ opens_at: null, due_at: '2026-12-20T23:59' }, toLocal)
+  assert.equal(free.mode, 'free')
+  assert.equal(free.opens_at, '')
+  assert.equal(free.due_at, '2026-12-20T23:59')
 })

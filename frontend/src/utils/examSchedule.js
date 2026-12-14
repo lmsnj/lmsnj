@@ -73,3 +73,25 @@ export function scheduleSummary(form) {
   )
   return `Dibuka ${date} pukul ${form.start.replace(':', '.')} sampai ${form.end.replace(':', '.')}.`
 }
+
+/**
+ * Isi form dari jadwal satu asesmen (tombol "Ubah" per baris). `toLocal` = toDatetimeLocal
+ * ('YYYY-MM-DDTHH:mm' waktu setempat). Dibuka & tenggat di hari yang sama = mode "Satu hari",
+ * selain itu (atau tanpa jam dibuka) = mode bebas.
+ */
+export function formFromAssessment(assessment, toLocal) {
+  const opens = assessment.opens_at ? toLocal(assessment.opens_at) : ''
+  const due = toLocal(assessment.due_at)
+  const duration = assessment.duration_minutes ? String(assessment.duration_minutes) : ''
+  const base = { ...EMPTY_SCHEDULE_FORM, duration_minutes: duration }
+  if (opens && opens.slice(0, 10) === due.slice(0, 10)) {
+    return {
+      ...base,
+      mode: 'day',
+      date: opens.slice(0, 10),
+      start: opens.slice(11),
+      end: due.slice(11),
+    }
+  }
+  return { ...base, mode: 'free', opens_at: opens, due_at: due }
+}

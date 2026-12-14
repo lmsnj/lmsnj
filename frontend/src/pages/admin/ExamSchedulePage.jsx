@@ -1,4 +1,12 @@
-import { CalendarClock, Eye, EyeOff, FileSpreadsheet, Settings2, TriangleAlert } from 'lucide-react'
+import {
+  CalendarClock,
+  Eye,
+  EyeOff,
+  FileSpreadsheet,
+  Pencil,
+  Settings2,
+  TriangleAlert,
+} from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { assessmentsApi } from '../../api/assessments'
@@ -19,6 +27,7 @@ import { ALL } from '../../utils/academic'
 import {
   EMPTY_SCHEDULE_FILTERS,
   EMPTY_SCHEDULE_FORM,
+  formFromAssessment,
   filterSchedule,
   hasScheduleChange,
   isOpenWithoutSchedule,
@@ -28,7 +37,7 @@ import {
 } from '../../utils/examSchedule'
 import { getErrorMessage } from '../../utils/errors'
 import { formatDate } from '../../utils/media'
-import { fromDatetimeLocal } from '../../utils/tasks'
+import { fromDatetimeLocal, toDatetimeLocal } from '../../utils/tasks'
 
 /**
  * Jadwal Ujian (admin = panitia): atur jam dibuka, tenggat, dan durasi banyak asesmen sekaligus,
@@ -116,6 +125,16 @@ export default function ExamSchedulePage() {
     setSelected(new Set())
     assessments.reload()
   })
+  // Tombol "Ubah" per baris: pilih asesmen itu saja, isi form dengan jadwalnya, lalu bawa ke isian.
+  const editOne = (assessment) => {
+    setSelected(new Set([assessment.id]))
+    setForm(formFromAssessment(assessment, toDatetimeLocal))
+    setMessage('')
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    formRef.current?.querySelector('input[name="date"], input[name="opens_at"]')?.focus({
+      preventScroll: true,
+    })
+  }
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target
     setForm({ ...form, [name]: type === 'checkbox' ? checked : value })
@@ -432,6 +451,9 @@ export default function ExamSchedulePage() {
                 <th className="px-3 py-2">Tenggat</th>
                 <th className="px-3 py-2">Durasi</th>
                 <th className="px-3 py-2">Diatur oleh</th>
+                <th className="px-3 py-2">
+                  <span className="sr-only">Aksi</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -475,6 +497,12 @@ export default function ExamSchedulePage() {
                     ) : (
                       <span className="text-slate-500">Guru</span>
                     )}
+                  </td>
+                  <td className="px-3 py-2">
+                    <Button size="sm" variant="secondary" onClick={() => editOne(a)}>
+                      <Pencil className="size-4" aria-hidden="true" />
+                      Ubah
+                    </Button>
                   </td>
                 </tr>
               ))}
