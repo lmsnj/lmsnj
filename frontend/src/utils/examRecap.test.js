@@ -140,20 +140,56 @@ test('daftar per siswa untuk ujian susulan', () => {
 
 const info = { q: 'sas', year: '2026/2027', school: 'SMKS', now: new Date(2026, 11, 14, 10, 30) }
 
-test('teks WhatsApp rekap soal guru', () => {
+test('teks WhatsApp rekap soal guru ringkas per tingkat', () => {
   const text = collectionShareText(groupByTeacher(collection), info)
-  assert.match(text, /^\*REKAP PENGUMPULAN SOAL SAS\*\nSMKS · TA 2026\/2027\nPer 14 Desember 2026/)
-  assert.match(text, /✅ Sudah lengkap: 1 guru\n⏳ Belum lengkap: 1 guru/)
-  assert.match(text, /1\. Budi — IPA XI TKJ 1 \(belum membuat asesmen\)/)
-  assert.match(text, /\*Guru yang SUDAH lengkap:\*\n1\. Siti/)
+  assert.equal(
+    text,
+    [
+      '*Rekap Pengumpulan Soal SAS*',
+      'SMKS',
+      '_Data sementara, 14 Desember 2026 pukul 10.30_',
+      '',
+      '*Soal Sudah Lengkap:*',
+      '✅ Kelas X: 2 Mapel',
+      '✅ Kelas XI: 1 Mapel',
+      '✅ *Total: 3 Mapel*',
+      '',
+      '*Soal Belum Lengkap:*',
+      '❌ Kelas X: 0 Mapel',
+      '❌ Kelas XI: 1 Mapel',
+      '❌ *Total: 1 Mapel*',
+      '',
+      '*Guru yang belum lengkap (1):*',
+      'Budi',
+    ].join('\n'),
+  )
+  assert.match(collectionShareText(groupByTeacher(collection), info, 0), /Daftar lengkap di PDF/)
 })
 
-test('teks WhatsApp peserta ujian per kelas', () => {
+test('teks WhatsApp peserta ujian per tingkat (dihitung per siswa)', () => {
   const text = participationShareText(participation, absentByStudent(participation), info)
-  assert.match(text, /✅ Sudah ikut: 4 dari 8 \(50%\)/)
-  assert.match(text, /❌ Belum ikut: 2 siswa/)
-  assert.match(text, /\*X RPL 1\*\n1\. Ani — Matematika, IPA\n2\. Bayu — IPA/)
+  assert.match(
+    text,
+    /\*Sudah Ikut Semua Ujian:\*\n✅ Kelas X: 1 Siswa\n✅ Kelas XI: 2 Siswa\n✅ \*Total: 3 Siswa\*/,
+  )
+  assert.match(
+    text,
+    /\*Belum Ikut Ujian:\*\n❌ Kelas X: 2 Siswa\n❌ Kelas XI: 0 Siswa\n❌ \*Total: 2 Siswa\*/,
+  )
   assert.equal(whatsAppUrl('a b'), 'https://wa.me/?text=a%20b')
+})
+
+test('urutan tingkat romawi', () => {
+  const rows = ['IX', 'VII', 'VIII'].map((grade, id) => ({
+    id,
+    classroom: { id, name: grade, grade },
+    student_count: 1,
+    absent: [],
+  }))
+  assert.match(
+    participationShareText(rows, [], info),
+    /Kelas VII: 1 Siswa\n✅ Kelas VIII: 1 Siswa\n✅ Kelas IX/,
+  )
 })
 
 test('alamat cetak membawa penyaring', () => {

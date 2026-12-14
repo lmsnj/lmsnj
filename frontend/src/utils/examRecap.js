@@ -149,82 +149,119 @@ export function absentCsvRows(students) {
   return rows
 }
 
-// --- Bagikan ke grup WhatsApp (teks berformat WA: *tebal*, _miring_) ---
+// --- Bagikan ke grup WhatsApp: teks RINGKAS per tingkat (rincian nama ada di PDF) ---
 
-/** Judul kecil rekap: "SAS · SMKS Nurul Jadid · TA 2026/2027 · per 14 Desember 2026 10.30". */
-function shareHeader(title, { q, year, school, now }) {
-  const time = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeStyle: 'short' }).format(
-    now,
-  )
+const ROMAN = { I: 1, V: 5, X: 10, L: 50 }
+/** Nilai angka romawi tingkat ("XI" -> 11) agar urutan VII, VIII, IX benar; selain romawi = 999. */
+function gradeValue(grade) {
+  if (!/^[IVXL]+$/.test(grade)) return 999
+  let total = 0
+  for (let i = 0; i < grade.length; i++) {
+    const value = ROMAN[grade[i]]
+    total += value < (ROMAN[grade[i + 1]] ?? 0) ? -value : value
+  }
+  return total
+}
+const sortGrades = (grades) =>
+  [...grades].sort((a, b) => gradeValue(a) - gradeValue(b) || a.localeCompare(b, 'id'))
+
+/** Judul: "*Rekap Peserta Ujian SAS*" + "_Data sementara, 14 Desember 2026 pukul 10.30_". */
+function shareHeader(title, { q, school, now }) {
+  const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(now)
+  const time = new Intl.DateTimeFormat('id-ID', { timeStyle: 'short' }).format(now)
   return [
     `*${title}${q ? ` ${q.toUpperCase()}` : ''}*`,
-    [school, year && `TA ${year}`].filter(Boolean).join(' · '),
-    `Per ${time}`,
+    school,
+    `_Data sementara, ${date} pukul ${time}_`,
   ]
     .filter(Boolean)
     .join('\n')
 }
 
-/** Kelas-mapel yang belum siap, mis. "IPA X RPL 1 (belum membuat asesmen)". */
-const pendingText = (rows) =>
-  rows
-    .filter((r) => r.status !== 'ready')
-    .map(
-      (r) =>
-        `${r.subject.name} ${r.classroom.name} (${COLLECTION_STATUS[r.status].label.toLowerCase()})`,
-    )
-    .join(', ')
+/** Satu blok per tingkat: judul tebal, baris "✅ Kelas X: 54 Siswa", lalu total tebal. */
+function gradeBlock(title, icon, counts, grades, unit) {
+  const total = grades.reduce((sum, g) => sum + (counts[g] ?? 0), 0)
+  return [
+    `*${title}:*`,
+    ...grades.map((g) => `${icon} Kelas ${g}: ${counts[g] ?? 0} ${unit}`),
+    `${icon} *Total: ${total} ${unit}*`,
+  ]
+}
 
-/** Teks WA Rekap Soal Guru: jumlah, daftar guru belum lengkap (+ apa yang kurang), daftar guru sudah. */
-export function collectionShareText(teachers, info) {
-  const done = teachers.filter((t) => t.state === 'done')
+const countBy = (items, key) => {
+  const counts = {}
+  for (const item of items) counts[key(item)] = (counts[key(item)] ?? 0) + 1
+  return counts
+}
+
+/**
+ * Teks WA Rekap Soal Guru: kelas-mapel yang soalnya sudah / belum lengkap per tingkat, lalu nama guru
+ * yang belum lengkap (hanya nama; jika lebih dari `maxNames`, cukup jumlahnya - rinciannya di PDF).
+ */
+export function collectionShareText(teachers, info, maxNames = 15) {
+  const rows = teachers.flatMap((t) => t.rows)
+  const grades = sortGrades(new Set(rows.map((r) => r.classroom.grade)))
+  const grade = (r) => r.classroom.grade
   const pending = teachers.filter((t) => t.state !== 'done')
   const lines = [
-    shareHeader('REKAP PENGUMPULAN SOAL', info),
+    shareHeader('Rekap Pengumpulan Soal', info),
     '',
-    `✅ Sudah lengkap: ${done.length} guru`,
-    `⏳ Belum lengkap: ${pending.length} guru`,
+    ...gradeBlock(
+      'Soal Sudah Lengkap',
+      '✅',
+      countBy(
+        rows.filter((r) => r.status === 'ready'),
+        grade,
+      ),
+      grades,
+      'Mapel',
+    ),
+    '',
+    ...gradeBlock(
+      'Soal Belum Lengkap',
+      '❌',
+      countBy(
+        rows.filter((r) => r.status !== 'ready'),
+        grade,
+      ),
+      grades,
+      'Mapel',
+    ),
   ]
   if (pending.length) {
-    lines.push('', '*Guru yang BELUM lengkap:*')
-    pending.forEach((t, i) =>
-      lines.push(`${i + 1}. ${t.teacher.full_name} — ${pendingText(t.rows)}`),
-    )
+    lines.push('', `*Guru yang belum lengkap (${pending.length}):*`)
+    if (pending.length <= maxNames) lines.push(pending.map((t) => t.teacher.full_name).join(', '))
+    else lines.push('_Daftar lengkap di PDF terlampir._')
   }
-  if (done.length) {
-    lines.push('', '*Guru yang SUDAH lengkap:*')
-    done.forEach((t, i) => lines.push(`${i + 1}. ${t.teacher.full_name}`))
-  }
-  if (pending.length)
-    lines.push('', '_Mohon segera melengkapi soal & kunci jawaban. Terima kasih._')
   return lines.join('\n')
 }
 
-/** Teks WA Rekap Peserta Ujian: jumlah + siswa belum ikut dikelompokkan per kelas. */
+/**
+ * Teks WA Rekap Peserta Ujian per tingkat, dihitung per SISWA: "belum" = ada minimal satu asesmen yang
+ * belum ia ikuti (sama dengan tab Siswa Belum Ikut), "sudah" = sisa siswa kelasnya. Nama ada di PDF.
+ */
 export function participationShareText(rows, students, info) {
-  const totals = participationTotals(rows)
-  const percent = totals.seats ? Math.round((totals.submitted / totals.seats) * 100) : 0
-  const lines = [
-    shareHeader('REKAP PESERTA UJIAN', info),
-    '',
-    `📝 Asesmen: ${rows.length}`,
-    `✅ Sudah ikut: ${totals.submitted} dari ${totals.seats} (${percent}%)`,
-  ]
-  if (totals.inProgress) lines.push(`⏳ Belum dikumpulkan: ${totals.inProgress}`)
-  lines.push(`❌ Belum ikut: ${students.length} siswa`)
-  let classroom = null
-  let number = 0
-  for (const s of students) {
-    if (s.classroom.name !== classroom) {
-      classroom = s.classroom.name
-      number = 0
-      lines.push('', `*${classroom}*`)
-    }
-    number += 1
-    lines.push(`${number}. ${s.student.full_name} — ${s.missed.map((m) => m.subject).join(', ')}`)
+  const classrooms = new Map()
+  for (const r of rows) {
+    const size = classrooms.get(r.classroom.id)?.size ?? 0
+    classrooms.set(r.classroom.id, {
+      grade: r.classroom.grade,
+      size: Math.max(size, r.student_count),
+    })
   }
-  if (students.length)
-    lines.push('', '_Siswa di atas mohon menghubungi panitia untuk ujian susulan._')
+  const grades = sortGrades(new Set([...classrooms.values()].map((c) => c.grade)))
+  const totals = {}
+  for (const c of classrooms.values()) totals[c.grade] = (totals[c.grade] ?? 0) + c.size
+  const absent = countBy(students, (s) => s.classroom.grade)
+  const present = Object.fromEntries(grades.map((g) => [g, totals[g] - (absent[g] ?? 0)]))
+  const lines = [
+    shareHeader('Rekap Peserta Ujian', info),
+    '',
+    ...gradeBlock('Sudah Ikut Semua Ujian', '✅', present, grades, 'Siswa'),
+    '',
+    ...gradeBlock('Belum Ikut Ujian', '❌', absent, grades, 'Siswa'),
+  ]
+  if (students.length) lines.push('', '_Nama siswa & mapelnya ada di PDF terlampir._')
   return lines.join('\n')
 }
 
