@@ -1,0 +1,2 @@
+function e(e){let t=e==null?``:String(e);return/[";\n]/.test(t)?`"${t.replaceAll(`"`,`""`)}"`:t}function t(t,n){let r=[t,...n].map(t=>t.map(e).join(`;`));return new Blob([`﻿`+r.join(`\r
+`)],{type:`text/csv;charset=utf-8`})}export{t};
