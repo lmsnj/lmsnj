@@ -26,11 +26,12 @@ export default function ImportExcelModal({
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
 
-  const run = async (dryRun) => {
+  // `chosen`: file yang baru dipilih (state `file` belum berubah pada render ini).
+  const run = async (dryRun, chosen = file) => {
     setBusy(dryRun ? 'check' : 'import')
     setError('')
     try {
-      const data = await adminImportApi.run(kind, file, dryRun)
+      const data = await adminImportApi.run(kind, chosen, dryRun)
       if (dryRun) setPreview(data)
       else onImported(data.created)
     } catch (err) {
@@ -81,9 +82,12 @@ export default function ImportExcelModal({
             setFile(chosen)
             setPreview(null)
             setError('')
+            // Langsung diperiksa begitu file dipilih (tidak menyimpan apa pun).
+            if (chosen) run(true, chosen)
           }}
-          hint="Belum ada data yang disimpan sampai Anda menekan tombol Impor."
+          hint="File langsung diperiksa setelah dipilih. Belum ada data yang disimpan sampai Anda menekan tombol Impor."
         />
+        {busy === 'check' && <p className="text-sm text-slate-600">Memeriksa file…</p>}
         <Alert type="error">{error}</Alert>
         {preview && (
           <>

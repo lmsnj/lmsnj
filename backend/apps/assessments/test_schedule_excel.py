@@ -9,7 +9,7 @@ from django.utils import timezone
 from openpyxl import load_workbook
 
 from .models import Assessment
-from .schedule_excel import COLUMNS, parse_date, parse_time
+from .schedule_excel import COLUMNS, date_label, parse_date, parse_time
 from .test_proctoring import ProctoringBase
 
 COL = {column.key: index for index, column in enumerate(COLUMNS, start=1)}
@@ -54,6 +54,15 @@ class ScheduleExcelTests(ProctoringBase):
         sheet = self.template()["Jadwal"]
         titles = {sheet.cell(row=r, column=COL["title"]).value for r in range(2, sheet.max_row + 1)}
         self.assertTrue({"SAS", "SAS Kosong"} <= titles)
+        # Tanggal, jam mulai, jam selesai, durasi, terbitkan = dropdown.
+        validated = {
+            str(v.sqref).split(":")[0].rstrip("0123456789") for v in sheet.data_validations.dataValidation
+        }
+        letters = {
+            sheet.cell(row=1, column=COL[k]).column_letter
+            for k in ("date", "start", "end", "duration", "publish")
+        }
+        self.assertEqual(letters - validated, set())
 
     def test_import_schedule_and_publish(self):
         workbook = self.template()
@@ -107,6 +116,8 @@ class ScheduleExcelTests(ProctoringBase):
 
     def test_parsers(self):
         self.assertEqual(parse_date("16/12/2026").isoformat(), "2026-12-16")
+        self.assertEqual(parse_date("Rabu, 16/12/2026").isoformat(), "2026-12-16")
+        self.assertEqual(date_label(parse_date("16/12/2026")), "Rabu, 16/12/2026")
         self.assertEqual(parse_date("2026-12-16 00:00:00").isoformat(), "2026-12-16")
         self.assertEqual(parse_time("7.30", "Jam").strftime("%H:%M"), "07:30")
         self.assertEqual(parse_time("07:30:00", "Jam").strftime("%H:%M"), "07:30")

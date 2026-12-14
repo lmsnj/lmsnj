@@ -14,7 +14,8 @@ Aturan impor (sama dengan halaman Jadwal Ujian):
 
 import io
 import re
-from datetime import datetime, time
+from dataclasses import replace
+from datetime import datetime, time, timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -47,6 +48,32 @@ COLUMNS = [
     Column("publish", "Terbitkan", width=11, choices=[YES, NO]),
 ]
 
+DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Ahad"]
+DATE_CHOICES_DAYS = 120  # pilihan tanggal: hari ini s.d. 120 hari ke depan
+TIME_CHOICES = [f"{minutes // 60:02d}:{minutes % 60:02d}" for minutes in range(6 * 60, 18 * 60 + 1, 5)]
+DURATION_CHOICES = [15, 20, 30, 40, 45, 60, 75, 80, 90, 100, 105, 120, 135, 150, 180, 210, 240]
+
+
+def date_label(day):
+    """Teks tanggal di template, mis. 'Rabu, 16/12/2026' (nama hari membantu panitia memilih)."""
+    return f"{DAYS[day.weekday()]}, {day:%d/%m/%Y}"
+
+
+def template_columns():
+    """Kolom template dengan dropdown: tanggal, jam (tiap 5 menit, 06:00-18:00), durasi, terbitkan.
+    Dropdown bergaya peringatan, jadi nilai lain (mis. jam 05:45) tetap boleh diketik."""
+    today = timezone.localdate()
+    choices = {
+        "date": [date_label(today + timedelta(days=n)) for n in range(DATE_CHOICES_DAYS + 1)],
+        "start": TIME_CHOICES,
+        "end": TIME_CHOICES,
+        "duration": DURATION_CHOICES,
+    }
+    return [
+        replace(column, choices=choices[column.key]) if column.key in choices else column
+        for column in COLUMNS
+    ]
+
 
 def school_assessments(user, school):
     from .views import assessments_for  # hindari impor melingkar
@@ -74,7 +101,8 @@ def build_template(user, school):
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = SHEET
-    fill_data_sheet(workbook, sheet, COLUMNS, max_rows=max(len(assessments), 1) + 50)
+    columns = template_columns()
+    fill_data_sheet(workbook, sheet, columns, max_rows=max(len(assessments), 1) + 50)
     for row, a in enumerate(assessments, start=2):
         opens, due = _local(a.opens_at), _local(a.due_at)
         values = {
@@ -88,8 +116,8 @@ def build_template(user, school):
         }
         # Jadwal satu hari diisi ulang apa adanya; jadwal lama (lintas hari / tanpa jam buka) dikosongkan.
         if opens and opens.date() == due.date():
-            values.update(date=f"{opens:%d/%m/%Y}", start=f"{opens:%H:%M}", end=f"{due:%H:%M}")
-        for index, column in enumerate(COLUMNS, start=1):
+            values.update(date=date_label(opens.date()), start=f"{opens:%H:%M}", end=f"{due:%H:%M}")
+        for index, column in enumerate(columns, start=1):
             cell = sheet.cell(row=row, column=index, value=values.get(column.key))
             if column.key in INFO_KEYS or column.key == "id":
                 cell.fill = INFO_FILL
@@ -100,10 +128,13 @@ def build_template(user, school):
         "Jadwal Ujian (SAS) — diisi panitia/admin",
         "",
         f"Isi di lembar '{SHEET}'. Setiap baris = satu asesmen di satu kelas; kolom abu-abu hanya keterangan.",
-        "Tanggal Ujian: tanggal/bulan/tahun, mis. 16/12/2026.",
-        "Jam Mulai: jam paling awal siswa boleh menekan Mulai, mis. 07:30 (boleh 07.30).",
+        "Klik sel lalu klik tanda panah kecil di kanannya untuk MEMILIH dari daftar (tidak perlu mengetik):",
+        "   Tanggal Ujian (mis. Rabu, 16/12/2026), Jam Mulai & Jam Selesai (tiap 5 menit), Durasi, Terbitkan.",
+        "Jam Mulai: jam paling awal siswa boleh menekan Mulai, mis. 07:30.",
         "Jam Selesai: batas akhir di hari yang sama, mis. 12:00. Setelah jam ini siswa tidak bisa mulai lagi,",
         "   dan yang masih mengerjakan berhenti otomatis.",
+        "Mengisi banyak baris sekaligus: isi baris pertama, klik selnya, Ctrl+C, blok baris-baris di bawahnya,",
+        "   lalu Ctrl+V (atau tarik kotak kecil di pojok kanan bawah sel ke bawah).",
         "Tanggal, Jam Mulai, dan Jam Selesai diisi bersamaan. Kosongkan ketiganya jika jadwal tidak diubah.",
         "Durasi (menit): lama mengerjakan per siswa (5-300). Kosong = tidak diubah.",
         "Terbitkan: Ya = terlihat siswa (mulai sesuai jadwal), Tidak = jadikan draf, kosong = tidak diubah.",
@@ -125,14 +156,20 @@ def build_template(user, school):
 
 
 def parse_date(text):
-    """'16/12/2026', '16-12-2026', '2026-12-16' (atau tanggal Excel '2026-12-16 00:00:00') -> date."""
-    text = text.strip().split(" ")[0]
-    for pattern in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%y"):
-        try:
-            return datetime.strptime(text, pattern).date()
-        except ValueError:
-            continue
-    raise ValueError(f"Tanggal Ujian '{text}' tidak dikenali (contoh: 16/12/2026).")
+    """'Rabu, 16/12/2026' (pilihan dropdown), '16/12/2026', '16-12-2026', '2026-12-16' (atau tanggal
+    Excel '2026-12-16 00:00:00') -> date. Nama hari diabaikan."""
+    iso = re.search(r"(\d{4})-(\d{1,2})-(\d{1,2})", text)
+    local = re.search(r"(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})", text)
+    try:
+        if iso:
+            return datetime(int(iso.group(1)), int(iso.group(2)), int(iso.group(3))).date()
+        if local:
+            year = int(local.group(3))
+            year = year + 2000 if year < 100 else year
+            return datetime(year, int(local.group(2)), int(local.group(1))).date()
+    except ValueError:
+        pass
+    raise ValueError(f"Tanggal Ujian '{text}' tidak dikenali (pilih dari daftar, mis. Rabu, 16/12/2026).")
 
 
 def parse_time(text, label):
