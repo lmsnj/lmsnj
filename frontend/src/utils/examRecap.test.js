@@ -54,8 +54,9 @@ test('kelompok per guru: sudah / sebagian / belum', () => {
 })
 
 test('saring pengampu per tingkat & kata', () => {
-  const empty = { search: '', grade: '', subject: '', status: '' }
-  assert.equal(filterCollection(collection, { ...empty, grade: 'XI' }).length, 2)
+  const empty = { search: '', grades: [], subject: '', status: '' }
+  assert.equal(filterCollection(collection, { ...empty, grades: ['XI'] }).length, 2)
+  assert.equal(filterCollection(collection, { ...empty, grades: ['X', 'XI'] }).length, 4)
   assert.equal(filterCollection(collection, { ...empty, search: 'budi' }).length, 2)
   assert.equal(filterCollection(collection, { ...empty, subject: 'IPA' }).length, 2)
 })
@@ -120,7 +121,7 @@ test('jumlah keseluruhan peserta', () => {
 })
 
 test('saring asesmen yang ada siswa belum ikut', () => {
-  const filters = { search: '', grade: '', subject: '', status: 'absent' }
+  const filters = { search: '', grades: [], subject: '', status: 'absent' }
   assert.deepEqual(
     filterParticipation(participation, filters).map((r) => r.id),
     [1, 2],
@@ -201,7 +202,11 @@ test('urutan tingkat romawi', () => {
 
 test('alamat cetak membawa penyaring', () => {
   assert.equal(
-    recapPrintUrl('soal', { q: 'SAS' }, { search: '', grade: 'X', subject: '', status: 'pending' }),
-    '/cetak/rekap-ujian?jenis=soal&q=SAS&grade=X&status=pending',
+    recapPrintUrl(
+      'soal',
+      { q: 'SAS' },
+      { search: '', grades: ['X', 'XI'], subject: '', status: 'pending' },
+    ),
+    '/cetak/rekap-ujian?jenis=soal&q=SAS&grades=X%2CXI&status=pending',
   )
 })

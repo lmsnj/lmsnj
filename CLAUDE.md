@@ -780,7 +780,8 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   asesmen tim ikut dihitung untuk semua guru tim; guru "sudah" jika semua kelas-mapelnya ready. **Rekap Peserta Ujian**
   `/admin/rekap-peserta-ujian` (`ExamParticipationPage`) = asesmen TERBIT: siswa aktif kelasnya sudah mengumpulkan / sedang
   (belum dikumpulkan) / belum ikut, tab "Siswa Belum Ikut" per siswa untuk ujian susulan. Penyaring bersama
-  `ExamRecapFilters` + `hooks/useRecapQuery.js` (kata judul diingat di localStorage), fungsi murni `utils/examRecap.js`,
+  `ExamRecapFilters` + `hooks/useRecapQuery.js` (kata judul diingat di localStorage) + `hooks/useRecapFilters.js`
+  (centang "Tingkat yang ikut ujian", mis. X & XI saat XII prakerin, diingat; berlaku juga untuk teks WA, PDF `?grades=X,XI`, CSV), fungsi murni `utils/examRecap.js`,
   unduhan CSV dari browser (`utils/csv.js`). **Bagikan ke Grup WA** (`RecapShareModal`): teks WA (`collectionShareText`/
   `participationShareText`, bisa diedit, Salin / `wa.me/?text=` pilih grup) + Unduh PDF = halaman cetak ber-kop
   `/cetak/rekap-ujian?jenis=soal|peserta&q=&year=&grade=&subject=&status=` (`ExamRecapPrintPage`, kop dari Kop Surat Monitoring).

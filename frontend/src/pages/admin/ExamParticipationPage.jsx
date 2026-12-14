@@ -18,11 +18,11 @@ import PageHeader from '../../components/PageHeader'
 import Spinner from '../../components/Spinner'
 import useBranding from '../../hooks/useBranding'
 import useFetch from '../../hooks/useFetch'
+import useRecapFilters from '../../hooks/useRecapFilters'
 import useRecapQuery from '../../hooks/useRecapQuery'
 import { useTabs } from '../../hooks/useTabs'
 import { toCsvBlob } from '../../utils/csv'
 import {
-  EMPTY_RECAP_FILTERS,
   absentByStudent,
   absentCsvRows,
   filterParticipation,
@@ -30,6 +30,7 @@ import {
   uniqueSorted,
   participationShareText,
   recapPrintUrl,
+  sortGrades,
 } from '../../utils/examRecap'
 import { formatDate, saveBlob } from '../../utils/media'
 import ExamRecapFilters from './ExamRecapFilters'
@@ -47,7 +48,7 @@ const TABS = [
 export default function ExamParticipationPage() {
   const query = useRecapQuery()
   const recap = useFetch(assessmentsApi.participation, query.params)
-  const [filters, setFilters] = useState(EMPTY_RECAP_FILTERS)
+  const [filters, setFilters] = useRecapFilters()
   const [sharing, setSharing] = useState(false)
   const { branding } = useBranding()
   const [tab, tabsBar] = useTabs(TABS)
@@ -91,7 +92,7 @@ export default function ExamParticipationPage() {
         data={recap.data}
         filters={filters}
         setFilters={setFilters}
-        grades={uniqueSorted(rows, (r) => r.classroom.grade)}
+        grades={sortGrades(new Set(rows.map((r) => r.classroom.grade)))}
         subjects={uniqueSorted(rows, (r) => r.subject.name)}
         searchLabel="Cari asesmen / kelas / mapel"
         statuses={[

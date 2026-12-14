@@ -8,7 +8,10 @@ export const COLLECTION_STATUS = {
   missing: { label: 'Belum membuat asesmen', color: 'red' },
 }
 
-export const EMPTY_RECAP_FILTERS = { search: '', grade: '', subject: '', status: '' }
+// `grades` = tingkat yang ikut ujian (kosong = semua), mis. ['X', 'XI'] saat kelas XII prakerin.
+export const EMPTY_RECAP_FILTERS = { search: '', grades: [], subject: '', status: '' }
+
+const inGrades = (filters, grade) => !filters.grades?.length || filters.grades.includes(grade)
 
 const text = (value) => (value || '').toLowerCase()
 
@@ -26,7 +29,7 @@ export function filterCollection(rows, filters) {
         text(r.teacher.full_name).includes(term) ||
         text(r.classroom.name).includes(term) ||
         text(r.subject.name).includes(term)) &&
-      (!filters.grade || r.classroom.grade === filters.grade) &&
+      inGrades(filters, r.classroom.grade) &&
       (!filters.subject || r.subject.name === filters.subject),
   )
 }
@@ -92,7 +95,7 @@ export function filterParticipation(rows, filters) {
         text(r.title).includes(term) ||
         text(r.classroom.name).includes(term) ||
         text(r.subject.name).includes(term)) &&
-      (!filters.grade || r.classroom.grade === filters.grade) &&
+      inGrades(filters, r.classroom.grade) &&
       (!filters.subject || r.subject.name === filters.subject) &&
       (filters.status !== 'absent' || r.absent.length > 0),
   )
@@ -162,7 +165,7 @@ function gradeValue(grade) {
   }
   return total
 }
-const sortGrades = (grades) =>
+export const sortGrades = (grades) =>
   [...grades].sort((a, b) => gradeValue(a) - gradeValue(b) || a.localeCompare(b, 'id'))
 
 /** Judul: "*Rekap Peserta Ujian SAS*" + "_Data sementara, 14 Desember 2026 pukul 10.30_". */
@@ -280,6 +283,9 @@ export const whatsAppUrl = (text) => `https://wa.me/?text=${encodeURIComponent(t
 export function recapPrintUrl(kind, params, filters) {
   const query = new URLSearchParams({ jenis: kind, q: params.q ?? '' })
   if (params.year) query.set('year', params.year)
-  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
+  for (const [key, value] of Object.entries(filters)) {
+    const text = Array.isArray(value) ? value.join(',') : value
+    if (text) query.set(key, text)
+  }
   return `/cetak/rekap-ujian?${query}`
 }

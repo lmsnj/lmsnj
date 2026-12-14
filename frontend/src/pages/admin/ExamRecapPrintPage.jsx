@@ -36,7 +36,7 @@ const cell = 'border border-slate-400 px-1.5 py-1 align-top'
 
 /**
  * Lembar rekap ber-kop sekolah untuk dibagikan (cetak / "Simpan sebagai PDF" lalu kirim ke grup WA).
- * ?jenis=soal|peserta, q, year, dan penyaring halaman asal (grade, subject, status, search).
+ * ?jenis=soal|peserta, q, year, dan penyaring halaman asal (grades, subject, status, search).
  */
 export default function ExamRecapPrintPage() {
   const [searchParams] = useSearchParams()
@@ -50,7 +50,7 @@ export default function ExamRecapPrintPage() {
   const [signer, setSigner] = useState({ title: 'Ketua Panitia Ujian', name: '' })
   const filters = {
     search: params.search ?? '',
-    grade: params.grade ?? '',
+    grades: params.grades ? params.grades.split(',') : [],
     subject: params.subject ?? '',
     status: params.status ?? '',
   }
@@ -60,7 +60,7 @@ export default function ExamRecapPrintPage() {
   }`
   const subtitle = [
     data?.recap.academic_year && `Tahun Ajaran ${data.recap.academic_year}`,
-    filters.grade && `Tingkat ${filters.grade}`,
+    filters.grades.length > 0 && `Kelas ${filters.grades.join(' & ')}`,
     filters.subject,
     `per ${now()}`,
   ]
