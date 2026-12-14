@@ -22,7 +22,7 @@ from apps.common.mixins import ProtectedDeleteMixin
 from apps.materials.sharing import copy_targets
 from apps.schools.context import active_school
 
-from . import interactive, proctoring, sharing, shuffle
+from . import interactive, proctoring, schedule_excel, sharing, shuffle
 from .export import XLSX_CONTENT_TYPE, export_filename, results_csv, results_rows, results_xlsx
 from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
@@ -381,6 +381,18 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         data = serializer.validated_data
         assessments = self._school_assessments(request, data)
         return Response({"updated": apply_schedule(assessments, data, request.user)})
+
+    @action(detail=False, url_path="schedule/import-template", permission_classes=[IsAdmin])
+    def schedule_template(self, request):
+        """Jadwal Ujian: template Excel berisi semua asesmen sekolah aktif + jadwal saat ini."""
+        content = schedule_excel.build_template(request.user, active_school(request))
+        return template_response(content, "Template Jadwal Ujian.xlsx")
+
+    @action(detail=False, methods=["post"], url_path="schedule/import", permission_classes=[IsAdmin])
+    def schedule_import(self, request):
+        """Jadwal Ujian dari Excel: dry_run=true hanya memeriksa; simpan jika SEMUA baris benar."""
+        rows, records = schedule_excel.parse(request.user, active_school(request), request.FILES.get("file"))
+        return import_response(rows, is_dry_run(request), lambda: schedule_excel.save(records, request.user))
 
     @action(detail=False, methods=["post"], permission_classes=[IsAdmin])
     def publish(self, request):

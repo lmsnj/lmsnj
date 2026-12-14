@@ -1,4 +1,4 @@
-import { CalendarClock, Eye, EyeOff, Settings2, TriangleAlert } from 'lucide-react'
+import { CalendarClock, Eye, EyeOff, FileSpreadsheet, Settings2, TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { assessmentsApi } from '../../api/assessments'
@@ -6,6 +6,7 @@ import Alert from '../../components/Alert'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
+import ImportExcelModal from '../../components/ImportExcelModal'
 import PageHeader from '../../components/PageHeader'
 import SelectField from '../../components/SelectField'
 import Spinner from '../../components/Spinner'
@@ -43,6 +44,8 @@ export default function ExamSchedulePage() {
   const sameDay = useSetting('ujian.satu_hari')
   const publisher = useSetting('ujian.penerbit')
   const formRef = useRef(null)
+  const [importing, setImporting] = useState(false)
+  const [importNotice, setImportNotice] = useState('')
   const [publishing, setPublishing] = useState(null) // true = menerbitkan, false = menarik
   const [publishNotice, setPublishNotice] = useState(null)
   const [message, setMessage] = useState('')
@@ -123,8 +126,38 @@ export default function ExamSchedulePage() {
       <PageHeader
         title="Jadwal Ujian"
         description="Atur kapan asesmen (mis. SAS) mulai bisa dikerjakan siswa, tenggat, dan durasinya untuk banyak kelas sekaligus. Siswa baru bisa menekan Mulai setelah jam dibuka."
+        actions={
+          <Button variant="secondary" onClick={() => setImporting(true)}>
+            <FileSpreadsheet className="size-4" aria-hidden="true" />
+            Impor Excel
+          </Button>
+        }
       />
       <Alert type="error">{assessments.error}</Alert>
+      {importNotice && (
+        <Alert type="success" className="mb-4">
+          {importNotice}
+        </Alert>
+      )}
+      {importing && (
+        <ImportExcelModal
+          kind="assessments/schedule"
+          title="Impor Jadwal Ujian dari Excel"
+          description="Template berisi semua asesmen sekolah ini beserta jadwalnya sekarang. Isi Tanggal Ujian, Jam Mulai, Jam Selesai, Durasi (opsional), dan Terbitkan (Ya/Tidak), lalu unggah kembali. Sel kosong = tidak diubah; yang ditampilkan hanya baris yang berubah. Jadwal dari file ini terkunci bagi guru."
+          templateName="Template Jadwal Ujian.xlsx"
+          columns={[
+            { key: 'classroom', header: 'Kelas' },
+            { key: 'title', header: 'Asesmen' },
+            { key: 'changes', header: 'Perubahan' },
+          ]}
+          onClose={() => setImporting(false)}
+          onImported={(count) => {
+            setImporting(false)
+            setImportNotice(`Jadwal ${count} asesmen berhasil diimpor dari Excel.`)
+            assessments.reload()
+          }}
+        />
+      )}
       {unscheduled.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
           <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />

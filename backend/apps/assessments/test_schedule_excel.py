@@ -1,0 +1,114 @@
+"""Template & impor Excel Jadwal Ujian (panitia/admin)."""
+
+import io
+from datetime import timedelta
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from django.utils import timezone
+from openpyxl import load_workbook
+
+from .models import Assessment
+from .schedule_excel import COLUMNS, parse_date, parse_time
+from .test_proctoring import ProctoringBase
+
+COL = {column.key: index for index, column in enumerate(COLUMNS, start=1)}
+
+
+class ScheduleExcelTests(ProctoringBase):
+    def setUp(self):
+        super().setUp()
+        self.empty = Assessment.objects.create(
+            teaching_assignment=self.assessment.teaching_assignment,
+            title="SAS Kosong",
+            due_at=timezone.now() + timedelta(days=3),
+        )
+        self.day = (timezone.localtime() + timedelta(days=2)).date()
+
+    def template(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(reverse("assessment-schedule-template"))
+        self.assertEqual(response.status_code, 200)
+        return load_workbook(io.BytesIO(response.content))
+
+    def upload(self, workbook, dry_run=True, user=None):
+        buffer = io.BytesIO()
+        workbook.save(buffer)
+        self.client.force_authenticate(user or self.admin)
+        file = SimpleUploadedFile("jadwal.xlsx", buffer.getvalue())
+        data = {"file": file, "dry_run": "true" if dry_run else "false"}
+        return self.client.post(reverse("assessment-schedule-import"), data, format="multipart")
+
+    def row_of(self, sheet, assessment):
+        for row in range(2, sheet.max_row + 1):
+            if sheet.cell(row=row, column=COL["id"]).value == assessment.id:
+                return row
+        raise AssertionError("baris tidak ditemukan")
+
+    def fill(self, sheet, assessment, **values):
+        row = self.row_of(sheet, assessment)
+        for key, value in values.items():
+            sheet.cell(row=row, column=COL[key], value=value)
+
+    def test_template_lists_school_assessments(self):
+        sheet = self.template()["Jadwal"]
+        titles = {sheet.cell(row=r, column=COL["title"]).value for r in range(2, sheet.max_row + 1)}
+        self.assertTrue({"SAS", "SAS Kosong"} <= titles)
+
+    def test_import_schedule_and_publish(self):
+        workbook = self.template()
+        sheet = workbook["Jadwal"]
+        date_text = self.day.strftime("%d/%m/%Y")
+        self.fill(
+            sheet, self.assessment, date=date_text, start="07.30", end="12:00", duration=90, publish="Ya"
+        )
+        response = self.upload(workbook)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["summary"], {"total": 1, "valid": 1, "invalid": 0})
+        self.assertIn("Durasi: 90 menit", response.data["rows"][0]["changes"])
+        self.assessment.refresh_from_db()
+        self.assertIsNone(self.assessment.opens_at)  # baru diperiksa
+
+        response = self.upload(workbook, dry_run=False)
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assessment.refresh_from_db()
+        opens = timezone.localtime(self.assessment.opens_at)
+        self.assertEqual((opens.date(), opens.hour, opens.minute), (self.day, 7, 30))
+        self.assertEqual(timezone.localtime(self.assessment.due_at).hour, 12)
+        self.assertEqual(self.assessment.duration_minutes, 90)
+        self.assertEqual(self.assessment.scheduled_by, self.admin)
+
+        # Template berikutnya berisi jadwal itu; diunggah ulang tanpa perubahan = ditolak dengan pesan.
+        response = self.upload(self.template())
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Tidak ada perubahan", str(response.data))
+
+    def test_errors_block_everything(self):
+        workbook = self.template()
+        sheet = workbook["Jadwal"]
+        date_text = self.day.strftime("%d/%m/%Y")
+        self.fill(sheet, self.assessment, date=date_text, start="07:30", end="12:00")
+        self.fill(sheet, self.empty, date=date_text, start="10:00", publish="Ya")
+        response = self.upload(workbook, dry_run=False)
+        self.assertEqual(response.status_code, 400)
+        errors = {row["title"]: row["errors"] for row in response.data["rows"]}
+        self.assertIn("bersamaan", errors["SAS Kosong"][0])
+        self.assessment.refresh_from_db()
+        self.assertIsNone(self.assessment.opens_at)
+
+        self.fill(sheet, self.empty, end="11:00")
+        response = self.upload(workbook)
+        errors = {row["title"]: row["errors"] for row in response.data["rows"]}
+        self.assertIn("soal", errors["SAS Kosong"][0])  # tanpa soal tidak bisa diterbitkan
+
+    def test_teacher_forbidden(self):
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.client.get(reverse("assessment-schedule-template")).status_code, 403)
+
+    def test_parsers(self):
+        self.assertEqual(parse_date("16/12/2026").isoformat(), "2026-12-16")
+        self.assertEqual(parse_date("2026-12-16 00:00:00").isoformat(), "2026-12-16")
+        self.assertEqual(parse_time("7.30", "Jam").strftime("%H:%M"), "07:30")
+        self.assertEqual(parse_time("07:30:00", "Jam").strftime("%H:%M"), "07:30")
+        with self.assertRaises(ValueError):
+            parse_time("25:00", "Jam")
