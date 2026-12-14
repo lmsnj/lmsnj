@@ -170,3 +170,28 @@ class ScheduleExcelTests(ProctoringBase):
         self.assertEqual(parse_time("07:30:00", "Jam").strftime("%H:%M"), "07:30")
         with self.assertRaises(ValueError):
             parse_time("25:00", "Jam")
+
+
+class BulkSettingsTests(ProctoringBase):
+    def post(self, settings, user=None):
+        self.client.force_authenticate(user or self.admin)
+        data = {"assessments": [self.assessment.id], "settings": settings}
+        return self.client.post(reverse("assessment-bulk-settings"), data, format="json")
+
+    def test_apply_settings(self):
+        settings = {"passing_score": 75, "remedial_attempts": 2, "max_violations": 3}
+        response = self.post({**settings, "shuffle_questions": True, "proctors": [self.other_teacher.id]})
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assessment.refresh_from_db()
+        a = self.assessment
+        self.assertEqual((a.passing_score, a.remedial_attempts, a.max_violations), (75, 2, 3))
+        self.assertTrue(a.shuffle_questions)
+        self.assertEqual(list(a.proctors.all()), [self.other_teacher])
+        self.assertEqual(a.scheduled_by, self.admin)
+
+    def test_rules_and_access(self):
+        response = self.post({"remedial_attempts": 1})  # remedial tanpa KKM = ditolak seperti form
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("KKM", str(response.data))
+        self.assertEqual(self.post({"title": "X"}).status_code, 400)  # bukan pengaturan massal
+        self.assertEqual(self.post({"passing_score": 70}, user=self.teacher).status_code, 403)

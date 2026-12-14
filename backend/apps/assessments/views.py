@@ -22,7 +22,7 @@ from apps.common.mixins import ProtectedDeleteMixin
 from apps.materials.sharing import copy_targets
 from apps.schools.context import active_school
 
-from . import interactive, proctoring, schedule_excel, sharing, shuffle
+from . import bulk_settings, interactive, proctoring, schedule_excel, sharing, shuffle
 from .export import XLSX_CONTENT_TYPE, export_filename, results_csv, results_rows, results_xlsx
 from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
@@ -381,6 +381,17 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         data = serializer.validated_data
         assessments = self._school_assessments(request, data)
         return Response({"updated": apply_schedule(assessments, data, request.user)})
+
+    @action(detail=False, methods=["post"], url_path="bulk-settings", permission_classes=[IsAdmin])
+    def bulk_settings(self, request):
+        """Jadwal Ujian: pengaturan ujian (KKM, remedial, kumpul otomatis, acak, kartu, pengawas, ...)
+        sekaligus banyak asesmen: {assessments: [id], settings: {field: nilai}}."""
+        ids = request.data.get("assessments")
+        settings = request.data.get("settings")
+        if not isinstance(ids, list) or not ids or not isinstance(settings, dict):
+            raise ValidationError({"assessments": "Pilih asesmen dan pengaturannya."})
+        assessments = self._school_assessments(request, {"assessments": ids})
+        return Response({"updated": bulk_settings.apply_settings(request, assessments, settings)})
 
     @action(detail=False, url_path="schedule/import-template", permission_classes=[IsAdmin])
     def schedule_template(self, request):

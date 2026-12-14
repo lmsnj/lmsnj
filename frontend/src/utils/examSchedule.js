@@ -95,3 +95,62 @@ export function formFromAssessment(assessment, toLocal) {
   }
   return { ...base, mode: 'free', opens_at: opens, due_at: due }
 }
+
+// --- Pengaturan ujian sekaligus (POST /assessments/bulk-settings/). '' = tidak diubah. ---
+export const EMPTY_SETTINGS_FORM = {
+  passing_score: '', // '' | 'none' | angka
+  remedial_attempts: '', // '' | '0'..'3'
+  remedialDue: '', // '' | 'follow' (sama dengan tenggat utama) | 'date'
+  remedial_due_at: '', // datetime-local jika remedialDue = 'date'
+  show_answers: '', // '' | 'yes' | 'no' (juga kolom Ya/Tidak lain)
+  max_violations: '', // '' | '0' (tanpa kumpul otomatis) | angka
+  require_fullscreen: '',
+  shuffle_questions: '',
+  shuffle_choices: '',
+  lock_device: '',
+  exam_event: '', // '' | 'none' | id
+  proctorsMode: '', // '' | 'set' (ganti dengan pilihan; kosong = hapus semua)
+  proctors: [],
+}
+
+export const SETTING_BOOLEANS = [
+  ['show_answers', 'Tampilkan kunci setelah tenggat'],
+  ['require_fullscreen', 'Wajib layar penuh'],
+  ['shuffle_questions', 'Acak urutan soal'],
+  ['shuffle_choices', 'Acak pilihan PG'],
+  ['lock_device', 'Kunci satu perangkat'],
+]
+
+/** Isi `settings` dari form: hanya isian yang diubah. `toIso` = fromDatetimeLocal. */
+export function settingsPayload(form, toIso) {
+  const settings = {}
+  if (form.passing_score !== '')
+    settings.passing_score = form.passing_score === 'none' ? null : Number(form.passing_score)
+  if (form.remedial_attempts !== '') settings.remedial_attempts = Number(form.remedial_attempts)
+  if (form.remedialDue === 'follow') settings.remedial_due_at = null
+  if (form.remedialDue === 'date' && form.remedial_due_at)
+    settings.remedial_due_at = toIso(form.remedial_due_at)
+  if (form.max_violations !== '') settings.max_violations = Number(form.max_violations)
+  for (const [key] of SETTING_BOOLEANS) {
+    if (form[key] !== '') settings[key] = form[key] === 'yes'
+  }
+  if (form.exam_event !== '')
+    settings.exam_event = form.exam_event === 'none' ? null : Number(form.exam_event)
+  if (form.proctorsMode === 'set') settings.proctors = form.proctors
+  return settings
+}
+
+/** Ringkasan pengaturan satu asesmen untuk kolom tabel, mis. "KKM 75 · Remedial 2× · Acak soal". */
+export function settingsSummary(a) {
+  const parts = []
+  if (a.passing_score != null) parts.push(`KKM ${a.passing_score}`)
+  if (a.remedial_attempts) parts.push(`Remedial ${a.remedial_attempts}×`)
+  if (a.max_violations) parts.push(`Kumpul otomatis ${a.max_violations}× keluar`)
+  if (a.require_fullscreen) parts.push('Layar penuh')
+  if (a.shuffle_questions) parts.push('Acak soal')
+  if (a.shuffle_choices) parts.push('Acak pilihan')
+  if (a.lock_device) parts.push('1 perangkat')
+  if (a.exam_event_name) parts.push(`Kartu: ${a.exam_event_name}`)
+  if (a.proctors?.length) parts.push(`${a.proctors.length} pengawas`)
+  return parts.join(' · ')
+}

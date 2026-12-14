@@ -14,6 +14,7 @@ import Alert from '../../components/Alert'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
+import ExamSettingsPanel from './ExamSettingsPanel'
 import ImportExcelModal from '../../components/ImportExcelModal'
 import PageHeader from '../../components/PageHeader'
 import SelectField from '../../components/SelectField'
@@ -33,6 +34,7 @@ import {
   isOpenWithoutSchedule,
   schedulePayload,
   scheduleSummary,
+  settingsSummary,
   subjectNames,
 } from '../../utils/examSchedule'
 import { getErrorMessage } from '../../utils/errors'
@@ -397,6 +399,8 @@ export default function ExamSchedulePage() {
         </p>
       </form>
 
+      <ExamSettingsPanel selectedIds={[...selected]} onSaved={assessments.reload} />
+
       <section className="mb-4 space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
         <h2 className="font-semibold text-slate-900">Terbitkan ke siswa</h2>
         <p className="text-sm text-slate-600">
@@ -450,6 +454,7 @@ export default function ExamSchedulePage() {
                 <th className="px-3 py-2">Dibuka mulai</th>
                 <th className="px-3 py-2">Tenggat</th>
                 <th className="px-3 py-2">Durasi</th>
+                <th className="px-3 py-2">Pengaturan</th>
                 <th className="px-3 py-2">Diatur oleh</th>
                 <th className="px-3 py-2">
                   <span className="sr-only">Aksi</span>
@@ -468,7 +473,7 @@ export default function ExamSchedulePage() {
                       className="size-4 rounded border-slate-300"
                     />
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="min-w-64 px-3 py-2">
                     <span className="block font-medium text-slate-900">{a.title}</span>
                     <span className="text-xs text-slate-500">
                       {a.subject_name} · {a.question_count} soal
@@ -490,6 +495,9 @@ export default function ExamSchedulePage() {
                   <td className="whitespace-nowrap px-3 py-2">{formatDate(a.due_at)}</td>
                   <td className="whitespace-nowrap px-3 py-2">
                     {a.duration_minutes ? `${a.duration_minutes} menit` : '-'}
+                  </td>
+                  <td className="min-w-48 px-3 py-2 text-xs text-slate-600">
+                    {settingsSummary(a) || <span className="text-slate-400">Bawaan</span>}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
                     {a.schedule_locked ? (

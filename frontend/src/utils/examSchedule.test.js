@@ -3,6 +3,9 @@ import { test } from 'node:test'
 import {
   EMPTY_SCHEDULE_FILTERS,
   EMPTY_SCHEDULE_FORM,
+  EMPTY_SETTINGS_FORM,
+  settingsPayload,
+  settingsSummary,
   formFromAssessment,
   isOpenWithoutSchedule,
   scheduleSummary,
@@ -128,4 +131,57 @@ test('formFromAssessment: jadwal satu hari & bebas', () => {
   assert.equal(free.mode, 'free')
   assert.equal(free.opens_at, '')
   assert.equal(free.due_at, '2026-12-20T23:59')
+})
+
+test('settingsPayload: hanya isian yang diubah', () => {
+  const toIso = (v) => `${v}Z`
+  assert.deepEqual(settingsPayload(EMPTY_SETTINGS_FORM, toIso), {})
+  assert.deepEqual(
+    settingsPayload(
+      {
+        ...EMPTY_SETTINGS_FORM,
+        passing_score: '75',
+        remedial_attempts: '2',
+        remedialDue: 'date',
+        remedial_due_at: '2026-12-20T12:00',
+        max_violations: '0',
+        shuffle_questions: 'yes',
+        lock_device: 'no',
+        exam_event: 'none',
+        proctorsMode: 'set',
+        proctors: [4, 5],
+      },
+      toIso,
+    ),
+    {
+      passing_score: 75,
+      remedial_attempts: 2,
+      remedial_due_at: '2026-12-20T12:00Z',
+      max_violations: 0,
+      shuffle_questions: true,
+      lock_device: false,
+      exam_event: null,
+      proctors: [4, 5],
+    },
+  )
+  assert.deepEqual(
+    settingsPayload(
+      { ...EMPTY_SETTINGS_FORM, passing_score: 'none', remedialDue: 'follow' },
+      toIso,
+    ),
+    { passing_score: null, remedial_due_at: null },
+  )
+})
+
+test('settingsSummary', () => {
+  assert.equal(settingsSummary({}), '')
+  assert.equal(
+    settingsSummary({
+      passing_score: 75,
+      remedial_attempts: 2,
+      shuffle_questions: true,
+      proctors: [1],
+    }),
+    'KKM 75 · Remedial 2× · Acak soal · 1 pengawas',
+  )
 })

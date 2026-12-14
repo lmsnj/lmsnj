@@ -556,7 +556,7 @@ class RowReader:
         return self
 
 
-def _serializer_errors(detail):
+def serializer_errors(detail):
     """Error AssessmentSerializer -> kalimat dengan nama kolom."""
     if not isinstance(detail, dict):
         return [str(text) for text in (detail if isinstance(detail, list) else [detail])]
@@ -607,7 +607,7 @@ def parse(request, school, file):
                 assessment, data=reader.attrs, partial=True, context={"request": request}
             )
             if not serializer.is_valid():
-                errors = _serializer_errors(serializer.errors)
+                errors = serializer_errors(serializer.errors)
         row.update(changes=", ".join(reader.changes), errors=errors)
         rows.append(row)
         if not errors:

@@ -770,6 +770,10 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   penuh, acak, kunci perangkat, kartu ujian, Pengawas 1-4 = dropdown guru). Dicocokkan lewat ID, sel kosong = tidak diubah,
   hanya baris berubah ditampilkan; tiap baris divalidasi `AssessmentSerializer` (aturan = form), semua atau tidak sama
   sekali, baris yang diubah (selain hanya terbit) mengisi `scheduled_by`. Tambah field Info Asesmen = tambah kolomnya juga.
+  Pengaturan sekaligus di halaman (`ExamSettingsPanel`, `POST /api/assessments/bulk-settings/` `{assessments, settings}`,
+  `bulk_settings.py`): KKM, remedial + tenggat, kunci, kumpul otomatis, layar penuh, acak, kunci perangkat, kartu ujian,
+  pengawas (`components/ProctorPicker.jsx`, dipakai juga form); "tidak diubah" = tidak dikirim, divalidasi
+  `AssessmentSerializer`, semua atau tidak sama sekali, mengisi `scheduled_by`. Kolom tabel "Pengaturan" = `settingsSummary`.
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan
@@ -918,6 +922,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/assessments/{id}/results-export/?file=xlsx\|csv` | Guru pengampu/admin: unduh rekap nilai (`export.py`; data sama dengan `results`, + nilai per soal) |
 | POST   | `/api/assessments/publish/` (`assessments: [id]`, `publish`) | Admin (panitia): terbitkan / jadikan draf sekaligus |
 | GET/POST | `/api/assessments/schedule/import-template/`, `/api/assessments/schedule/import/` (multipart `file`, `dry_run`) | Admin (panitia): jadwal & terbit lewat Excel |
+| POST   | `/api/assessments/bulk-settings/` (`assessments: [id]`, `settings: {field: nilai}`) | Admin (panitia): pengaturan ujian banyak asesmen sekaligus |
 | POST   | `/api/assessments/schedule/` (`assessments: [id]`, `opens_at`?, `due_at`?, `duration_minutes`?) | Admin (panitia): jadwal banyak asesmen sekaligus |
 | GET    | `/api/assessments/proctoring/`, `/api/assessments/proctor-options/` | Guru & admin: asesmen yang boleh diawasi / pilihan guru pengawas |
 | GET/POST | `/api/assessments/{id}/monitor/`, `.../proctor/` (`action` add_time/reopen/reset/unlock, `students`, `minutes`) | Guru tim & admin: panel pengawas |

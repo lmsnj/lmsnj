@@ -28,6 +28,8 @@ export const assessmentsApi = {
   schedule: (data) => post('/assessments/schedule/', data),
   // Panitia/admin: terbitkan (publish = true) atau jadikan draf banyak asesmen sekaligus.
   publish: (ids, publish) => post('/assessments/publish/', { assessments: ids, publish }),
+  bulkSettings: (ids, settings) =>
+    post('/assessments/bulk-settings/', { assessments: ids, settings }),
   // Panel pengawas: keadaan setiap siswa, dan tindakan action = 'add_time' | 'reopen' | 'reset'.
   monitor: (id) => get(`/assessments/${id}/monitor/`),
   proctor: (id, action, students, minutes) =>
