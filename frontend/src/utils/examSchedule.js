@@ -1,11 +1,20 @@
 // Fungsi murni halaman Jadwal Ujian (admin/panitia). Ada test-nya di examSchedule.test.js.
 
-export const EMPTY_SCHEDULE_FILTERS = { search: '', grade: '', subject: '', status: '' }
+export const EMPTY_SCHEDULE_FILTERS = {
+  search: '',
+  grade: '',
+  subject: '',
+  status: '',
+  questions: '',
+}
 
 /** Terbit, belum lewat tenggat, tanpa jam dibuka = siswa bisa mengerjakan SEKARANG juga. */
 export const isOpenWithoutSchedule = (a) => a.is_published && !a.opens_at && !a.is_past_due
 
-/** Saring daftar asesmen: judul (huruf besar/kecil diabaikan), tingkat, mapel, draf/terbit. */
+/**
+ * Saring daftar asesmen: judul (huruf besar/kecil diabaikan), tingkat, mapel, draf/terbit, dan
+ * ada/belum ada soal (`questions`: 'with' | 'without') agar yang siap bisa diterbitkan sekaligus.
+ */
 export function filterSchedule(list, filters) {
   const term = filters.search.trim().toLowerCase()
   return list.filter(
@@ -18,7 +27,8 @@ export function filterSchedule(list, filters) {
       (!filters.status ||
         (filters.status === 'unscheduled'
           ? isOpenWithoutSchedule(a)
-          : (filters.status === 'published') === a.is_published)),
+          : (filters.status === 'published') === a.is_published)) &&
+      (!filters.questions || (filters.questions === 'with') === a.question_count > 0),
   )
 }
 

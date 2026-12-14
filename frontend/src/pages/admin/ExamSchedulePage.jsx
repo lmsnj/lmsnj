@@ -228,7 +228,7 @@ export default function ExamSchedulePage() {
         )}
       </p>
 
-      <section className="mb-4 grid gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mb-4 grid gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-5">
         <TextField
           label="Cari judul / kelas"
           type="search"
@@ -263,6 +263,16 @@ export default function ExamSchedulePage() {
             { value: 'draft', label: 'Draf' },
             { value: 'published', label: 'Terbit' },
             { value: 'unscheduled', label: 'Terbit tanpa jadwal (terbuka)' },
+          ]}
+        />
+        <SelectField
+          label="Soal"
+          value={filters.questions}
+          onChange={setFilter('questions')}
+          options={[
+            { value: '', label: 'Semua' },
+            { value: 'with', label: 'Sudah ada soal' },
+            { value: 'without', label: 'Belum ada soal' },
           ]}
         />
       </section>

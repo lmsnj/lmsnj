@@ -18,6 +18,7 @@ import {
 const LIST = [
   {
     id: 1,
+    question_count: 20,
     title: 'SAS - Matematika',
     classroom_name: 'X RPL 1',
     classroom_grade: 'X',
@@ -26,6 +27,7 @@ const LIST = [
   },
   {
     id: 2,
+    question_count: 0,
     title: 'SAS - Bahasa Arab',
     classroom_name: 'XI TKJ 1',
     classroom_grade: 'XI',
@@ -34,6 +36,7 @@ const LIST = [
   },
   {
     id: 3,
+    question_count: 5,
     title: 'Kuis 1',
     classroom_name: 'X TKJ 2',
     classroom_grade: 'X',
@@ -58,6 +61,21 @@ test('filterSchedule menyaring judul/kelas, tingkat, mapel, status', () => {
   assert.deepEqual(
     ids(filterSchedule(LIST, { ...EMPTY_SCHEDULE_FILTERS, status: 'published' })),
     [1],
+  )
+})
+
+test('filterSchedule menyaring asesmen yang sudah / belum ada soal', () => {
+  assert.deepEqual(
+    ids(filterSchedule(LIST, { ...EMPTY_SCHEDULE_FILTERS, questions: 'with' })),
+    [1, 3],
+  )
+  assert.deepEqual(
+    ids(filterSchedule(LIST, { ...EMPTY_SCHEDULE_FILTERS, questions: 'without' })),
+    [2],
+  )
+  assert.deepEqual(
+    ids(filterSchedule(LIST, { ...EMPTY_SCHEDULE_FILTERS, questions: 'with', status: 'draft' })),
+    [3],
   )
 })
 
