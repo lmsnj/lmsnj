@@ -32,7 +32,6 @@ SHEET = "Jadwal"
 MAX_ROWS = 2000
 YES, NO = "Ya", "Tidak"
 INFO_FILL = PatternFill("solid", fgColor="F1F5F9")
-INFO_KEYS = ("classroom", "subject", "title", "status", "current")
 
 COLUMNS = [
     Column("id", "ID", required=True, width=8),
@@ -40,13 +39,17 @@ COLUMNS = [
     Column("subject", "Mapel", width=26),
     Column("title", "Judul Asesmen", width=44),
     Column("status", "Status", width=9),
-    Column("current", "Jadwal Sekarang", width=34),
     Column("date", "Tanggal Ujian", width=15, text=True),
     Column("start", "Jam Mulai", width=11, text=True),
     Column("end", "Jam Selesai", width=12, text=True),
     Column("duration", "Durasi (menit)", width=14),
     Column("publish", "Terbitkan", width=11, choices=[YES, NO]),
+    # Hanya keterangan (jadwal yang tersimpan sekarang); sengaja paling kanan agar tidak dikira isian.
+    Column("current", "Jadwal Lama (keterangan)", width=36),
 ]
+INPUT_KEYS = ("date", "start", "end", "duration", "publish")
+INPUT_HEADER_FILL = PatternFill("solid", fgColor="F59E0B")
+INPUT_FILL = PatternFill("solid", fgColor="FEF3C7")
 
 DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Ahad"]
 DATE_CHOICES_DAYS = 120  # pilihan tanggal: hari ini s.d. 120 hari ke depan
@@ -103,6 +106,11 @@ def build_template(user, school):
     sheet.title = SHEET
     columns = template_columns()
     fill_data_sheet(workbook, sheet, columns, max_rows=max(len(assessments), 1) + 50)
+    for index, column in enumerate(columns, start=1):
+        if column.key in INPUT_KEYS:  # kolom yang diisi panitia: judul oranye, sel kuning muda
+            header = sheet.cell(row=1, column=index)
+            header.value = f"{column.label} ▼"
+            header.fill = INPUT_HEADER_FILL
     for row, a in enumerate(assessments, start=2):
         opens, due = _local(a.opens_at), _local(a.due_at)
         values = {
@@ -119,7 +127,9 @@ def build_template(user, school):
             values.update(date=date_label(opens.date()), start=f"{opens:%H:%M}", end=f"{due:%H:%M}")
         for index, column in enumerate(columns, start=1):
             cell = sheet.cell(row=row, column=index, value=values.get(column.key))
-            if column.key in INFO_KEYS or column.key == "id":
+            if column.key in INPUT_KEYS:
+                cell.fill = INPUT_FILL
+            else:
                 cell.fill = INFO_FILL
     sheet.freeze_panes = "B2"
 
@@ -127,8 +137,10 @@ def build_template(user, school):
     lines = [
         "Jadwal Ujian (SAS) — diisi panitia/admin",
         "",
-        f"Isi di lembar '{SHEET}'. Setiap baris = satu asesmen di satu kelas; kolom abu-abu hanya keterangan.",
-        "Klik sel lalu klik tanda panah kecil di kanannya untuk MEMILIH dari daftar (tidak perlu mengetik):",
+        f"Isi di lembar '{SHEET}'. Setiap baris = satu asesmen di satu kelas; kolom abu-abu (termasuk Jadwal Lama)"
+        " hanya keterangan.",
+        "Yang diisi hanya kolom berjudul ORANYE (sel kuning): klik sel, lalu klik tanda panah kecil di kanannya",
+        "   untuk MEMILIH dari daftar (tidak perlu mengetik):",
         "   Tanggal Ujian (mis. Rabu, 16/12/2026), Jam Mulai & Jam Selesai (tiap 5 menit), Durasi, Terbitkan.",
         "Jam Mulai: jam paling awal siswa boleh menekan Mulai, mis. 07:30.",
         "Jam Selesai: batas akhir di hari yang sama, mis. 12:00. Setelah jam ini siswa tidak bisa mulai lagi,",

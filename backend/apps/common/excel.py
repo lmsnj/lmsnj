@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from django.http import HttpResponse
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
 from rest_framework.exceptions import ValidationError
 
@@ -68,9 +69,16 @@ def fill_data_sheet(workbook, sheet, columns, max_rows=DEFAULT_MAX_ROWS):
             for row, value in enumerate(column.choices, start=1):
                 lists.cell(row=row, column=list_column, value=value)
             list_letter = lists.cell(row=1, column=list_column).column_letter
+            # Daftar dirujuk lewat nama (bukan langsung "Daftar!A1:A9") agar dropdown juga muncul di
+            # aplikasi lembar kerja yang tidak mendukung rujukan ke lembar lain (Excel lama, WPS, HP).
+            list_name = f"Daftar_{list_letter}"
+            if list_name not in workbook.defined_names:
+                workbook.defined_names[list_name] = DefinedName(
+                    list_name, attr_text=f"Daftar!${list_letter}$1:${list_letter}${len(column.choices)}"
+                )
             validation = DataValidation(
                 type="list",
-                formula1=f"Daftar!${list_letter}$1:${list_letter}${len(column.choices)}",
+                formula1=list_name,
                 allow_blank=not column.required,
             )
             validation.errorStyle = "warning"
@@ -162,7 +170,7 @@ def sheet_rows(sheet, columns, max_rows=DEFAULT_MAX_ROWS):
     labels = {normalize(c.label): c.key for c in columns}
     positions = {}
     for index, title in enumerate(header):
-        key = labels.get(normalize(cell_text(title).replace("*", "")))
+        key = labels.get(normalize(cell_text(title).replace("*", "").replace("▼", "")))
         if key:
             positions[key] = index
     missing = [c.label for c in columns if c.required and c.key not in positions]
