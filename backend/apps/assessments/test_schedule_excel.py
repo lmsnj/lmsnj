@@ -110,6 +110,46 @@ class ScheduleExcelTests(ProctoringBase):
         errors = {row["title"]: row["errors"] for row in response.data["rows"]}
         self.assertIn("soal", errors["SAS Kosong"][0])  # tanpa soal tidak bisa diterbitkan
 
+    def test_import_settings_like_form(self):
+        workbook = self.template()
+        sheet = workbook["Jadwal"]
+        # Isian sekarang ikut tercetak di template (mis. Tampilkan Kunci = Ya, tanpa KKM).
+        row = self.row_of(sheet, self.assessment)
+        self.assertEqual(sheet.cell(row=row, column=COL["kkm"]).value, "Tanpa KKM")
+        self.assertEqual(sheet.cell(row=row, column=COL["show_answers"]).value, "Ya")
+        self.fill(
+            sheet,
+            self.assessment,
+            kkm=75,
+            remedial=2,
+            max_violations=3,
+            shuffle_questions="Ya",
+            lock_device="Ya",
+            proctors="BUDI; siti",
+            instructions="Kerjakan dengan jujur.",
+        )
+        response = self.upload(workbook, dry_run=False)
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assessment.refresh_from_db()
+        a = self.assessment
+        self.assertEqual((a.passing_score, a.remedial_attempts, a.max_violations), (75, 2, 3))
+        self.assertTrue(a.shuffle_questions and a.lock_device)
+        self.assertEqual(a.instructions, "Kerjakan dengan jujur.")
+        self.assertEqual(set(a.proctors.all()), {self.teacher, self.other_teacher})
+        self.assertEqual(a.scheduled_by, self.admin)  # terkunci bagi guru
+
+    def test_rules_same_as_form(self):
+        workbook = self.template()
+        sheet = workbook["Jadwal"]
+        self.fill(sheet, self.assessment, remedial=1, proctors="Orang Lain")  # remedial tanpa KKM
+        response = self.upload(workbook)
+        errors = " ".join(response.data["rows"][0]["errors"])
+        self.assertIn("Guru Pengawas", errors)
+        self.fill(sheet, self.assessment, proctors="-")
+        response = self.upload(workbook)
+        errors = " ".join(response.data["rows"][0]["errors"])
+        self.assertIn("KKM", errors)
+
     def test_teacher_forbidden(self):
         self.client.force_authenticate(self.teacher)
         self.assertEqual(self.client.get(reverse("assessment-schedule-template")).status_code, 403)

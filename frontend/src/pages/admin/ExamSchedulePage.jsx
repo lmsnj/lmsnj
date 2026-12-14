@@ -162,7 +162,7 @@ export default function ExamSchedulePage() {
         <ImportExcelModal
           kind="assessments/schedule"
           title="Impor Jadwal Ujian dari Excel"
-          description="1) Unduh template (berisi semua asesmen sekolah ini). 2) Di Excel, PILIH Tanggal Ujian, Jam Mulai, Jam Selesai, Durasi, dan Terbitkan dari daftar (klik sel lalu tanda panah); sel kosong = tidak diubah. 3) Simpan, lalu pilih file di bawah: langsung diperiksa. 4) Jika semua Siap, tekan Impor. Jadwal dari file ini terkunci bagi guru."
+          description="1) Unduh template: berisi semua asesmen sekolah ini lengkap dengan jadwal dan seluruh pengaturan Info Asesmen (KKM, remedial, kumpul otomatis, acak soal, kunci perangkat, kartu ujian, pengawas, dll.). 2) Di Excel, ubah yang perlu; kolom bertanda ▼ dipilih dari daftar (klik sel lalu tanda panah). Sel kosong = tidak diubah. 3) Simpan, lalu pilih file di bawah: langsung diperiksa dengan aturan yang sama dengan form. 4) Jika semua Siap, tekan Impor. Asesmen yang diubah lewat file ini terkunci bagi guru."
           templateName="Template Jadwal Ujian.xlsx"
           columns={[
             { key: 'classroom', header: 'Kelas' },

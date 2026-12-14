@@ -391,7 +391,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     @action(detail=False, methods=["post"], url_path="schedule/import", permission_classes=[IsAdmin])
     def schedule_import(self, request):
         """Jadwal Ujian dari Excel: dry_run=true hanya memeriksa; simpan jika SEMUA baris benar."""
-        rows, records = schedule_excel.parse(request.user, active_school(request), request.FILES.get("file"))
+        rows, records = schedule_excel.parse(request, active_school(request), request.FILES.get("file"))
         return import_response(rows, is_dry_run(request), lambda: schedule_excel.save(records, request.user))
 
     @action(detail=False, methods=["post"], permission_classes=[IsAdmin])

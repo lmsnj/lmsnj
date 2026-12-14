@@ -765,8 +765,11 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   SELURUH info asesmen terkunci (`check_committee_lock`, form `FormModal readOnly`, hapus 403; soal tetap bisa
   diubah) sampai panitia menekan "Serahkan jadwal ke guru" (`schedule` dengan `release: true`).
   Impor Excel (`schedule_excel.py`, tombol "Impor Excel" -> `ImportExcelModal kind="assessments/schedule"`): template =
-  semua asesmen sekolah + jadwal sekarang; kolom Tanggal Ujian/Jam Mulai/Jam Selesai (bersamaan), Durasi, Terbitkan
-  (Ya/Tidak); dicocokkan lewat ID, sel kosong = tidak diubah, hanya baris berubah ditampilkan, semua atau tidak sama sekali.
+  semua asesmen sekolah + isian sekarang (dropdown): jadwal (Tanggal Ujian/Jam Mulai/Jam Selesai bersamaan, Durasi,
+  Terbitkan) dan SEMUA isian Info Asesmen (judul, petunjuk, KKM, remedial + tenggatnya, kunci, kumpul otomatis, layar
+  penuh, acak, kunci perangkat, kartu ujian, guru pengawas dipisah ';'). Dicocokkan lewat ID, sel kosong = tidak diubah,
+  hanya baris berubah ditampilkan; tiap baris divalidasi `AssessmentSerializer` (aturan = form), semua atau tidak sama
+  sekali, baris yang diubah (selain hanya terbit) mengisi `scheduled_by`. Tambah field Info Asesmen = tambah kolomnya juga.
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan

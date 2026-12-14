@@ -1,20 +1,22 @@
 """Template & impor Excel Jadwal Ujian (panitia/admin).
 
-Template berisi SEMUA asesmen sekolah aktif (urut kelas, mapel) dengan jadwal saat ini. Panitia mengisi
-Tanggal Ujian + Jam Mulai + Jam Selesai (dibuka & tenggat di hari yang sama), Durasi (opsional), dan
-Terbitkan (Ya/Tidak), lalu mengunggah kembali.
+Template berisi SEMUA asesmen sekolah aktif (urut kelas, mapel) dengan isian saat ini: jadwal (tanggal, jam
+mulai & selesai, durasi, terbit) dan seluruh isian form "Info Asesmen" (judul, petunjuk, KKM, remedial,
+kunci jawaban, kumpul otomatis, layar penuh, acak, kunci perangkat, kartu ujian, guru pengawas).
+Isian berupa daftar pilihan (dropdown) sebisa mungkin.
 
-Aturan impor (sama dengan halaman Jadwal Ujian):
+Aturan impor:
 - baris dicocokkan lewat kolom ID; sel kosong = tidak diubah; hanya baris yang berubah/salah ditampilkan;
-- Tanggal, Jam Mulai, Jam Selesai diisi bersama; jadwal yang diatur lewat file ini terkunci bagi guru
-  (`scheduled_by`), sama dengan tombol Terapkan;
-- aturan sekolah (`services.schedule_errors`) dan syarat terbit (`ensure_publishable`) diperiksa per baris;
+- Tanggal, Jam Mulai, Jam Selesai diisi bersama (dibuka & tenggat di hari yang sama);
+- setiap baris diperiksa `AssessmentSerializer` (aturan SAMA dengan form Info Asesmen: KKM-remedial, aturan
+  jadwal sekolah, syarat terbit, kartu ujian, pengawas);
+- asesmen yang diubah lewat file ini terkunci bagi guru (`scheduled_by`), sama dengan tombol Terapkan;
 - semua atau tidak sama sekali.
 """
 
 import io
 import re
-from dataclasses import replace
+from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 
 from django.db import transaction
@@ -24,37 +26,111 @@ from openpyxl.styles import Font, PatternFill
 from rest_framework.exceptions import ValidationError
 
 from apps.common.excel import Column, fill_data_sheet, normalize, open_workbook, sheet_rows
-from apps.school_settings.services import SettingReader
+from apps.exams.models import ExamEvent
 
-from .services import ensure_publishable, schedule_errors
+from .serializers import AssessmentSerializer, proctor_options
+from .sharing import event_covers
 
 SHEET = "Jadwal"
 MAX_ROWS = 2000
 YES, NO = "Ya", "Tidak"
-INFO_FILL = PatternFill("solid", fgColor="F1F5F9")
-
-COLUMNS = [
-    Column("id", "ID", required=True, width=8),
-    Column("classroom", "Kelas", width=14),
-    Column("subject", "Mapel", width=26),
-    Column("title", "Judul Asesmen", width=44),
-    Column("status", "Status", width=9),
-    Column("date", "Tanggal Ujian", width=15, text=True),
-    Column("start", "Jam Mulai", width=11, text=True),
-    Column("end", "Jam Selesai", width=12, text=True),
-    Column("duration", "Durasi (menit)", width=14),
-    Column("publish", "Terbitkan", width=11, choices=[YES, NO]),
-    # Hanya keterangan (jadwal yang tersimpan sekarang); sengaja paling kanan agar tidak dikira isian.
-    Column("current", "Jadwal Lama (keterangan)", width=36),
-]
-INPUT_KEYS = ("date", "start", "end", "duration", "publish")
-INPUT_HEADER_FILL = PatternFill("solid", fgColor="F59E0B")
-INPUT_FILL = PatternFill("solid", fgColor="FEF3C7")
+NO_LIMIT = "Tanpa batas"
+NO_KKM = "Tanpa KKM"
+NO_AUTO_SUBMIT = "Tidak"
+FOLLOW_DUE = "Sama dengan tenggat utama"
+NO_EVENT = "Tanpa kartu ujian"
+CLEAR = "-"
 
 DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Ahad"]
 DATE_CHOICES_DAYS = 120  # pilihan tanggal: hari ini s.d. 120 hari ke depan
 TIME_CHOICES = [f"{minutes // 60:02d}:{minutes % 60:02d}" for minutes in range(6 * 60, 18 * 60 + 1, 5)]
-DURATION_CHOICES = [15, 20, 30, 40, 45, 60, 75, 80, 90, 100, 105, 120, 135, 150, 180, 210, 240]
+REMEDIAL_TIME_CHOICES = TIME_CHOICES + ["23:59"]
+DURATION_CHOICES = [NO_LIMIT, 15, 20, 30, 40, 45, 60, 75, 80, 90, 100, 105, 120, 135, 150, 180, 210, 240]
+KKM_CHOICES = [NO_KKM, 50, 55, 60, 65, 70, 72, 75, 76, 78, 80, 85, 90]
+VIOLATION_CHOICES = [NO_AUTO_SUBMIT, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20]
+
+INFO_FILL = PatternFill("solid", fgColor="F1F5F9")
+# Kelompok isian: jadwal = oranye, info & pengaturan = biru.
+GROUP_FILLS = {
+    "jadwal": (PatternFill("solid", fgColor="F59E0B"), PatternFill("solid", fgColor="FEF3C7")),
+    "info": (PatternFill("solid", fgColor="0284C7"), PatternFill("solid", fgColor="E0F2FE")),
+}
+
+COLUMNS = [
+    Column("id", "ID", required=True, width=7),
+    Column("classroom", "Kelas", width=13),
+    Column("subject", "Mapel", width=24),
+    Column("status", "Status", width=8),
+    Column("questions", "Soal", width=7),
+    # --- jadwal ---
+    Column("date", "Tanggal Ujian", width=19, text=True),
+    Column("start", "Jam Mulai", width=11, text=True),
+    Column("end", "Jam Selesai", width=12, text=True),
+    Column("duration", "Durasi (menit)", width=14),
+    Column("publish", "Terbitkan", width=11),
+    # --- info & pengaturan (sama dengan form Info Asesmen) ---
+    Column("title", "Judul Asesmen", width=44),
+    Column("instructions", "Petunjuk", width=40),
+    Column("kkm", "KKM", width=11),
+    Column("remedial", "Kesempatan Remedial", width=12),
+    Column("remedial_date", "Tanggal Tenggat Remedial", width=24, text=True),
+    Column("remedial_time", "Jam Tenggat Remedial", width=12, text=True),
+    Column("show_answers", "Tampilkan Kunci Setelah Tenggat", width=15),
+    Column("max_violations", "Kumpul Otomatis Setelah Keluar (kali)", width=16),
+    Column("fullscreen", "Wajib Layar Penuh", width=12),
+    Column("shuffle_questions", "Acak Urutan Soal", width=12),
+    Column("shuffle_choices", "Acak Pilihan PG", width=12),
+    Column("lock_device", "Kunci Satu Perangkat", width=12),
+    Column("exam_event", "Kartu Ujian (Acara)", width=30),
+    Column("proctors", "Guru Pengawas", width=36),
+    # Hanya keterangan (jadwal yang tersimpan sekarang); sengaja paling kanan agar tidak dikira isian.
+    Column("current", "Jadwal Lama (keterangan)", width=36),
+]
+SCHEDULE_KEYS = ("date", "start", "end", "duration", "publish")
+INFO_INPUT_KEYS = (
+    "title",
+    "instructions",
+    "kkm",
+    "remedial",
+    "remedial_date",
+    "remedial_time",
+    "show_answers",
+    "max_violations",
+    "fullscreen",
+    "shuffle_questions",
+    "shuffle_choices",
+    "lock_device",
+    "exam_event",
+    "proctors",
+)
+# Kolom Ya/Tidak -> field model.
+BOOLEAN_FIELDS = {
+    "show_answers": "show_answers",
+    "fullscreen": "require_fullscreen",
+    "shuffle_questions": "shuffle_questions",
+    "shuffle_choices": "shuffle_choices",
+    "lock_device": "lock_device",
+}
+# Nama field serializer -> judul kolom (untuk pesan error).
+FIELD_LABELS = {
+    "opens_at": "Jam Mulai",
+    "due_at": "Jam Selesai",
+    "duration_minutes": "Durasi",
+    "is_published": "Terbitkan",
+    "title": "Judul",
+    "instructions": "Petunjuk",
+    "passing_score": "KKM",
+    "remedial_attempts": "Kesempatan Remedial",
+    "remedial_due_at": "Tenggat Remedial",
+    "show_answers": "Tampilkan Kunci",
+    "max_violations": "Kumpul Otomatis",
+    "require_fullscreen": "Wajib Layar Penuh",
+    "shuffle_questions": "Acak Urutan Soal",
+    "shuffle_choices": "Acak Pilihan PG",
+    "lock_device": "Kunci Satu Perangkat",
+    "exam_event": "Kartu Ujian",
+    "proctors": "Guru Pengawas",
+}
 
 
 def date_label(day):
@@ -62,20 +138,51 @@ def date_label(day):
     return f"{DAYS[day.weekday()]}, {day:%d/%m/%Y}"
 
 
-def template_columns():
-    """Kolom template dengan dropdown: tanggal, jam (tiap 5 menit, 06:00-18:00), durasi, terbitkan.
-    Dropdown bergaya peringatan, jadi nilai lain (mis. jam 05:45) tetap boleh diketik."""
+def event_label(event):
+    return f"{event.name} ({event.academic_year}) #{event.id}"
+
+
+@dataclass
+class Lookups:
+    """Data pendukung template & impor: acara ujian dan guru pengawas sekolah."""
+
+    events: list
+    teachers: list
+
+    @classmethod
+    def load(cls, school):
+        events = ExamEvent.objects.filter(school=school).order_by("-academic_year", "name")
+        return cls(events=list(events), teachers=list(proctor_options(school)))
+
+
+def template_columns(lookups):
+    """Kolom template dengan dropdown. Dropdown bergaya peringatan, jadi nilai lain (mis. jam 05:45)
+    tetap boleh diketik."""
     today = timezone.localdate()
+    dates = [date_label(today + timedelta(days=n)) for n in range(DATE_CHOICES_DAYS + 1)]
+    yes_no = [YES, NO]
     choices = {
-        "date": [date_label(today + timedelta(days=n)) for n in range(DATE_CHOICES_DAYS + 1)],
+        "date": dates,
         "start": TIME_CHOICES,
         "end": TIME_CHOICES,
         "duration": DURATION_CHOICES,
+        "publish": yes_no,
+        "kkm": KKM_CHOICES,
+        "remedial": [0, 1, 2, 3],
+        "remedial_date": [FOLLOW_DUE] + dates,
+        "remedial_time": REMEDIAL_TIME_CHOICES,
+        "max_violations": VIOLATION_CHOICES,
+        "exam_event": [NO_EVENT] + [event_label(e) for e in lookups.events],
+        **{key: yes_no for key in BOOLEAN_FIELDS},
     }
-    return [
-        replace(column, choices=choices[column.key]) if column.key in choices else column
-        for column in COLUMNS
-    ]
+    result = []
+    for column in COLUMNS:
+        if column.key in choices:
+            column = Column(
+                column.key, column.label, column.required, column.width, column.text, choices[column.key]
+            )
+        result.append(column)
+    return result
 
 
 def school_assessments(user, school):
@@ -83,8 +190,10 @@ def school_assessments(user, school):
 
     return (
         assessments_for(user, school)
-        .select_related("teaching_assignment__classroom__school", "teaching_assignment__subject")
-        .prefetch_related("questions")
+        .select_related(
+            "teaching_assignment__classroom__school", "teaching_assignment__subject", "exam_event"
+        )
+        .prefetch_related("questions", "proctors")
         .order_by("teaching_assignment__classroom__grade", "teaching_assignment__classroom__name", "title")
     )
 
@@ -99,65 +208,102 @@ def _current_text(a):
     return f"{first} · tenggat {due:%d/%m/%Y %H.%M}"
 
 
+def _yes_no(value):
+    return YES if value else NO
+
+
+def current_values(a):
+    """Isian template untuk satu asesmen = keadaan sekarang (diunggah ulang tanpa diubah = tidak berubah)."""
+    opens, due, remedial_due = _local(a.opens_at), _local(a.due_at), _local(a.remedial_due_at)
+    values = {
+        "id": a.id,
+        "classroom": a.teaching_assignment.classroom.name,
+        "subject": a.teaching_assignment.subject.name,
+        "status": "Terbit" if a.is_published else "Draf",
+        "questions": len(a.questions.all()),
+        "current": _current_text(a),
+        "duration": a.duration_minutes or NO_LIMIT,
+        "publish": _yes_no(a.is_published),
+        "title": a.title,
+        "instructions": a.instructions,
+        "kkm": a.passing_score if a.passing_score is not None else NO_KKM,
+        "remedial": a.remedial_attempts,
+        "remedial_date": date_label(remedial_due.date()) if remedial_due else FOLLOW_DUE,
+        "remedial_time": f"{remedial_due:%H:%M}" if remedial_due else None,
+        "max_violations": a.max_violations or NO_AUTO_SUBMIT,
+        "exam_event": event_label(a.exam_event) if a.exam_event else NO_EVENT,
+        "proctors": "; ".join(t.full_name for t in a.proctors.all()),
+    }
+    for key, field in BOOLEAN_FIELDS.items():
+        values[key] = _yes_no(getattr(a, field))
+    # Jadwal satu hari diisi ulang apa adanya; jadwal lama (lintas hari / tanpa jam buka) dikosongkan.
+    if opens and opens.date() == due.date():
+        values.update(date=date_label(opens.date()), start=f"{opens:%H:%M}", end=f"{due:%H:%M}")
+    return values
+
+
+GUIDE = [
+    "Jadwal & Pengaturan Ujian (SAS) — diisi panitia/admin",
+    "",
+    f"Isi di lembar '{SHEET}'. Setiap baris = satu asesmen di satu kelas. Semua kolom sudah berisi pengaturan",
+    "   saat ini; ubah yang perlu saja. Kolom abu-abu (ID, Kelas, Mapel, Status, Soal, Jadwal Lama) hanya keterangan.",
+    "Kolom bertanda ▼: klik sel, lalu klik tanda panah kecil di kanannya untuk MEMILIH dari daftar.",
+    "",
+    "JADWAL (judul oranye)",
+    "Tanggal Ujian, Jam Mulai, Jam Selesai: diisi bersamaan. Jam Mulai = paling awal siswa boleh menekan Mulai;",
+    "   Jam Selesai = batas akhir di hari yang sama (yang masih mengerjakan berhenti otomatis).",
+    "Durasi (menit): lama mengerjakan per siswa (5-300), atau 'Tanpa batas'.",
+    "Terbitkan: Ya = terlihat siswa (mulai sesuai jadwal), Tidak = draf. Asesmen tanpa soal/kunci tidak bisa terbit.",
+    "",
+    "INFO & PENGATURAN (judul biru) — sama dengan form Info Asesmen guru",
+    "Judul Asesmen & Petunjuk: teks bebas. Isi Petunjuk dengan '-' untuk mengosongkannya.",
+    "KKM: nilai ketuntasan (skala 100) atau 'Tanpa KKM'. Remedial butuh KKM.",
+    "Kesempatan Remedial: 0-3 kali untuk siswa di bawah KKM.",
+    "Tanggal & Jam Tenggat Remedial: batas remedial (setelah tenggat utama), atau 'Sama dengan tenggat utama'.",
+    "Tampilkan Kunci Setelah Tenggat: Ya = siswa melihat kunci jawaban setelah tenggat (remedial) lewat.",
+    "Kumpul Otomatis Setelah Keluar: jawaban otomatis dikumpulkan setelah siswa keluar halaman ujian sebanyak",
+    "   itu (pindah tab/aplikasi), atau 'Tidak' = hanya dicatat.",
+    "Wajib Layar Penuh, Acak Urutan Soal, Acak Pilihan PG, Kunci Satu Perangkat: Ya / Tidak.",
+    "Kartu Ujian (Acara): siswa wajib layak & memasukkan token kartu ujian acara itu, atau 'Tanpa kartu ujian'.",
+    "Guru Pengawas: nama lengkap (atau username) guru, dipisah titik koma ';'. Isi '-' untuk mengosongkan.",
+    "",
+    "Jangan mengubah kolom ID dan jangan menambah baris baru. Sel kosong = tidak diubah.",
+    "Mengisi banyak baris sekaligus: isi satu sel, Ctrl+C, blok sel di bawahnya, Ctrl+V.",
+    "Asesmen yang diubah lewat file ini terkunci bagi guru (info hanya bisa dilihat), sama seperti tombol",
+    "   Terapkan di halaman Jadwal Ujian. Jika ada satu baris salah, tidak ada yang disimpan.",
+]
+GUIDE_HEADINGS = (GUIDE[0], "JADWAL (judul oranye)", GUIDE[12])
+
+
 def build_template(user, school):
     assessments = list(school_assessments(user, school))
+    lookups = Lookups.load(school)
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = SHEET
-    columns = template_columns()
+    columns = template_columns(lookups)
     fill_data_sheet(workbook, sheet, columns, max_rows=max(len(assessments), 1) + 50)
+    groups = {key: "jadwal" for key in SCHEDULE_KEYS} | {key: "info" for key in INFO_INPUT_KEYS}
     for index, column in enumerate(columns, start=1):
-        if column.key in INPUT_KEYS:  # kolom yang diisi panitia: judul oranye, sel kuning muda
+        if column.key in groups:  # kolom isian: judul berwarna + tanda ▼ jika ada daftar pilihan
             header = sheet.cell(row=1, column=index)
-            header.value = f"{column.label} ▼"
-            header.fill = INPUT_HEADER_FILL
+            header.value = f"{column.label} ▼" if column.choices else column.label
+            header.fill = GROUP_FILLS[groups[column.key]][0]
+    sheet.row_dimensions[1].height = 45
     for row, a in enumerate(assessments, start=2):
-        opens, due = _local(a.opens_at), _local(a.due_at)
-        values = {
-            "id": a.id,
-            "classroom": a.teaching_assignment.classroom.name,
-            "subject": a.teaching_assignment.subject.name,
-            "title": a.title,
-            "status": "Terbit" if a.is_published else "Draf",
-            "current": _current_text(a),
-            "duration": a.duration_minutes,
-        }
-        # Jadwal satu hari diisi ulang apa adanya; jadwal lama (lintas hari / tanpa jam buka) dikosongkan.
-        if opens and opens.date() == due.date():
-            values.update(date=date_label(opens.date()), start=f"{opens:%H:%M}", end=f"{due:%H:%M}")
+        values = current_values(a)
         for index, column in enumerate(columns, start=1):
             cell = sheet.cell(row=row, column=index, value=values.get(column.key))
-            if column.key in INPUT_KEYS:
-                cell.fill = INPUT_FILL
-            else:
-                cell.fill = INFO_FILL
-    sheet.freeze_panes = "B2"
+            group = groups.get(column.key)
+            cell.fill = GROUP_FILLS[group][1] if group else INFO_FILL
+    sheet.freeze_panes = "F2"  # ID, Kelas, Mapel, Status, Soal tetap terlihat saat digeser ke kanan
 
     guide = workbook.create_sheet("Petunjuk", 0)
-    lines = [
-        "Jadwal Ujian (SAS) — diisi panitia/admin",
-        "",
-        f"Isi di lembar '{SHEET}'. Setiap baris = satu asesmen di satu kelas; kolom abu-abu (termasuk Jadwal Lama)"
-        " hanya keterangan.",
-        "Yang diisi hanya kolom berjudul ORANYE (sel kuning): klik sel, lalu klik tanda panah kecil di kanannya",
-        "   untuk MEMILIH dari daftar (tidak perlu mengetik):",
-        "   Tanggal Ujian (mis. Rabu, 16/12/2026), Jam Mulai & Jam Selesai (tiap 5 menit), Durasi, Terbitkan.",
-        "Jam Mulai: jam paling awal siswa boleh menekan Mulai, mis. 07:30.",
-        "Jam Selesai: batas akhir di hari yang sama, mis. 12:00. Setelah jam ini siswa tidak bisa mulai lagi,",
-        "   dan yang masih mengerjakan berhenti otomatis.",
-        "Mengisi banyak baris sekaligus: isi baris pertama, klik selnya, Ctrl+C, blok baris-baris di bawahnya,",
-        "   lalu Ctrl+V (atau tarik kotak kecil di pojok kanan bawah sel ke bawah).",
-        "Tanggal, Jam Mulai, dan Jam Selesai diisi bersamaan. Kosongkan ketiganya jika jadwal tidak diubah.",
-        "Durasi (menit): lama mengerjakan per siswa (5-300). Kosong = tidak diubah.",
-        "Terbitkan: Ya = terlihat siswa (mulai sesuai jadwal), Tidak = jadikan draf, kosong = tidak diubah.",
-        "   Asesmen tanpa soal atau kunci jawaban tidak bisa diterbitkan.",
-        "Jangan mengubah kolom ID dan jangan menambah baris baru.",
-        "Asesmen yang dijadwalkan lewat file ini terkunci bagi guru (info hanya bisa dilihat), sama seperti",
-        "   tombol Terapkan di halaman Jadwal Ujian. Jika ada satu baris salah, tidak ada yang disimpan.",
-    ]
-    for row, text in enumerate(lines, start=1):
-        guide.cell(row=row, column=1, value=text).font = Font(bold=row == 1, size=13 if row == 1 else 11)
-    guide.column_dimensions["A"].width = 110
+    for row, text in enumerate(GUIDE, start=1):
+        guide.cell(row=row, column=1, value=text).font = Font(
+            bold=text in GUIDE_HEADINGS, size=13 if row == 1 else 11
+        )
+    guide.column_dimensions["A"].width = 115
     workbook.active = workbook.index(sheet)
     sheet.sheet_view.tabSelected = True
     guide.sheet_view.tabSelected = False
@@ -181,7 +327,7 @@ def parse_date(text):
             return datetime(year, int(local.group(2)), int(local.group(1))).date()
     except ValueError:
         pass
-    raise ValueError(f"Tanggal Ujian '{text}' tidak dikenali (pilih dari daftar, mis. Rabu, 16/12/2026).")
+    raise ValueError(f"Tanggal '{text}' tidak dikenali (pilih dari daftar, mis. Rabu, 16/12/2026).")
 
 
 def parse_time(text, label):
@@ -194,7 +340,218 @@ def parse_time(text, label):
     raise ValueError(f"{label} '{text}' tidak dikenali (contoh: 07:30).")
 
 
-def parse(user, school, file):
+def _aware(day, moment):
+    return timezone.make_aware(datetime.combine(day, moment), timezone.get_current_timezone())
+
+
+def _number(text, label, low, high, none_words=()):
+    if normalize(text) in {normalize(word) for word in none_words}:
+        return None
+    try:
+        number = int(float(text.replace(",", ".")))
+    except ValueError:
+        raise ValueError(f"{label} harus angka {low}-{high}.") from None
+    if not low <= number <= high:
+        raise ValueError(f"{label} harus angka {low}-{high}.")
+    return number
+
+
+def _yes_no_value(text, label):
+    word = normalize(text)
+    if word in ("ya", "y", "terbit", "terbitkan", "1", "true"):
+        return True
+    if word in ("tidak", "t", "draf", "draft", "0", "false"):
+        return False
+    raise ValueError(f"{label} diisi Ya atau Tidak, bukan '{text}'.")
+
+
+def teachers_from(text, teachers):
+    """'Bu Siti; Pak Budi' -> daftar guru. Dicocokkan username atau nama lengkap (huruf besar diabaikan).
+    Pemisahnya titik koma karena nama bergelar memakai koma (mis. 'Siti, S.Pd')."""
+    if text.strip() == CLEAR:
+        return []
+    found, problems = [], []
+    for part in [p.strip() for p in re.split(r"[;\n]", text) if p.strip()]:
+        key = normalize(part)
+        matches = [t for t in teachers if normalize(t.username) == key] or [
+            t for t in teachers if normalize(t.full_name) == key
+        ]
+        if len(matches) == 1:
+            if matches[0] not in found:
+                found.append(matches[0])
+        elif matches:
+            problems.append(f"nama '{part}' dimiliki lebih dari satu guru, tulis username-nya")
+        else:
+            problems.append(f"guru '{part}' tidak ditemukan di sekolah ini")
+    if problems:
+        raise ValueError("Guru Pengawas: " + "; ".join(problems) + ".")
+    return found
+
+
+def _find_event(text, assessment, events):
+    if normalize(text) in (normalize(NO_EVENT), CLEAR):
+        return None
+    match = re.search(r"#(\d+)\s*$", text)
+    event = next((e for e in events if match and e.id == int(match.group(1))), None)
+    event = event or next((e for e in events if normalize(e.name) == normalize(text)), None)
+    if event is None:
+        raise ValueError(f"Kartu Ujian: acara '{text}' tidak ditemukan (pilih dari daftar).")
+    classroom = assessment.teaching_assignment.classroom
+    if not event_covers(event, classroom):
+        raise ValueError(f"Kartu Ujian: kelas {classroom.name} tidak ikut acara {event.name}.")
+    return event
+
+
+def _remedial_due(data):
+    if normalize(data["remedial_date"]) in (normalize(FOLLOW_DUE), CLEAR):
+        return None
+    if not data["remedial_time"]:
+        raise ValueError("Isi Jam Tenggat Remedial (atau pilih 'Sama dengan tenggat utama').")
+    day = parse_date(data["remedial_date"])
+    return _aware(day, parse_time(data["remedial_time"], "Jam Tenggat Remedial"))
+
+
+class RowReader:
+    """Isian satu baris -> attrs yang BERUBAH (untuk serializer), teks perubahan, dan error."""
+
+    def __init__(self, data, assessment, lookups, now):
+        self.data, self.assessment, self.lookups, self.now = data, assessment, lookups, now
+        self.attrs, self.changes, self.errors = {}, [], []
+
+    def field(self, key, field, convert, describe, compare=None, to_data=None):
+        """Baca satu kolom; sel kosong = tidak diubah."""
+        if not self.data[key]:
+            return
+        try:
+            value = convert(self.data[key])
+        except ValueError as error:
+            self.errors.append(str(error))
+            return
+        current = getattr(self.assessment, field)
+        if (compare or (lambda v: v))(value) != (compare or (lambda v: v))(current):
+            self.attrs[field] = to_data(value) if to_data else value
+            self.changes.append(describe(value))
+
+    def schedule(self):
+        filled = [self.data["date"], self.data["start"], self.data["end"]]
+        if not any(filled):
+            return
+        if not all(filled):
+            self.errors.append(
+                "Isi Tanggal Ujian, Jam Mulai, dan Jam Selesai bersamaan (atau kosongkan ketiganya)."
+            )
+            return
+        try:
+            day = parse_date(self.data["date"])
+            opens = _aware(day, parse_time(self.data["start"], "Jam Mulai"))
+            due = _aware(day, parse_time(self.data["end"], "Jam Selesai"))
+        except ValueError as error:
+            self.errors.append(str(error))
+            return
+        if (opens, due) == (self.assessment.opens_at, self.assessment.due_at):
+            return
+        if due <= opens:
+            self.errors.append("Jam Selesai harus setelah Jam Mulai.")
+        elif due <= self.now:
+            self.errors.append("Jam Selesai sudah lewat. Isi jadwal yang akan datang.")
+        else:
+            self.attrs.update(opens_at=opens.isoformat(), due_at=due.isoformat())
+            self.changes.append(f"Jadwal: {_local(opens):%d/%m/%Y %H.%M}–{_local(due):%H.%M}")
+
+    def read(self):
+        a, lookups = self.assessment, self.lookups
+        self.schedule()
+        self.field(
+            "duration",
+            "duration_minutes",
+            lambda t: _number(t, "Durasi", 5, 300, [NO_LIMIT, "tanpa", CLEAR]),
+            lambda v: f"Durasi: {v} menit" if v else "Durasi: tanpa batas",
+        )
+        self.field(
+            "publish",
+            "is_published",
+            lambda t: _yes_no_value(t, "Terbitkan"),
+            lambda v: "Terbitkan" if v else "Jadikan draf",
+        )
+        self.field("title", "title", str.strip, lambda v: f"Judul: {v}")
+        self.field(
+            "instructions",
+            "instructions",
+            lambda t: "" if t.strip() == CLEAR else t.strip(),
+            lambda v: "Petunjuk diubah" if v else "Petunjuk dikosongkan",
+            compare=str.strip,
+        )
+        self.field(
+            "kkm",
+            "passing_score",
+            lambda t: _number(t, "KKM", 0, 100, [NO_KKM, "tanpa", CLEAR]),
+            lambda v: f"KKM: {v}" if v is not None else "Tanpa KKM",
+        )
+        self.field(
+            "remedial",
+            "remedial_attempts",
+            lambda t: _number(t, "Kesempatan Remedial", 0, 3),
+            lambda v: f"Remedial: {v} kali",
+        )
+        self.field(
+            "max_violations",
+            "max_violations",
+            lambda t: _number(t, "Kumpul Otomatis", 0, 20, [NO_AUTO_SUBMIT, CLEAR]) or 0,
+            lambda v: f"Kumpul otomatis setelah keluar {v} kali" if v else "Tanpa kumpul otomatis",
+        )
+        for key, field in BOOLEAN_FIELDS.items():
+            label = FIELD_LABELS[field]
+            self.field(
+                key,
+                field,
+                lambda t, label=label: _yes_no_value(t, label),
+                lambda v, label=label: f"{label}: {_yes_no(v)}",
+            )
+        if self.data["remedial_date"]:
+            self.field(
+                "remedial_date",
+                "remedial_due_at",
+                lambda t: _remedial_due(self.data),
+                lambda v: (
+                    f"Tenggat remedial: {_local(v):%d/%m/%Y %H.%M}" if v else "Tenggat remedial = utama"
+                ),
+                to_data=lambda v: v.isoformat() if v else None,
+            )
+        elif self.data["remedial_time"]:
+            self.errors.append("Isi Tanggal Tenggat Remedial bersama jamnya.")
+        self.field(
+            "exam_event",
+            "exam_event",
+            lambda t: _find_event(t, a, lookups.events),
+            lambda v: f"Kartu ujian: {v.name}" if v else "Tanpa kartu ujian",
+            to_data=lambda v: v.id if v else None,
+        )
+        if self.data["proctors"]:
+            try:
+                chosen = teachers_from(self.data["proctors"], lookups.teachers)
+            except ValueError as error:
+                self.errors.append(str(error))
+            else:
+                if {t.id for t in chosen} != {t.id for t in a.proctors.all()}:
+                    self.attrs["proctors"] = [t.id for t in chosen]
+                    names = ", ".join(t.full_name for t in chosen)
+                    self.changes.append(f"Pengawas: {names}" if chosen else "Pengawas dikosongkan")
+        return self
+
+
+def _serializer_errors(detail):
+    """Error AssessmentSerializer -> kalimat dengan nama kolom."""
+    if not isinstance(detail, dict):
+        return [str(text) for text in (detail if isinstance(detail, list) else [detail])]
+    messages = []
+    for field, value in detail.items():
+        label = FIELD_LABELS.get(field)
+        for text in value if isinstance(value, list) else [value]:
+            messages.append(f"{label}: {text}" if label else str(text))
+    return messages
+
+
+def parse(request, school, file):
     """Baca file. Mengembalikan (rows, records); rows hanya baris yang berubah atau salah."""
     workbook = open_workbook(file)
     sheet = workbook[SHEET] if SHEET in workbook.sheetnames else workbook.active
@@ -203,98 +560,41 @@ def parse(user, school, file):
     if not data_rows:
         raise ValidationError({"file": f"Tidak ada data di lembar '{SHEET}'."})
 
-    by_id = {str(a.id): a for a in school_assessments(user, school)}
-    readers = {}
+    by_id = {str(a.id): a for a in school_assessments(request.user, school)}
+    lookups = Lookups.load(school)
     now = timezone.now()
     rows, records, seen = [], [], set()
     for item in data_rows:
-        data, errors, changes = item["data"], [], []
+        data = item["data"]
         assessment = by_id.get(data["id"].removesuffix(".0"))
-        row = {"row": item["row"], "classroom": data["classroom"], "title": data["title"]}
+        row = {"row": item["row"], "classroom": data["classroom"], "title": data["title"], "changes": ""}
         if assessment is None:
-            row.update(errors=["Asesmen tidak ditemukan di sekolah ini (periksa kolom ID)."], changes="")
+            row["errors"] = ["Asesmen tidak ditemukan di sekolah ini (periksa kolom ID)."]
             rows.append(row)
             continue
         row.update(classroom=assessment.teaching_assignment.classroom.name, title=assessment.title)
         if assessment.id in seen:
-            row.update(errors=["Asesmen ini muncul lebih dari sekali di file."], changes="")
+            row["errors"] = ["Asesmen ini muncul lebih dari sekali di file."]
             rows.append(row)
             continue
         seen.add(assessment.id)
 
-        opens, due = assessment.opens_at, assessment.due_at
-        duration, published = assessment.duration_minutes, assessment.is_published
-        filled = [data["date"], data["start"], data["end"]]
-        if any(filled) and not all(filled):
-            errors.append(
-                "Isi Tanggal Ujian, Jam Mulai, dan Jam Selesai bersamaan (atau kosongkan ketiganya)."
-            )
-        elif all(filled):
-            try:
-                day = parse_date(data["date"])
-                zone = timezone.get_current_timezone()
-                opens = timezone.make_aware(
-                    datetime.combine(day, parse_time(data["start"], "Jam Mulai")), zone
-                )
-                due = timezone.make_aware(datetime.combine(day, parse_time(data["end"], "Jam Selesai")), zone)
-                if due <= opens:
-                    errors.append("Jam Selesai harus setelah Jam Mulai.")
-                elif (opens, due) != (assessment.opens_at, assessment.due_at) and due <= now:
-                    errors.append("Jam Selesai sudah lewat. Isi jadwal yang akan datang.")
-            except ValueError as error:
-                errors.append(str(error))
-        if data["duration"]:
-            try:
-                duration = int(float(data["duration"].replace(",", ".")))
-                if not 5 <= duration <= 300:
-                    raise ValueError
-            except ValueError:
-                errors.append("Durasi harus angka 5 sampai 300 menit.")
-        if data["publish"]:
-            word = normalize(data["publish"])
-            if word in ("ya", "y", "terbit", "terbitkan", "1"):
-                published = True
-            elif word in ("tidak", "t", "draf", "draft", "0"):
-                published = False
-            else:
-                errors.append(f"Terbitkan diisi Ya atau Tidak, bukan '{data['publish']}'.")
-
-        if not errors:
-            assignment = assessment.teaching_assignment
-            school_of = assignment.classroom.school
-            reader = readers.setdefault(school_of.pk, SettingReader(school_of))
-            problem = schedule_errors(assignment, opens, due, published, reader)
-            if problem:
-                errors.append(next(iter(problem.values())))
-            if published and not assessment.is_published:
-                try:
-                    ensure_publishable(assessment)
-                except ValidationError as exc:
-                    message = next(iter(exc.detail.values()))
-                    errors.append(str(message[0] if isinstance(message, list) else message))
-
-        schedule_changed = (opens, due) != (assessment.opens_at, assessment.due_at)
-        if schedule_changed:
-            changes.append(f"Jadwal: {_local(opens):%d/%m/%Y %H.%M}–{_local(due):%H.%M}")
-        if duration != assessment.duration_minutes:
-            changes.append(f"Durasi: {duration} menit")
-        if published != assessment.is_published:
-            changes.append("Terbitkan" if published else "Jadikan draf")
-        if not changes and not errors:
+        reader = RowReader(data, assessment, lookups, now).read()
+        errors = reader.errors
+        if not reader.changes and not errors:
             continue  # tidak berubah
-        row.update(changes=", ".join(changes), errors=errors)
+        serializer = None
+        if not errors:
+            # Aturan sama dengan form Info Asesmen (KKM-remedial, jadwal sekolah, syarat terbit, kartu ujian).
+            serializer = AssessmentSerializer(
+                assessment, data=reader.attrs, partial=True, context={"request": request}
+            )
+            if not serializer.is_valid():
+                errors = _serializer_errors(serializer.errors)
+        row.update(changes=", ".join(reader.changes), errors=errors)
         rows.append(row)
         if not errors:
-            records.append(
-                {
-                    "assessment": assessment,
-                    "opens_at": opens,
-                    "due_at": due,
-                    "duration_minutes": duration,
-                    "is_published": published,
-                    "lock": schedule_changed or duration != assessment.duration_minutes,
-                }
-            )
+            records.append({"serializer": serializer, "lock": set(reader.attrs) != {"is_published"}})
     if not rows:
         raise ValidationError({"file": "Tidak ada perubahan di file ini."})
     return rows, records
@@ -304,13 +604,9 @@ def save(records, user):
     """Simpan semua baris (dipanggil hanya jika semua baris benar)."""
     with transaction.atomic():
         for record in records:
-            assessment = record["assessment"]
-            fields = ["opens_at", "due_at", "duration_minutes", "is_published", "updated_at"]
-            for field in fields[:-1]:
-                setattr(assessment, field, record[field])
-            if record["lock"]:
-                # Jadwal dari panitia: terkunci bagi guru, sama dengan tombol Terapkan.
+            assessment = record["serializer"].save()
+            if record["lock"] and assessment.scheduled_by_id != user.id:
+                # Diatur panitia: terkunci bagi guru, sama dengan tombol Terapkan.
                 assessment.scheduled_by = user
-                fields.append("scheduled_by")
-            assessment.save(update_fields=fields)
+                assessment.save(update_fields=["scheduled_by"])
     return len(records)
