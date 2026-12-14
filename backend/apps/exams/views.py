@@ -12,10 +12,11 @@ from apps.common.excel import import_response, is_dry_run, template_response
 from apps.common.mixins import ProtectedDeleteMixin
 from apps.schools.context import active_school
 
-from . import excel, services
-from .models import ExamEvent, ExamRequirement
+from . import committee, excel, services
+from .models import ExamCommittee, ExamEvent, ExamRequirement
 from .permissions import ExamEventPermission
 from .serializers import (
+    ExamCommitteeSerializer,
     ExamEventSerializer,
     ExamRequirementSerializer,
     ParticipantUpdateSerializer,
@@ -221,3 +222,29 @@ class ExamRequirementViewSet(viewsets.ModelViewSet):
             for order, requirement_id in enumerate(ids, start=1):
                 ExamRequirement.objects.filter(pk=requirement_id).update(order=order)
         return Response(self.get_serializer(event.requirements.all(), many=True).data)
+
+
+class ExamCommitteeViewSet(viewsets.ModelViewSet):
+    """Panitia ujian sekolah aktif. Kelola: admin. `access/`: apakah user yang login panitia (untuk menu)."""
+
+    serializer_class = ExamCommitteeSerializer
+    permission_classes = [IsAdmin]
+    pagination_class = None
+    http_method_names = ["get", "post", "patch", "delete"]
+
+    def get_queryset(self):
+        return (
+            ExamCommittee.objects.filter(school=active_school(self.request))
+            .select_related("user")
+            .order_by("user__full_name")
+        )
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "school": active_school(self.request)}
+
+    def perform_create(self, serializer):
+        serializer.save(school=active_school(self.request))
+
+    @action(detail=False, permission_classes=[IsAdminOrTeacher])
+    def access(self, request):
+        return Response({"allowed": committee.request_is_committee(request)})

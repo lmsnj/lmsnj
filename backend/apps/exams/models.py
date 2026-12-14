@@ -186,3 +186,29 @@ class ExamRequirementResult(models.Model):
 
     def __str__(self):
         return f"{self.requirement} - {self.student}"
+
+
+class ExamCommittee(models.Model):
+    """Panitia ujian sekolah: akun guru yang diberi tugas panitia (Jadwal Ujian, Rekap Soal Guru,
+    Rekap Peserta Ujian, mengawasi semua asesmen). Akun tetap berperan guru; admin selalu panitia.
+    Aturan aksesnya di committee.py."""
+
+    school = models.ForeignKey(
+        "schools.School", verbose_name="sekolah", on_delete=models.CASCADE, related_name="exam_committee"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="akun", on_delete=models.CASCADE, related_name="exam_committee"
+    )
+    note = models.CharField("tugas", max_length=100, blank=True)
+    created_at = models.DateTimeField("dibuat", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "panitia ujian"
+        verbose_name_plural = "panitia ujian"
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["school", "user"], name="unique_exam_committee_member")
+        ]
+
+    def __str__(self):
+        return f"{self.user} - panitia {self.school}"

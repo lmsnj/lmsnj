@@ -3,7 +3,7 @@ from rest_framework import serializers
 from apps.accounts.models import Role, User
 from apps.schools.context import SchoolOwnedSerializer
 
-from .models import ExamEvent, ExamRequirement, RequirementChecker, RequirementKind
+from .models import ExamCommittee, ExamEvent, ExamRequirement, RequirementChecker, RequirementKind
 
 
 class ExamRequirementSerializer(serializers.ModelSerializer):
@@ -182,3 +182,25 @@ class ParticipantUpdateSerializer(serializers.Serializer):
 class ReorderRequirementsSerializer(serializers.Serializer):
     event = serializers.IntegerField()
     requirements = serializers.ListField(child=serializers.IntegerField(), allow_empty=False)
+
+
+class ExamCommitteeSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(source="user.full_name", read_only=True)
+    username = serializers.CharField(source="user.username", read_only=True)
+
+    class Meta:
+        model = ExamCommittee
+        fields = ["id", "user", "full_name", "username", "note", "created_at"]
+        read_only_fields = ["created_at"]
+
+    def validate_user(self, user):
+        school = self.context["school"]
+        if user.role != Role.TEACHER or not user.is_active or not user.schools.filter(pk=school.pk).exists():
+            raise serializers.ValidationError("Pilih akun guru aktif di sekolah ini.")
+        if (
+            ExamCommittee.objects.filter(school=school, user=user)
+            .exclude(pk=getattr(self.instance, "pk", None))
+            .exists()
+        ):
+            raise serializers.ValidationError("Guru ini sudah menjadi panitia.")
+        return user

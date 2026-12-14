@@ -7,7 +7,9 @@ import Alert from '../../components/Alert'
 import Button from '../../components/Button'
 import LetterheadHeader from '../../components/monitoring/LetterheadHeader'
 import Spinner from '../../components/Spinner'
+import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
+import { isAdminRole } from '../../utils/constants'
 import {
   COLLECTION_STATUS,
   TEACHER_STATES,
@@ -42,6 +44,7 @@ export default function ExamRecapPrintPage() {
   const [searchParams] = useSearchParams()
   const params = Object.fromEntries(searchParams)
   const isParticipation = params.jenis === 'peserta'
+  const { user } = useAuth()
   const { data, error } = useFetch(load, {
     jenis: params.jenis,
     q: params.q ?? '',
@@ -54,7 +57,8 @@ export default function ExamRecapPrintPage() {
     subject: params.subject ?? '',
     status: params.status ?? '',
   }
-  const back = isParticipation ? '/admin/rekap-peserta-ujian' : '/admin/rekap-soal'
+  const base = isAdminRole(user.role) ? '/admin' : '/guru'
+  const back = `${base}/${isParticipation ? 'rekap-peserta-ujian' : 'rekap-soal'}`
   const title = `${isParticipation ? 'Rekap Peserta Ujian' : 'Rekap Pengumpulan Soal'}${
     params.q ? ` ${params.q.toUpperCase()}` : ''
   }`

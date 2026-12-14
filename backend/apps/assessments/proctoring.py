@@ -18,6 +18,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.academics.selectors import team_assignments_for
 from apps.accounts.models import Role
+from apps.exams.committee import is_committee
 
 from .models import Assessment, ProctorAction
 from .services import latest_attempt
@@ -29,8 +30,10 @@ MAX_MINUTES = 180
 
 
 def proctorable(user, school):
-    """Asesmen yang boleh diawasi: admin semua asesmen sekolah, guru = asesmen tim-nya + yang
-    menunjuknya sebagai pengawas (guru mana pun di sekolah itu)."""
+    """Asesmen yang boleh diawasi: admin & panitia ujian semua asesmen sekolah, guru = asesmen tim-nya +
+    yang menunjuknya sebagai pengawas (guru mana pun di sekolah itu)."""
+    if is_committee(user, school):  # admin & panitia ujian: semua asesmen sekolah
+        return Assessment.objects.filter(teaching_assignment__classroom__school=school)
     team = Assessment.objects.filter(teaching_assignment__in=team_assignments_for(user, school))
     if user.role != Role.TEACHER:
         return team

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ExamEvent, ExamParticipant, ExamRequirement, ExamRequirementResult
+from .models import ExamCommittee, ExamEvent, ExamParticipant, ExamRequirement, ExamRequirementResult
 
 
 @admin.register(ExamEvent)
@@ -31,3 +31,9 @@ class ExamRequirementResultAdmin(admin.ModelAdmin):
     list_filter = ["requirement"]
     search_fields = ["student__full_name", "student__nis"]
     list_select_related = ["student", "requirement", "updated_by"]
+
+
+@admin.register(ExamCommittee)
+class ExamCommitteeAdmin(admin.ModelAdmin):
+    list_display = ["user", "school", "note", "created_at"]
+    list_filter = ["school"]

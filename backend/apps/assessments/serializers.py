@@ -6,6 +6,7 @@ from rest_framework import serializers
 from apps.academics.models import TeachingAssignment
 from apps.academics.selectors import team_assignments_for_request
 from apps.accounts.models import Role, User
+from apps.exams.committee import acts_as_teacher
 from apps.exams.models import ExamEvent
 from apps.school_settings.services import SettingReader
 from apps.schools.context import active_school
@@ -439,9 +440,7 @@ class AssessmentSerializer(serializers.ModelSerializer):
         """Asesmen yang dijadwalkan panitia (scheduled_by): guru hanya melihat infonya. Isian yang dikirim
         ulang dengan nilai sama tetap boleh; perubahan apa pun ditolak."""
         request = self.context.get("request")
-        if not (
-            request and request.user.role == Role.TEACHER and self.instance and self.instance.scheduled_by_id
-        ):
+        if not (acts_as_teacher(request) and self.instance and self.instance.scheduled_by_id):
             return
         for field, new in attrs.items():
             current = getattr(self.instance, field)
@@ -480,7 +479,7 @@ class AssessmentSerializer(serializers.ModelSerializer):
         current = self.instance.is_published if self.instance else False
         request = self.context.get("request")
         changing = "is_published" in attrs and attrs["is_published"] != current
-        if changing and request and request.user.role == Role.TEACHER and not teacher_may_publish(assignment):
+        if changing and acts_as_teacher(request) and not teacher_may_publish(assignment):
             raise serializers.ValidationError(
                 {"is_published": "Asesmen diterbitkan oleh panitia/admin lewat menu Jadwal Ujian. "
                                  "Guru cukup menyiapkan draf."}  # fmt: skip

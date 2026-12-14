@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { examCommitteeApi } from '../api/exams'
 import { lettersApi, monitoringApi } from '../api/monitoring'
 import { schoolSettingsApi } from '../api/schoolSettings'
 import ChatToasts from '../components/ChatToasts'
@@ -20,6 +21,9 @@ const loadEffectiveSettings = () => schoolSettingsApi.effective()
 // Izin menu Monitoring; hanya ditanyakan jika fiturnya menyala (fitur mati = tanpa request baru).
 const loadMonitoringAccess = ({ enabled }) =>
   enabled ? monitoringApi.access().catch(() => null) : Promise.resolve(null)
+// Izin menu panitia ujian (guru yang ditunjuk admin). Admin tidak perlu bertanya: selalu panitia.
+const loadCommitteeAccess = ({ enabled }) =>
+  enabled ? examCommitteeApi.access().catch(() => null) : Promise.resolve(null)
 // Jumlah surat teguran yang belum dibaca guru (badge menu Surat Saya).
 const loadUnreadLetters = ({ enabled }) =>
   enabled ? lettersApi.unreadCount().catch(() => null) : Promise.resolve(null)
@@ -59,7 +63,15 @@ export default function DashboardLayout() {
     school: school?.id ?? null,
     user: user.id,
   })
-  const access = { monitoring: Boolean(monitoring.data?.allowed) }
+  const committee = useFetch(loadCommitteeAccess, {
+    enabled: user.role === ROLES.TEACHER && Boolean(school),
+    school: school?.id ?? null,
+    user: user.id,
+  })
+  const access = {
+    monitoring: Boolean(monitoring.data?.allowed),
+    committee: Boolean(committee.data?.allowed),
+  }
   const unreadLetters = useFetch(loadUnreadLetters, {
     enabled: Boolean(features?.monitoring) && user.role === ROLES.TEACHER,
     school: school?.id ?? null,

@@ -198,10 +198,11 @@ def template_columns(lookups):
 
 
 def school_assessments(user, school):
-    from .views import assessments_for  # hindari impor melingkar
+    """Semua asesmen sekolah (Jadwal Ujian = panitia, lihat exams/committee.py)."""
+    from .views import school_assessments as all_of_school  # hindari impor melingkar
 
     return (
-        assessments_for(user, school)
+        all_of_school(school)
         .select_related(
             "teaching_assignment__classroom__school", "teaching_assignment__subject", "exam_event"
         )

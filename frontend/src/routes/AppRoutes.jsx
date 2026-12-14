@@ -114,12 +114,12 @@ export default function AppRoutes() {
               <Route path="cetak/kartu-qr" element={<QrCardsPrintPage />} />
               <Route path="cetak/monitoring" element={<MonitoringPrintPage />} />
               <Route path="cetak/surat/:id" element={<LetterPrintPage />} />
+              <Route path="cetak/rekap-ujian" element={<ExamRecapPrintPage />} />
             </Route>
           </Route>
           <Route element={<ProtectedRoute roles={ADMIN_ROLES} />}>
             <Route element={<SchoolRoute />}>
               <Route path="cetak/kartu-akun" element={<AccountCardsPrintPage />} />
-              <Route path="cetak/rekap-ujian" element={<ExamRecapPrintPage />} />
             </Route>
           </Route>
           <Route element={<SchoolRoute />}>
@@ -190,6 +190,9 @@ export default function AppRoutes() {
               <Route path="panduan-sas" element={<SasGuidePage />} />
               <Route path="asesmen/:id" element={<AssessmentEditorPage />} />
               <Route path="pengawasan" element={<ProctoringPage base="/guru/pengawasan" />} />
+              <Route path="jadwal-ujian" element={<ExamSchedulePage />} />
+              <Route path="rekap-soal" element={<QuestionRecapPage />} />
+              <Route path="rekap-peserta-ujian" element={<ExamParticipationPage />} />
               <Route path="pengawasan/:id" element={<ProctoringPage base="/guru/pengawasan" />} />
               <Route path="media/:id" element={<MediaPlayerPage />} />
               <Route path="media/:id/laporan" element={<MediaReportPage />} />

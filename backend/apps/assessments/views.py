@@ -15,10 +15,11 @@ from apps.academics.filters import TeamContentFilter
 from apps.academics.models import TeachingAssignment
 from apps.academics.selectors import team_assignments_for, team_assignments_for_request
 from apps.accounts.models import Role, User
-from apps.accounts.permissions import ContentPermission, IsAdmin, IsAdminOrTeacher, IsStudent, IsTeacher
+from apps.accounts.permissions import ContentPermission, IsAdminOrTeacher, IsStudent, IsTeacher
 from apps.common.excel import import_response, is_dry_run, template_response
 from apps.common.files import file_response
 from apps.common.mixins import ProtectedDeleteMixin
+from apps.exams.committee import IsExamCommittee, request_is_committee
 from apps.materials.sharing import copy_targets
 from apps.schools.context import active_school
 
@@ -80,6 +81,11 @@ def _subquery(queryset, aggregate):
     )
 
 
+def school_assessments(school):
+    """Semua asesmen sekolah: dipakai panitia ujian (admin & guru panitia, lihat exams/committee.py)."""
+    return Assessment.objects.filter(teaching_assignment__classroom__school=school)
+
+
 def assessments_for(user, school):
     """Admin: semua. Guru: asesmen kelas-mapel tim-nya (termasuk draf & buatan rekan setim).
     Siswa: yang terbit di kelasnya."""
@@ -122,8 +128,15 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 "teaching_assignment__subject", "teaching_assignment__classroom"
             )
         submitted = Attempt.objects.filter(submitted_at__isnull=False)
+        school = active_school(self.request)
+        # Jadwal Ujian (?committee=1): panitia melihat SEMUA asesmen sekolah, hanya untuk daftar.
+        committee = (
+            self.action == "list"
+            and self.request.query_params.get("committee")
+            and request_is_committee(self.request)
+        )
         queryset = (
-            assessments_for(user, active_school(self.request))
+            (school_assessments(school) if committee else assessments_for(user, school))
             .select_related(
                 "teaching_assignment__subject", "teaching_assignment__classroom", "exam_event", "scheduled_by"
             )
@@ -373,7 +386,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             }
         )
 
-    @action(detail=False, methods=["post"], permission_classes=[IsAdmin])
+    @action(detail=False, methods=["post"], permission_classes=[IsExamCommittee])
     def schedule(self, request):
         """Jadwal Ujian (panitia = admin): {assessments: [id], opens_at?, due_at?, duration_minutes?}."""
         serializer = ScheduleSerializer(data=request.data)
@@ -382,7 +395,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         assessments = self._school_assessments(request, data)
         return Response({"updated": apply_schedule(assessments, data, request.user)})
 
-    @action(detail=False, methods=["post"], url_path="bulk-settings", permission_classes=[IsAdmin])
+    @action(detail=False, methods=["post"], url_path="bulk-settings", permission_classes=[IsExamCommittee])
     def bulk_settings(self, request):
         """Jadwal Ujian: pengaturan ujian (KKM, remedial, kumpul otomatis, acak, kartu, pengawas, ...)
         sekaligus banyak asesmen: {assessments: [id], settings: {field: nilai}}."""
@@ -393,19 +406,19 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         assessments = self._school_assessments(request, {"assessments": ids})
         return Response({"updated": bulk_settings.apply_settings(request, assessments, settings)})
 
-    @action(detail=False, url_path="schedule/import-template", permission_classes=[IsAdmin])
+    @action(detail=False, url_path="schedule/import-template", permission_classes=[IsExamCommittee])
     def schedule_template(self, request):
         """Jadwal Ujian: template Excel berisi semua asesmen sekolah aktif + jadwal saat ini."""
         content = schedule_excel.build_template(request.user, active_school(request))
         return template_response(content, "Template Jadwal Ujian.xlsx")
 
-    @action(detail=False, methods=["post"], url_path="schedule/import", permission_classes=[IsAdmin])
+    @action(detail=False, methods=["post"], url_path="schedule/import", permission_classes=[IsExamCommittee])
     def schedule_import(self, request):
         """Jadwal Ujian dari Excel: dry_run=true hanya memeriksa; simpan jika SEMUA baris benar."""
         rows, records = schedule_excel.parse(request, active_school(request), request.FILES.get("file"))
         return import_response(rows, is_dry_run(request), lambda: schedule_excel.save(records, request.user))
 
-    @action(detail=False, methods=["post"], permission_classes=[IsAdmin])
+    @action(detail=False, methods=["post"], permission_classes=[IsExamCommittee])
     def publish(self, request):
         """Panitia (admin): {assessments: [id], publish: true/false} - terbitkan / jadikan draf sekaligus."""
         serializer = PublishSerializer(data=request.data)
@@ -417,7 +430,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         """Asesmen terpilih, semuanya harus milik sekolah aktif."""
         ids = set(data["assessments"])
         assessments = list(
-            assessments_for(request.user, active_school(request))
+            school_assessments(active_school(request))
             .filter(pk__in=ids)
             .select_related("teaching_assignment__classroom__school")
             .prefetch_related("questions")
@@ -426,7 +439,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             raise ValidationError({"assessments": "Ada asesmen yang tidak ditemukan di sekolah ini."})
         return assessments
 
-    @action(detail=False, url_path="question-collection", permission_classes=[IsAdmin])
+    @action(detail=False, url_path="question-collection", permission_classes=[IsExamCommittee])
     def question_collection(self, request):
         """Rekap Soal Guru (panitia): kelas-mapel yang soal asesmennya sudah / belum disiapkan guru.
         `?q=` kata di judul (mis. SAS), `?year=` tahun ajaran (bawaan = terbaru)."""
@@ -435,7 +448,7 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             exam_recap.question_collection(active_school(request), params.get("year"), params.get("q", ""))
         )
 
-    @action(detail=False, permission_classes=[IsAdmin])
+    @action(detail=False, permission_classes=[IsExamCommittee])
     def participation(self, request):
         """Rekap Peserta Ujian (panitia): siswa yang ikut / belum ikut setiap asesmen terbit."""
         params = request.query_params

@@ -14,12 +14,14 @@ import Alert from '../../components/Alert'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
+import ExamCommitteePanel from './ExamCommitteePanel'
 import ExamSettingsPanel from './ExamSettingsPanel'
 import ImportExcelModal from '../../components/ImportExcelModal'
 import PageHeader from '../../components/PageHeader'
 import SelectField from '../../components/SelectField'
 import Spinner from '../../components/Spinner'
 import TextField from '../../components/TextField'
+import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import useGrades from '../../hooks/useGrades'
@@ -37,6 +39,7 @@ import {
   settingsSummary,
   subjectNames,
 } from '../../utils/examSchedule'
+import { isAdminRole } from '../../utils/constants'
 import { getErrorMessage } from '../../utils/errors'
 import { formatDate } from '../../utils/media'
 import { fromDatetimeLocal, toDatetimeLocal } from '../../utils/tasks'
@@ -46,8 +49,10 @@ import { fromDatetimeLocal, toDatetimeLocal } from '../../utils/tasks'
  * mis. semua SAS Matematika kelas X dibuka Senin 07.30. Guru tetap bisa mengubahnya di form asesmen.
  */
 export default function ExamSchedulePage() {
-  const assessments = useFetch(assessmentsApi.list, { ...ALL, ordering: 'due_at' })
+  const assessments = useFetch(assessmentsApi.list, { ...ALL, ordering: 'due_at', committee: 1 })
   const { grades } = useGrades()
+  const { user } = useAuth()
+  const isAdmin = isAdminRole(user.role)
   const [filters, setFilters] = useState(EMPTY_SCHEDULE_FILTERS)
   const [selected, setSelected] = useState(() => new Set())
   const [form, setForm] = useState(EMPTY_SCHEDULE_FORM)
@@ -216,9 +221,11 @@ export default function ExamSchedulePage() {
         <Badge color={publisher === 'panitia' ? 'green' : 'gray'}>
           {publisher === 'panitia' ? 'Hanya panitia/admin' : 'Guru mapel'}
         </Badge>
-        <Link to="/admin/pengaturan-pembelajaran" className="text-brand-700 hover:underline">
-          Ubah di Pengaturan Pembelajaran (tab Jadwal Ujian)
-        </Link>
+        {isAdmin && (
+          <Link to="/admin/pengaturan-pembelajaran" className="text-brand-700 hover:underline">
+            Ubah di Pengaturan Pembelajaran (tab Jadwal Ujian)
+          </Link>
+        )}
       </p>
 
       <section className="mb-4 grid gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-4">
@@ -398,6 +405,8 @@ export default function ExamSchedulePage() {
           &ldquo;Serahkan jadwal ke guru&rdquo; membuka kuncinya tanpa mengubah jadwal.
         </p>
       </form>
+
+      {isAdmin && <ExamCommitteePanel />}
 
       <ExamSettingsPanel selectedIds={[...selected]} onSaved={assessments.reload} />
 

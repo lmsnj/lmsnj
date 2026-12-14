@@ -155,6 +155,15 @@ export const NAVIGATION = {
       { label: 'Presensi Kelas Wali', icon: UserCheck, to: '/guru/presensi' },
       { label: 'Syarat & Kartu Ujian', icon: IdCard, to: '/guru/ujian' },
       { label: 'Pengawasan Ujian', icon: ShieldCheck, to: '/guru/pengawasan' },
+      // Menu panitia ujian: hanya guru yang ditunjuk admin (Jadwal Ujian -> Panitia Ujian).
+      { label: 'Jadwal Ujian', icon: CalendarClock, to: '/guru/jadwal-ujian', access: 'committee' },
+      { label: 'Rekap Soal Guru', icon: FileCheck2, to: '/guru/rekap-soal', access: 'committee' },
+      {
+        label: 'Rekap Peserta Ujian',
+        icon: UserX,
+        to: '/guru/rekap-peserta-ujian',
+        access: 'committee',
+      },
       MONITORING,
       MY_LETTERS,
       PROFILE,

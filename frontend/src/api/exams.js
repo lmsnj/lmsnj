@@ -34,3 +34,12 @@ export const examRequirementsApi = {
   reorder: (event, requirements) =>
     api.post('/exam-requirements/reorder/', { event, requirements }).then((res) => res.data),
 }
+
+// Panitia ujian sekolah aktif. Kelola: admin. access(): { allowed } untuk menu panitia (admin selalu boleh).
+export const examCommitteeApi = {
+  list: () => api.get('/exam-committee/').then((res) => res.data),
+  add: (data) => api.post('/exam-committee/', data).then((res) => res.data),
+  update: (id, data) => api.patch(`/exam-committee/${id}/`, data).then((res) => res.data),
+  remove: (id) => api.delete(`/exam-committee/${id}/`),
+  access: () => api.get('/exam-committee/access/').then((res) => res.data),
+}

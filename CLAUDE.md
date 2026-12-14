@@ -774,7 +774,15 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   `bulk_settings.py`): KKM, remedial + tenggat, kunci, kumpul otomatis, layar penuh, acak, kunci perangkat, kartu ujian,
   pengawas (`components/ProctorPicker.jsx`, dipakai juga form); "tidak diubah" = tidak dikirim, divalidasi
   `AssessmentSerializer`, semua atau tidak sama sekali, mengisi `scheduled_by`. Kolom tabel "Pengaturan" = `settingsSummary`.
-- **Rekap panitia ujian** (`apps/assessments/exam_recap.py`, admin saja, baca saja; disaring `?q=` kata judul mis. "SAS" +
+- **Panitia ujian** (`apps/exams/committee.py`, model `ExamCommittee` school+user+note): admin & Super Admin SELALU panitia;
+  guru hanya jika dipilih admin (panel "Panitia Ujian" di Jadwal Ujian, `ExamCommitteePanel`, `/api/exam-committee/`).
+  Izin `IsExamCommittee` dipakai endpoint panitia (schedule, publish, bulk-settings, schedule import/template,
+  question-collection, participation); panitia bekerja atas SEMUA asesmen sekolah (`views.school_assessments`; daftar
+  Jadwal Ujian memakai `?committee=1`), `acts_as_teacher(request)` = guru BUKAN panitia (kena kunci jadwal panitia &
+  larangan terbit), `proctoring.proctorable` = semua asesmen untuk panitia. Menu guru panitia (`access: 'committee'`,
+  izin dari `/api/exam-committee/access/` di `DashboardLayout`): `/guru/jadwal-ujian`, `/guru/rekap-soal`,
+  `/guru/rekap-peserta-ujian` (halaman sama dengan admin). Kelola daftar panitia: admin saja.
+- **Rekap panitia ujian** (`apps/assessments/exam_recap.py`, panitia ujian, baca saja; disaring `?q=` kata judul mis. "SAS" +
   `?year=` tahun ajaran, bawaan terbaru): **Rekap Soal Guru** `/admin/rekap-soal` (`QuestionRecapPage`) = satu baris per
   pengampu, status kelas-mapel ready / no_key (soal tanpa kunci) / empty (asesmen tanpa soal) / missing (belum ada asesmen),
   asesmen tim ikut dihitung untuk semua guru tim; guru "sudah" jika semua kelas-mapelnya ready. **Rekap Peserta Ujian**
