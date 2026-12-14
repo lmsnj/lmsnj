@@ -1,4 +1,12 @@
-import { ChevronDown, ClipboardCheck, Download, Hourglass, UserX, Users } from 'lucide-react'
+import {
+  ChevronDown,
+  Share2,
+  ClipboardCheck,
+  Download,
+  Hourglass,
+  UserX,
+  Users,
+} from 'lucide-react'
 import { useState } from 'react'
 import { assessmentsApi } from '../../api/assessments'
 import Alert from '../../components/Alert'
@@ -8,6 +16,7 @@ import { StatCard, StatGrid } from '../../components/Dashboard'
 import EmptyState from '../../components/EmptyState'
 import PageHeader from '../../components/PageHeader'
 import Spinner from '../../components/Spinner'
+import useBranding from '../../hooks/useBranding'
 import useFetch from '../../hooks/useFetch'
 import useRecapQuery from '../../hooks/useRecapQuery'
 import { useTabs } from '../../hooks/useTabs'
@@ -19,9 +28,12 @@ import {
   filterParticipation,
   participationTotals,
   uniqueSorted,
+  participationShareText,
+  recapPrintUrl,
 } from '../../utils/examRecap'
 import { formatDate, saveBlob } from '../../utils/media'
 import ExamRecapFilters from './ExamRecapFilters'
+import RecapShareModal from './RecapShareModal'
 
 const TABS = [
   { id: 'asesmen', label: 'Per Asesmen' },
@@ -36,6 +48,8 @@ export default function ExamParticipationPage() {
   const query = useRecapQuery()
   const recap = useFetch(assessmentsApi.participation, query.params)
   const [filters, setFilters] = useState(EMPTY_RECAP_FILTERS)
+  const [sharing, setSharing] = useState(false)
+  const { branding } = useBranding()
   const [tab, tabsBar] = useTabs(TABS)
 
   const rows = recap.data?.rows ?? []
@@ -60,10 +74,16 @@ export default function ExamParticipationPage() {
         title="Rekap Peserta Ujian"
         description="Siswa yang sudah mengikuti dan yang belum mengikuti setiap asesmen terbit (mis. SAS). Siswa yang belum ikut setelah tenggat lewat bisa dicatat untuk ujian susulan."
         actions={
-          <Button variant="secondary" onClick={exportCsv} disabled={!students.length}>
-            <Download className="size-4" aria-hidden="true" />
-            Unduh Siswa Belum Ikut (CSV)
-          </Button>
+          <>
+            <Button onClick={() => setSharing(true)} disabled={!recap.data}>
+              <Share2 className="size-4" aria-hidden="true" />
+              Bagikan ke Grup WA
+            </Button>
+            <Button variant="secondary" onClick={exportCsv} disabled={!students.length}>
+              <Download className="size-4" aria-hidden="true" />
+              Unduh Siswa Belum Ikut (CSV)
+            </Button>
+          </>
         }
       />
       <ExamRecapFilters
@@ -80,6 +100,19 @@ export default function ExamParticipationPage() {
         ]}
       />
       <Alert type="error">{recap.error}</Alert>
+      {sharing && (
+        <RecapShareModal
+          title="Bagikan ke Grup WhatsApp"
+          text={participationShareText(shown, students, {
+            q: query.params.q,
+            year: recap.data?.academic_year,
+            school: branding.school_name,
+            now: new Date(),
+          })}
+          printUrl={recapPrintUrl('peserta', query.params, filters)}
+          onClose={() => setSharing(false)}
+        />
+      )}
 
       <StatGrid>
         <StatCard icon={Users} label="Peserta (siswa × asesmen)" value={totals.seats} />

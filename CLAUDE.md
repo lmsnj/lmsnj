@@ -781,7 +781,9 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   `/admin/rekap-peserta-ujian` (`ExamParticipationPage`) = asesmen TERBIT: siswa aktif kelasnya sudah mengumpulkan / sedang
   (belum dikumpulkan) / belum ikut, tab "Siswa Belum Ikut" per siswa untuk ujian susulan. Penyaring bersama
   `ExamRecapFilters` + `hooks/useRecapQuery.js` (kata judul diingat di localStorage), fungsi murni `utils/examRecap.js`,
-  unduhan CSV dari browser (`utils/csv.js`).
+  unduhan CSV dari browser (`utils/csv.js`). **Bagikan ke Grup WA** (`RecapShareModal`): teks WA (`collectionShareText`/
+  `participationShareText`, bisa diedit, Salin / `wa.me/?text=` pilih grup) + Unduh PDF = halaman cetak ber-kop
+  `/cetak/rekap-ujian?jenis=soal|peserta&q=&year=&grade=&subject=&status=` (`ExamRecapPrintPage`, kop dari Kop Surat Monitoring).
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan

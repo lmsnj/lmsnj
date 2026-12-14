@@ -1,4 +1,12 @@
-import { ChevronDown, Download, FileCheck2, FileX2, ListChecks, UsersRound } from 'lucide-react'
+import {
+  ChevronDown,
+  Share2,
+  Download,
+  FileCheck2,
+  FileX2,
+  ListChecks,
+  UsersRound,
+} from 'lucide-react'
 import { useState } from 'react'
 import { assessmentsApi } from '../../api/assessments'
 import Alert from '../../components/Alert'
@@ -8,6 +16,7 @@ import { StatCard, StatGrid } from '../../components/Dashboard'
 import EmptyState from '../../components/EmptyState'
 import PageHeader from '../../components/PageHeader'
 import Spinner from '../../components/Spinner'
+import useBranding from '../../hooks/useBranding'
 import useFetch from '../../hooks/useFetch'
 import useRecapQuery from '../../hooks/useRecapQuery'
 import { toCsvBlob } from '../../utils/csv'
@@ -20,9 +29,12 @@ import {
   filterTeachers,
   groupByTeacher,
   uniqueSorted,
+  collectionShareText,
+  recapPrintUrl,
 } from '../../utils/examRecap'
 import { saveBlob } from '../../utils/media'
 import ExamRecapFilters from './ExamRecapFilters'
+import RecapShareModal from './RecapShareModal'
 
 /**
  * Rekap Soal Guru (admin/panitia): untuk setiap kelas-mapel yang diampu, apakah guru sudah membuat
@@ -32,6 +44,8 @@ export default function QuestionRecapPage() {
   const query = useRecapQuery()
   const recap = useFetch(assessmentsApi.questionCollection, query.params)
   const [filters, setFilters] = useState(EMPTY_RECAP_FILTERS)
+  const [sharing, setSharing] = useState(false)
+  const { branding } = useBranding()
   const [open, setOpen] = useState(() => new Set())
 
   const rows = recap.data?.rows ?? []
@@ -63,10 +77,16 @@ export default function QuestionRecapPage() {
         title="Rekap Soal Guru"
         description="Guru yang sudah dan belum menyiapkan soal asesmen (mis. SAS) untuk setiap kelas-mapel yang diampu. Isi kata judul asesmen agar hanya asesmen ujian yang dihitung."
         actions={
-          <Button variant="secondary" onClick={exportCsv} disabled={!teachers.length}>
-            <Download className="size-4" aria-hidden="true" />
-            Unduh CSV
-          </Button>
+          <>
+            <Button onClick={() => setSharing(true)} disabled={!recap.data}>
+              <Share2 className="size-4" aria-hidden="true" />
+              Bagikan ke Grup WA
+            </Button>
+            <Button variant="secondary" onClick={exportCsv} disabled={!teachers.length}>
+              <Download className="size-4" aria-hidden="true" />
+              Unduh CSV
+            </Button>
+          </>
         }
       />
       <ExamRecapFilters
@@ -84,6 +104,19 @@ export default function QuestionRecapPage() {
         ]}
       />
       <Alert type="error">{recap.error}</Alert>
+      {sharing && (
+        <RecapShareModal
+          title="Bagikan ke Grup WhatsApp"
+          text={collectionShareText(teachers, {
+            q: query.params.q,
+            year: recap.data?.academic_year,
+            school: branding.school_name,
+            now: new Date(),
+          })}
+          printUrl={recapPrintUrl('soal', query.params, filters)}
+          onClose={() => setSharing(false)}
+        />
+      )}
       {!query.params.q && rows.length > 0 && (
         <Alert type="warning" className="mb-4">
           Kata judul kosong: asesmen apa pun (termasuk kuis harian) dihitung sebagai soal yang sudah

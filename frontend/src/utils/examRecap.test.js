@@ -4,11 +4,15 @@ import {
   absentByStudent,
   absentCsvRows,
   collectionCsvRows,
+  collectionShareText,
   filterCollection,
   filterParticipation,
   filterTeachers,
   groupByTeacher,
+  participationShareText,
   participationTotals,
+  recapPrintUrl,
+  whatsAppUrl,
 } from './examRecap.js'
 
 const siti = { id: 1, full_name: 'Siti', nip: '123' }
@@ -132,4 +136,29 @@ test('daftar per siswa untuk ujian susulan', () => {
     ],
   )
   assert.deepEqual(absentCsvRows(students)[2], [3, 'X RPL 1', '2', 'Bayu', 'IPA', 'SAS IPA'])
+})
+
+const info = { q: 'sas', year: '2026/2027', school: 'SMKS', now: new Date(2026, 11, 14, 10, 30) }
+
+test('teks WhatsApp rekap soal guru', () => {
+  const text = collectionShareText(groupByTeacher(collection), info)
+  assert.match(text, /^\*REKAP PENGUMPULAN SOAL SAS\*\nSMKS · TA 2026\/2027\nPer 14 Desember 2026/)
+  assert.match(text, /✅ Sudah lengkap: 1 guru\n⏳ Belum lengkap: 1 guru/)
+  assert.match(text, /1\. Budi — IPA XI TKJ 1 \(belum membuat asesmen\)/)
+  assert.match(text, /\*Guru yang SUDAH lengkap:\*\n1\. Siti/)
+})
+
+test('teks WhatsApp peserta ujian per kelas', () => {
+  const text = participationShareText(participation, absentByStudent(participation), info)
+  assert.match(text, /✅ Sudah ikut: 4 dari 8 \(50%\)/)
+  assert.match(text, /❌ Belum ikut: 2 siswa/)
+  assert.match(text, /\*X RPL 1\*\n1\. Ani — Matematika, IPA\n2\. Bayu — IPA/)
+  assert.equal(whatsAppUrl('a b'), 'https://wa.me/?text=a%20b')
+})
+
+test('alamat cetak membawa penyaring', () => {
+  assert.equal(
+    recapPrintUrl('soal', { q: 'SAS' }, { search: '', grade: 'X', subject: '', status: 'pending' }),
+    '/cetak/rekap-ujian?jenis=soal&q=SAS&grade=X&status=pending',
+  )
 })

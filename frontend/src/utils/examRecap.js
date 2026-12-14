@@ -148,3 +148,93 @@ export function absentCsvRows(students) {
   }
   return rows
 }
+
+// --- Bagikan ke grup WhatsApp (teks berformat WA: *tebal*, _miring_) ---
+
+/** Judul kecil rekap: "SAS · SMKS Nurul Jadid · TA 2026/2027 · per 14 Desember 2026 10.30". */
+function shareHeader(title, { q, year, school, now }) {
+  const time = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeStyle: 'short' }).format(
+    now,
+  )
+  return [
+    `*${title}${q ? ` ${q.toUpperCase()}` : ''}*`,
+    [school, year && `TA ${year}`].filter(Boolean).join(' · '),
+    `Per ${time}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+/** Kelas-mapel yang belum siap, mis. "IPA X RPL 1 (belum membuat asesmen)". */
+const pendingText = (rows) =>
+  rows
+    .filter((r) => r.status !== 'ready')
+    .map(
+      (r) =>
+        `${r.subject.name} ${r.classroom.name} (${COLLECTION_STATUS[r.status].label.toLowerCase()})`,
+    )
+    .join(', ')
+
+/** Teks WA Rekap Soal Guru: jumlah, daftar guru belum lengkap (+ apa yang kurang), daftar guru sudah. */
+export function collectionShareText(teachers, info) {
+  const done = teachers.filter((t) => t.state === 'done')
+  const pending = teachers.filter((t) => t.state !== 'done')
+  const lines = [
+    shareHeader('REKAP PENGUMPULAN SOAL', info),
+    '',
+    `✅ Sudah lengkap: ${done.length} guru`,
+    `⏳ Belum lengkap: ${pending.length} guru`,
+  ]
+  if (pending.length) {
+    lines.push('', '*Guru yang BELUM lengkap:*')
+    pending.forEach((t, i) =>
+      lines.push(`${i + 1}. ${t.teacher.full_name} — ${pendingText(t.rows)}`),
+    )
+  }
+  if (done.length) {
+    lines.push('', '*Guru yang SUDAH lengkap:*')
+    done.forEach((t, i) => lines.push(`${i + 1}. ${t.teacher.full_name}`))
+  }
+  if (pending.length)
+    lines.push('', '_Mohon segera melengkapi soal & kunci jawaban. Terima kasih._')
+  return lines.join('\n')
+}
+
+/** Teks WA Rekap Peserta Ujian: jumlah + siswa belum ikut dikelompokkan per kelas. */
+export function participationShareText(rows, students, info) {
+  const totals = participationTotals(rows)
+  const percent = totals.seats ? Math.round((totals.submitted / totals.seats) * 100) : 0
+  const lines = [
+    shareHeader('REKAP PESERTA UJIAN', info),
+    '',
+    `📝 Asesmen: ${rows.length}`,
+    `✅ Sudah ikut: ${totals.submitted} dari ${totals.seats} (${percent}%)`,
+  ]
+  if (totals.inProgress) lines.push(`⏳ Belum dikumpulkan: ${totals.inProgress}`)
+  lines.push(`❌ Belum ikut: ${students.length} siswa`)
+  let classroom = null
+  let number = 0
+  for (const s of students) {
+    if (s.classroom.name !== classroom) {
+      classroom = s.classroom.name
+      number = 0
+      lines.push('', `*${classroom}*`)
+    }
+    number += 1
+    lines.push(`${number}. ${s.student.full_name} — ${s.missed.map((m) => m.subject).join(', ')}`)
+  }
+  if (students.length)
+    lines.push('', '_Siswa di atas mohon menghubungi panitia untuk ujian susulan._')
+  return lines.join('\n')
+}
+
+/** Tautan WhatsApp (pengguna memilih grup di WhatsApp). */
+export const whatsAppUrl = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`
+
+/** Alamat halaman cetak/PDF rekap dengan penyaring yang sama dengan halaman asal. */
+export function recapPrintUrl(kind, params, filters) {
+  const query = new URLSearchParams({ jenis: kind, q: params.q ?? '' })
+  if (params.year) query.set('year', params.year)
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
+  return `/cetak/rekap-ujian?${query}`
+}
