@@ -91,7 +91,9 @@ INVISIBLE_CONTROLS = re.compile("[" + "".join(map(chr, _CONTROL_CODES)) + "]")
 ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 NBSP = chr(0xA0)
 
-QUESTION_RE = re.compile(r"^\s*([0-9٠-٩]+)\s*[.)]\s*(.*)$")
+# Nomor soal = angka + titik/kurung yang TIDAK langsung diikuti angka: "255.255.255.0", "192.168.1.1",
+# "1.000 mikrodetik" (isi tabel/pilihan) bukan awal soal baru.
+QUESTION_RE = re.compile(r"^\s*([0-9٠-٩]+)\s*[.)](?![0-9٠-٩])\s*(.*)$")
 OPTION_RE = re.compile(r"^\s*(\*)?\s*\(?\s*([A-Ea-e]|هـ|[أابجده])\s*[.)]\s*(.*)$")
 META_RE = re.compile(
     r"^\s*(kunci|jawaban|poin|nilai|arah(?: teks)?|jenis|grup|label(?: kategori)?|mode skor|stimulus|gambar stimulus"

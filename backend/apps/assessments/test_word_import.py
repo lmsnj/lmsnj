@@ -180,6 +180,37 @@ class WordImportTests(AssessmentTestBase):
         self.assertEqual(first.choices, ["Jakarta", "Bandung"])
         self.assertEqual(second.kind, "essay")
 
+    def test_table_numbers_like_ip_address_are_not_question_numbers(self):
+        # Sel "255.255.255.0" / "1.000 mikrodetik" dulu terbaca sebagai nomor soal "255." / "1."
+        # sehingga tabel stimulus dipecah menjadi banyak soal palsu.
+        def build(document):
+            document.add_paragraph("Stimulus: Perhatikan tabel berikut.")
+            table = document.add_table(rows=3, cols=2)
+            for row, values in zip(
+                table.rows,
+                [
+                    ("Mask", "Waktu"),
+                    ("255.255.255.0", "1.000 mikrodetik"),
+                    ("192.168.88.1", "2.000 mikrodetik"),
+                ],
+            ):
+                for cell, value in zip(row.cells, values):
+                    cell.text = value
+            document.add_paragraph("1. Soal pertama")
+            document.add_paragraph("A. 192.168.1.1")
+            document.add_paragraph("B. 10.10.10.1")
+            document.add_paragraph("Kunci: A")
+            document.add_paragraph("Grup: G1")
+            document.add_paragraph("2. [esai] Jelaskan ...")
+            document.add_paragraph("Grup: G1")
+
+        res = self.upload(docx_file(build))
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        first, second = self.imported()
+        self.assertIn("| 255.255.255.0 | 1.000 mikrodetik |", first.stimulus)
+        self.assertEqual(first.choices, ["192.168.1.1", "10.10.10.1"])
+        self.assertEqual(second.kind, "essay")
+
     def test_auto_numbering_and_option_images(self):
         def build(document):
             document.add_paragraph("Ulangan Harian")  # judul sebelum soal diabaikan
