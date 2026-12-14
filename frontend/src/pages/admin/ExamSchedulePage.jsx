@@ -1,5 +1,5 @@
 import { CalendarClock, Eye, EyeOff, Settings2, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { assessmentsApi } from '../../api/assessments'
 import Alert from '../../components/Alert'
@@ -42,6 +42,7 @@ export default function ExamSchedulePage() {
   const mustSchedule = useSetting('ujian.wajib_jadwal')
   const sameDay = useSetting('ujian.satu_hari')
   const publisher = useSetting('ujian.penerbit')
+  const formRef = useRef(null)
   const [publishing, setPublishing] = useState(null) // true = menerbitkan, false = menarik
   const [publishNotice, setPublishNotice] = useState(null)
   const [message, setMessage] = useState('')
@@ -129,7 +130,8 @@ export default function ExamSchedulePage() {
           <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1">
             <strong>{unscheduled.length} asesmen sudah terbit tanpa jam dibuka</strong>, jadi siswa
-            bisa mengerjakannya sekarang juga. Jadwalkan agar hanya bisa dikerjakan pada harinya.
+            bisa mengerjakannya sekarang juga. Pilih semuanya, lalu isi jadwal (atau tekan Jadikan
+            Draf) di bawah.
           </p>
           <Button
             size="sm"
@@ -137,9 +139,16 @@ export default function ExamSchedulePage() {
             onClick={() => {
               setFilters({ ...EMPTY_SCHEDULE_FILTERS, status: 'unscheduled' })
               setSelected(new Set(unscheduled.map((a) => a.id)))
+              // Daftar & isian jadwal ada di bawah: bawa panitia langsung ke isian tanggal.
+              formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              formRef.current?.querySelector('input[name="date"], input[name="opens_at"]')?.focus({
+                preventScroll: true,
+              })
             }}
           >
-            Tampilkan & pilih semuanya
+            {unscheduled.every((a) => selected.has(a.id))
+              ? `${unscheduled.length} sudah dipilih — isi jadwal di bawah`
+              : 'Tampilkan & pilih semuanya'}
           </Button>
         </div>
       )}
@@ -198,6 +207,7 @@ export default function ExamSchedulePage() {
       </section>
 
       <form
+        ref={formRef}
         onSubmit={submit}
         className="mb-4 space-y-3 rounded-xl bg-brand-50 p-4 ring-1 ring-brand-100"
       >
