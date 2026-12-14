@@ -750,6 +750,11 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   asesmen. Menu "Pengawasan Ujian" guru & admin (`/guru|admin/pengawasan[/:id]`, `pages/ProctoringPage.jsx`): daftar
   `GET /api/assessments/proctoring/` (terbit, tenggat ≥ 3 hari lalu) lalu `ProctorTab withHeader` (info dari `monitor.assessment`).
   `proctors` tidak dikirim ke siswa dan tidak ikut Salin ke Kelas Lain.
+- **Jam dibuka asesmen** (`Assessment.opens_at`, kosong = langsung bisa dikerjakan saat terbit): siswa baru bisa MULAI
+  sejak waktu itu (`services.start_attempt`; remedial/lanjut tidak terpengaruh), `is_open` dihitung server. Diisi guru di
+  form asesmen, atau panitia (admin) sekaligus banyak lewat `/admin/jadwal-ujian` (`pages/admin/ExamSchedulePage.jsx`,
+  fungsi murni `utils/examSchedule.js`) -> `POST /api/assessments/schedule/` (`services.apply_schedule`, semua atau tidak
+  sama sekali). Salin ke Kelas Lain menggeser jam buka sejauh tenggat.
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan
@@ -896,6 +901,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/assessments/{id}/questions/`, `.../results/` | Guru pengampu/admin |
 | GET/POST | `/api/assessments/{id}/copy-targets/`, `.../copy/` (`targets: [id pengampu]`, `due_at` opsional) | Guru tim: salin asesmen ke kelas lain (mapel sama) sebagai draf |
 | GET    | `/api/assessments/{id}/results-export/?file=xlsx\|csv` | Guru pengampu/admin: unduh rekap nilai (`export.py`; data sama dengan `results`, + nilai per soal) |
+| POST   | `/api/assessments/schedule/` (`assessments: [id]`, `opens_at`?, `due_at`?, `duration_minutes`?) | Admin (panitia): jadwal banyak asesmen sekaligus |
 | GET    | `/api/assessments/proctoring/`, `/api/assessments/proctor-options/` | Guru & admin: asesmen yang boleh diawasi / pilihan guru pengawas |
 | GET/POST | `/api/assessments/{id}/monitor/`, `.../proctor/` (`action` add_time/reopen/reset/unlock, `students`, `minutes`) | Guru tim & admin: panel pengawas |
 | POST/GET | `/api/assessments/{id}/start/` (`token` jika ada `exam_event`, `remedial`), `.../submit/`, `.../my-attempt/`, `.../draft/`, `.../violation/` | Siswa |

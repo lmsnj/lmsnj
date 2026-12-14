@@ -113,6 +113,17 @@ function ResultView({ assessment, data, onRemedial }) {
 export default function StudentAssessmentPage() {
   const { id } = useParams()
   const assessment = useFetch(assessmentsApi.get, id)
+  const notOpenAt = assessment.data?.is_open === false ? assessment.data.opens_at : null
+  const reloadAssessment = assessment.reload
+  // Jadwal belum tiba: periksa lagi ke server tiap 20 detik setelah jam buka (menurut HP) lewat,
+  // agar tombol Mulai muncul sendiri tanpa siswa memuat ulang halaman.
+  useEffect(() => {
+    if (!notOpenAt) return undefined
+    const timer = setInterval(() => {
+      if (Date.now() >= new Date(notOpenAt).getTime()) reloadAssessment()
+    }, 20000)
+    return () => clearInterval(timer)
+  }, [notOpenAt, reloadAssessment])
   const [session, setSession] = useState(null) // hasil start/my-attempt/submit
   const [starting, setStarting] = useState(false)
   // null = tertutup, 'start' = pengerjaan pertama, 'remedial' = percobaan remedial.
@@ -247,6 +258,12 @@ export default function StudentAssessmentPage() {
                   : 'Tanpa batas (sampai tenggat)'}
               </dd>
             </div>
+            {a.opens_at && (
+              <div>
+                <dt className="text-slate-500">Dibuka mulai</dt>
+                <dd className="font-medium text-slate-900">{formatDate(a.opens_at)}</dd>
+              </div>
+            )}
             <div>
               <dt className="text-slate-500">Tenggat</dt>
               <dd className="font-medium text-slate-900">{formatDate(a.due_at)}</dd>
@@ -269,6 +286,12 @@ export default function StudentAssessmentPage() {
           ) : a.is_past_due ? (
             <Alert type="error" className="mt-4">
               Tenggat sudah lewat, asesmen ini tidak bisa dikerjakan lagi.
+            </Alert>
+          ) : a.is_open === false ? (
+            <Alert type="info" className="mt-4">
+              Belum dibuka. Asesmen ini bisa dikerjakan mulai{' '}
+              <strong>{formatDate(a.opens_at)}</strong>. Tombol Mulai muncul sendiri saat waktunya
+              tiba.
             </Alert>
           ) : (
             <Button className="mt-5" onClick={() => setConfirmMode('start')}>

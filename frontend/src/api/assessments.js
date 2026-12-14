@@ -24,6 +24,8 @@ export const assessmentsApi = {
   // Menu Pengawasan Ujian: asesmen yang boleh diawasi user ini; pilihan guru pengawas di form asesmen.
   proctoring: () => get('/assessments/proctoring/'),
   proctorOptions: () => get('/assessments/proctor-options/'),
+  // Jadwal Ujian (admin/panitia): { assessments: [id], opens_at?, due_at?, duration_minutes? }.
+  schedule: (data) => post('/assessments/schedule/', data),
   // Panel pengawas: keadaan setiap siswa, dan tindakan action = 'add_time' | 'reopen' | 'reset'.
   monitor: (id) => get(`/assessments/${id}/monitor/`),
   proctor: (id, action, students, minutes) =>

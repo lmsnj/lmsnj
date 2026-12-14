@@ -434,7 +434,9 @@ export default function AssessmentEditorPage() {
       </Link>
       <PageHeader
         title={a.title}
-        description={`${a.subject_name} · ${a.classroom_name} · tenggat ${formatDate(a.due_at)}${
+        description={`${a.subject_name} · ${a.classroom_name}${
+          a.opens_at ? ` · dibuka ${formatDate(a.opens_at)}` : ''
+        } · tenggat ${formatDate(a.due_at)}${
           a.duration_minutes ? ` · ${a.duration_minutes} menit` : ' · tanpa batas waktu'
         } · ${a.question_count} soal · ${a.max_score} poin`}
         actions={

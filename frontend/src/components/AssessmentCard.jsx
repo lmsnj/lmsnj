@@ -2,6 +2,7 @@ import {
   ArrowRight,
   Award,
   CalendarClock,
+  CalendarCheck,
   ClipboardPen,
   IdCard,
   ListChecks,
@@ -20,7 +21,7 @@ function studentAction(assessment) {
   if (attempt?.status === 'in_progress') return 'Lanjutkan'
   if (assessment.my_result?.status === 'remedial') return 'Remedial'
   if (attempt) return 'Lihat Hasil'
-  return assessment.is_past_due ? 'Lihat Detail' : 'Kerjakan'
+  return assessment.is_past_due || assessment.is_open === false ? 'Lihat Detail' : 'Kerjakan'
 }
 
 /**
@@ -88,6 +89,12 @@ export default function AssessmentCard({ assessment: a, to, forTeacher, showCont
             <Timer className="size-4 text-slate-400" aria-hidden="true" />
             {a.duration_minutes ? `${a.duration_minutes} menit` : 'Tanpa batas waktu'}
           </span>
+          {a.opens_at && (forTeacher || !a.is_open) && (
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarCheck className="size-4 text-slate-400" aria-hidden="true" />
+              Dibuka {formatDate(a.opens_at)}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1.5">
             <CalendarClock className="size-4 text-slate-400" aria-hidden="true" />
             Tenggat {formatDate(a.due_at)}

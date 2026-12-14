@@ -15,7 +15,7 @@ from apps.academics.filters import TeamContentFilter
 from apps.academics.models import TeachingAssignment
 from apps.academics.selectors import team_assignments_for, team_assignments_for_request
 from apps.accounts.models import Role, User
-from apps.accounts.permissions import ContentPermission, IsAdminOrTeacher, IsStudent, IsTeacher
+from apps.accounts.permissions import ContentPermission, IsAdmin, IsAdminOrTeacher, IsStudent, IsTeacher
 from apps.common.excel import import_response, is_dry_run, template_response
 from apps.common.files import file_response
 from apps.common.mixins import ProtectedDeleteMixin
@@ -36,6 +36,7 @@ from .serializers import (
     CopyAssessmentSerializer,
     GradeSerializer,
     QuestionSerializer,
+    ScheduleSerializer,
     StudentQuestionSerializer,
     SubmitSerializer,
     ViolationSerializer,
@@ -44,6 +45,7 @@ from .serializers import (
     proctor_options,
 )
 from .services import (
+    apply_schedule,
     check_checkpoint,
     check_device,
     checkpoint_feedback,
@@ -360,6 +362,22 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 "answers_revealed": reveal,
             }
         )
+
+    @action(detail=False, methods=["post"], permission_classes=[IsAdmin])
+    def schedule(self, request):
+        """Jadwal Ujian (panitia = admin): {assessments: [id], opens_at?, due_at?, duration_minutes?}."""
+        serializer = ScheduleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        ids = set(data["assessments"])
+        assessments = list(
+            assessments_for(request.user, active_school(request))
+            .filter(pk__in=ids)
+            .select_related("teaching_assignment__classroom")
+        )
+        if len(assessments) != len(ids):
+            raise ValidationError({"assessments": "Ada asesmen yang tidak ditemukan di sekolah ini."})
+        return Response({"updated": apply_schedule(assessments, data)})
 
     @action(detail=False, permission_classes=[IsAdminOrTeacher])
     def proctoring(self, request):

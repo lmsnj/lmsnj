@@ -64,9 +64,10 @@ export function resultDisplay(result) {
 export function studentAssessmentStatus(assessment) {
   const attempt = assessment.my_attempt
   if (!attempt) {
-    return assessment.is_past_due
-      ? { label: 'Tidak dikerjakan', color: 'red' }
-      : { label: 'Belum dikerjakan', color: 'blue' }
+    if (assessment.is_past_due) return { label: 'Tidak dikerjakan', color: 'red' }
+    // is_open dihitung server (jam HP siswa bisa salah); false = jadwal ujian belum tiba.
+    if (assessment.is_open === false) return { label: 'Belum dibuka', color: 'blue' }
+    return { label: 'Belum dikerjakan', color: 'blue' }
   }
   if (attempt.status === 'in_progress') {
     return { label: attempt.number > 1 ? 'Sedang remedial' : 'Sedang dikerjakan', color: 'amber' }

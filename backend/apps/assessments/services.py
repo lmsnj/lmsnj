@@ -95,6 +95,9 @@ def start_attempt(assessment, student, token="", remedial=False):
     if latest is None:
         if timezone.now() > assessment.due_at:
             raise ValidationError({"detail": "Tenggat sudah lewat, asesmen ini tidak bisa dikerjakan lagi."})
+        if not assessment.is_open:
+            opens = timezone.localtime(assessment.opens_at).strftime("%d/%m/%Y pukul %H.%M")
+            raise ValidationError({"detail": f"Asesmen ini baru bisa dikerjakan mulai {opens}."})
         number = 1
     else:
         result = final_result(assessment, attempts, max_score_of(assessment))
@@ -315,3 +318,25 @@ def check_checkpoint(attempt, question_id, checkpoint_id, response):
         attempt.save(update_fields=["checkpoint_answers"])
         locked = attempt.checkpoint_answers[str(question.id)]
     return interactive.checkpoint_result(question, checkpoint_id, locked[checkpoint_id])
+
+
+def apply_schedule(assessments, data):
+    """Jadwal Ujian (panitia): ubah jam dibuka / tenggat / durasi banyak asesmen sekaligus.
+
+    `data` = hasil ScheduleSerializer (field yang tidak ada = tidak diubah). Semua atau tidak sama
+    sekali: jika satu asesmen jadi tidak masuk akal (jam buka >= tenggat), tidak ada yang disimpan."""
+    fields = [field for field in ("opens_at", "due_at", "duration_minutes") if field in data]
+    problems = []
+    for assessment in assessments:
+        for field in fields:
+            setattr(assessment, field, data[field])
+        if assessment.opens_at and assessment.opens_at >= assessment.due_at:
+            problems.append(f"{assessment.title} ({assessment.teaching_assignment.classroom.name})")
+    if problems:
+        raise ValidationError(
+            {"detail": "Jam dibuka harus sebelum tenggat. Periksa: " + "; ".join(problems[:5])}
+        )
+    with transaction.atomic():
+        for assessment in assessments:
+            assessment.save(update_fields=[*fields, "updated_at"])
+    return len(assessments)

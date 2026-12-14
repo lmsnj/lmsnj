@@ -1,0 +1,112 @@
+"""Jam dibuka asesmen (opens_at): diatur guru di form, atau panitia (admin) lewat Jadwal Ujian."""
+
+from datetime import timedelta
+
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.academics.models import Classroom, Subject, TeachingAssignment
+from apps.accounts.models import Role
+
+from .models import Assessment
+from .test_proctoring import ProctoringBase, make_user
+
+
+class OpensAtTests(ProctoringBase):
+    def test_student_cannot_start_before_opens_at(self):
+        self.assessment.opens_at = timezone.now() + timedelta(hours=2)
+        self.assessment.save()
+        response = self.start(self.ani)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("baru bisa dikerjakan mulai", str(response.data))
+        detail = self.client.get(reverse("assessment-detail", args=[self.assessment.id])).data
+        self.assertFalse(detail["is_open"])
+
+    def test_student_can_start_after_opens_at(self):
+        self.assessment.opens_at = timezone.now() - timedelta(minutes=1)
+        self.assessment.save()
+        self.assertEqual(self.start(self.ani).status_code, 200)
+
+    def test_teacher_sets_opens_at_in_form(self):
+        self.client.force_authenticate(self.teacher)
+        url = reverse("assessment-detail", args=[self.assessment.id])
+        opens = timezone.now() + timedelta(hours=1)
+        response = self.client.patch(url, {"opens_at": opens.isoformat()}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        late = self.assessment.due_at + timedelta(hours=1)
+        response = self.client.patch(url, {"opens_at": late.isoformat()}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("opens_at", response.data)
+
+
+class ScheduleTests(ProctoringBase):
+    def setUp(self):
+        super().setUp()
+        self.second = Assessment.objects.create(
+            teaching_assignment=self.assessment.teaching_assignment,
+            title="SAS 2",
+            due_at=timezone.now() + timedelta(days=1),
+        )
+        self.url_schedule = reverse("assessment-schedule")
+
+    def post(self, data, user=None):
+        self.client.force_authenticate(user or self.admin)
+        return self.client.post(self.url_schedule, data, format="json")
+
+    def test_admin_sets_schedule_for_many(self):
+        opens = timezone.now() + timedelta(hours=3)
+        due = timezone.now() + timedelta(days=2)
+        ids = [self.assessment.id, self.second.id]
+        data = {"assessments": ids, "opens_at": opens.isoformat(), "due_at": due.isoformat()}
+        response = self.post(data)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["updated"], 2)
+        for assessment in Assessment.objects.filter(pk__in=ids):
+            self.assertEqual(assessment.opens_at, opens)
+            self.assertEqual(assessment.due_at, due)
+
+    def test_clear_opens_at(self):
+        Assessment.objects.update(opens_at=timezone.now() + timedelta(hours=1))
+        response = self.post({"assessments": [self.second.id], "opens_at": None})
+        self.assertEqual(response.status_code, 200)
+        self.second.refresh_from_db()
+        self.assessment.refresh_from_db()
+        self.assertIsNone(self.second.opens_at)
+        self.assertIsNotNone(self.assessment.opens_at)
+
+    def test_all_or_nothing_when_opens_after_due(self):
+        self.second.due_at = timezone.now() + timedelta(hours=1)
+        self.second.save()
+        opens = timezone.now() + timedelta(hours=5)
+        response = self.post(
+            {"assessments": [self.assessment.id, self.second.id], "opens_at": opens.isoformat()}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("SAS 2", str(response.data))
+        self.assessment.refresh_from_db()
+        self.assertIsNone(self.assessment.opens_at)
+
+    def test_teacher_and_student_forbidden(self):
+        data = {"assessments": [self.assessment.id], "opens_at": None}
+        self.assertEqual(self.post(data, self.teacher).status_code, 403)
+        self.assertEqual(self.post(data, self.ani).status_code, 403)
+
+    def test_other_school_assessment_rejected(self):
+        from apps.schools.models import School
+
+        other = School.objects.create(code="mts", name="MTs", level="mts")
+        classroom = Classroom.objects.create(
+            school=other, name="VII A", grade="VII", major="", academic_year="2026/2027"
+        )
+        teacher = make_user("guru-mts", Role.TEACHER)
+        teacher.schools.set([other])
+        subject = Subject.objects.create(school=other, code="IPA", name="IPA")
+        assignment = TeachingAssignment.objects.create(teacher=teacher, subject=subject, classroom=classroom)
+        foreign = Assessment.objects.create(
+            teaching_assignment=assignment, title="X", due_at=timezone.now() + timedelta(days=1)
+        )
+        response = self.post({"assessments": [foreign.id], "opens_at": None})
+        self.assertEqual(response.status_code, 400)
+
+    def test_requires_a_field(self):
+        self.assertEqual(self.post({"assessments": [self.assessment.id]}).status_code, 400)

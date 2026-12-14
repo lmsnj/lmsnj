@@ -72,6 +72,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
     teaching_assignment: assignmentId ?? '',
     title: assessment?.title ?? '',
     instructions: assessment?.instructions ?? '',
+    opens_at: assessment?.opens_at ? toDatetimeLocal(assessment.opens_at) : '',
     due_at: assessment ? toDatetimeLocal(assessment.due_at) : defaultDueAt(),
     duration_minutes: assessment?.duration_minutes ?? '',
     show_answers: assessment?.show_answers ?? true,
@@ -91,6 +92,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
   const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
     const data = {
       ...form,
+      opens_at: form.opens_at ? fromDatetimeLocal(form.opens_at) : null,
       due_at: fromDatetimeLocal(form.due_at),
       duration_minutes: form.duration_minutes === '' ? null : Number(form.duration_minutes),
       max_violations: Number(form.max_violations) || 0,
@@ -149,7 +151,16 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
         onChange={handleChange}
         rows={3}
       />
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
+        <TextField
+          label="Dibuka mulai (opsional)"
+          name="opens_at"
+          type="datetime-local"
+          value={form.opens_at}
+          onChange={handleChange}
+          error={errors.opens_at}
+          hint="Kosong = langsung bisa dikerjakan saat terbit"
+        />
         <TextField
           label="Tenggat"
           name="due_at"

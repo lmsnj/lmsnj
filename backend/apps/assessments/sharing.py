@@ -66,12 +66,12 @@ def _copy_file(source, target, saved):
 def copy_assessment(assessment, targets, user, due_at=None):
     """Salin `assessment` (pengaturan + soal + gambar/video) ke setiap kelas-mapel di `targets`.
 
-    `due_at` kosong = tenggat asal. Tenggat remedial ikut bergeser sejauh tenggat utama.
+    `due_at` kosong = tenggat asal. Jam buka & tenggat remedial ikut bergeser sejauh tenggat utama.
     Semua atau tidak sama sekali. Mengembalikan daftar asesmen baru."""
     due_at = due_at or assessment.due_at
-    remedial_due_at = None
-    if assessment.remedial_due_at:
-        remedial_due_at = assessment.remedial_due_at + (due_at - assessment.due_at)
+    shift = due_at - assessment.due_at
+    remedial_due_at = assessment.remedial_due_at + shift if assessment.remedial_due_at else None
+    opens_at = assessment.opens_at + shift if assessment.opens_at else None
     questions = list(assessment.questions.prefetch_related("images"))
     saved_files = []
     copies = []
@@ -82,6 +82,7 @@ def copy_assessment(assessment, targets, user, due_at=None):
                 copy = Assessment.objects.create(
                     teaching_assignment=target,
                     due_at=due_at,
+                    opens_at=opens_at,
                     remedial_due_at=remedial_due_at,
                     # Acara ujian hanya ikut jika kelas tujuan termasuk acara itu.
                     exam_event=event if event and event_covers(event, target.classroom) else None,

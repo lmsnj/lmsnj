@@ -286,7 +286,9 @@ class AssessmentSerializer(serializers.ModelSerializer):
     teaching_assignment = serializers.PrimaryKeyRelatedField(queryset=TeachingAssignment.objects.none())
     subject_name = serializers.CharField(source="teaching_assignment.subject.name", read_only=True)
     classroom_name = serializers.CharField(source="teaching_assignment.classroom.name", read_only=True)
+    classroom_grade = serializers.CharField(source="teaching_assignment.classroom.grade", read_only=True)
     is_past_due = serializers.BooleanField(read_only=True)
+    is_open = serializers.BooleanField(read_only=True)
     question_count = serializers.IntegerField(read_only=True, default=0)
     max_score = serializers.IntegerField(read_only=True, default=0)
     submitted_count = serializers.IntegerField(read_only=True, default=0)
@@ -310,8 +312,10 @@ class AssessmentSerializer(serializers.ModelSerializer):
             "teaching_assignment",
             "subject_name",
             "classroom_name",
+            "classroom_grade",
             "title",
             "instructions",
+            "opens_at",
             "due_at",
             "duration_minutes",
             "show_answers",
@@ -329,6 +333,7 @@ class AssessmentSerializer(serializers.ModelSerializer):
             "proctor_names",
             "is_published",
             "is_past_due",
+            "is_open",
             "question_count",
             "max_score",
             "submitted_count",
@@ -407,6 +412,8 @@ class AssessmentSerializer(serializers.ModelSerializer):
 
         if value("remedial_attempts") and value("passing_score") is None:
             raise serializers.ValidationError({"passing_score": "Isi KKM agar remedial bisa dipakai."})
+        if value("opens_at") and value("due_at") and value("opens_at") >= value("due_at"):
+            raise serializers.ValidationError({"opens_at": "Jam dibuka harus sebelum tenggat."})
         if value("remedial_due_at") and value("due_at") and value("remedial_due_at") < value("due_at"):
             raise serializers.ValidationError(
                 {"remedial_due_at": "Tenggat remedial harus setelah tenggat utama."}
@@ -431,6 +438,28 @@ class CopyAssessmentSerializer(serializers.Serializer):
         if value and value <= timezone.now():
             raise serializers.ValidationError("Tenggat harus di masa yang akan datang.")
         return value
+
+
+class ScheduleSerializer(serializers.Serializer):
+    """Jadwal ujian sekaligus banyak asesmen (panitia/admin). Field yang tidak dikirim = tidak diubah;
+    `opens_at: null` = langsung bisa dikerjakan begitu terbit."""
+
+    assessments = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=500)
+    opens_at = serializers.DateTimeField(required=False, allow_null=True)
+    due_at = serializers.DateTimeField(required=False)
+    duration_minutes = serializers.IntegerField(required=False, allow_null=True, min_value=5, max_value=300)
+
+    def validate_due_at(self, value):
+        if value <= timezone.now():
+            raise serializers.ValidationError("Tenggat harus di masa yang akan datang.")
+        return value
+
+    def validate(self, attrs):
+        if not {"opens_at", "due_at", "duration_minutes"} & attrs.keys():
+            raise serializers.ValidationError(
+                {"detail": "Isi jam dibuka, tenggat, atau durasi yang akan diubah."}
+            )
+        return attrs
 
 
 class SubmitAnswerSerializer(serializers.Serializer):

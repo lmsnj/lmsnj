@@ -85,6 +85,7 @@ const ADMIN_MORE = [
   { label: 'Rekap Presensi', icon: UserCheck, to: '/admin/presensi' },
   { label: 'Status Pembayaran', icon: Wallet, to: '/admin/pembayaran' },
   { label: 'Ujian & Kartu Ujian', icon: IdCard, to: '/admin/ujian' },
+  { label: 'Jadwal Ujian', icon: CalendarClock, to: '/admin/jadwal-ujian' },
   { label: 'Pengawasan Ujian', icon: ShieldCheck, to: '/admin/pengawasan' },
   { ...ANNOUNCEMENTS, label: 'Pengumuman Sekolah' },
   { label: 'Tahun Ajaran Baru', icon: CalendarSync, to: '/admin/tahun-ajaran' },

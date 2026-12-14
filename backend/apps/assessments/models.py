@@ -20,6 +20,9 @@ class Assessment(models.Model):
     )
     title = models.CharField("judul", max_length=200)
     instructions = models.TextField("petunjuk", blank=True)
+    # Kosong = langsung bisa dikerjakan begitu terbit. Diisi = siswa baru bisa MULAI sejak waktu ini
+    # (jadwal ujian); diatur guru di form atau panitia (admin) lewat Jadwal Ujian sekaligus banyak.
+    opens_at = models.DateTimeField("dibuka mulai", null=True, blank=True)
     due_at = models.DateTimeField("tenggat")
     # Kosong = tanpa batas waktu (siswa bisa mengerjakan sampai tenggat).
     duration_minutes = models.PositiveSmallIntegerField(
@@ -83,6 +86,11 @@ class Assessment(models.Model):
     @property
     def is_past_due(self):
         return timezone.now() > self.due_at
+
+    @property
+    def is_open(self):
+        """Sudah melewati jam buka (dihitung di server, bukan jam HP siswa)."""
+        return self.opens_at is None or timezone.now() >= self.opens_at
 
     @property
     def last_due_at(self):
