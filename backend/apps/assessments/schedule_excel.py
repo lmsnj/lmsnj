@@ -40,6 +40,9 @@ NO_AUTO_SUBMIT = "Tidak"
 FOLLOW_DUE = "Sama dengan tenggat utama"
 NO_EVENT = "Tanpa kartu ujian"
 CLEAR = "-"
+NO_PROCTOR = "Tanpa pengawas"
+PROCTOR_SLOTS = 4  # Pengawas 1..4 (satu dropdown per guru; lebih dari itu atur di form)
+PROCTOR_KEYS = tuple(f"proctor{n}" for n in range(1, PROCTOR_SLOTS + 1))
 
 DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Ahad"]
 DATE_CHOICES_DAYS = 120  # pilihan tanggal: hari ini s.d. 120 hari ke depan
@@ -82,7 +85,10 @@ COLUMNS = [
     Column("shuffle_choices", "Acak Pilihan PG", width=12),
     Column("lock_device", "Kunci Satu Perangkat", width=12),
     Column("exam_event", "Kartu Ujian (Acara)", width=30),
-    Column("proctors", "Guru Pengawas", width=36),
+    Column("proctor1", "Pengawas 1", width=30),
+    Column("proctor2", "Pengawas 2", width=30),
+    Column("proctor3", "Pengawas 3", width=30),
+    Column("proctor4", "Pengawas 4", width=30),
     # Hanya keterangan (jadwal yang tersimpan sekarang); sengaja paling kanan agar tidak dikira isian.
     Column("current", "Jadwal Lama (keterangan)", width=36),
 ]
@@ -101,7 +107,7 @@ INFO_INPUT_KEYS = (
     "shuffle_choices",
     "lock_device",
     "exam_event",
-    "proctors",
+    *PROCTOR_KEYS,
 )
 # Kolom Ya/Tidak -> field model.
 BOOLEAN_FIELDS = {
@@ -136,6 +142,11 @@ FIELD_LABELS = {
 def date_label(day):
     """Teks tanggal di template, mis. 'Rabu, 16/12/2026' (nama hari membantu panitia memilih)."""
     return f"{DAYS[day.weekday()]}, {day:%d/%m/%Y}"
+
+
+def teacher_label(teacher):
+    """Pilihan guru di dropdown pengawas: 'Nama (username)' agar nama kembar tetap bisa dibedakan."""
+    return f"{teacher.full_name} ({teacher.username})"
 
 
 def event_label(event):
@@ -173,6 +184,7 @@ def template_columns(lookups):
         "remedial_time": REMEDIAL_TIME_CHOICES,
         "max_violations": VIOLATION_CHOICES,
         "exam_event": [NO_EVENT] + [event_label(e) for e in lookups.events],
+        **{key: [NO_PROCTOR] + [teacher_label(t) for t in lookups.teachers] for key in PROCTOR_KEYS},
         **{key: yes_no for key in BOOLEAN_FIELDS},
     }
     result = []
@@ -232,8 +244,12 @@ def current_values(a):
         "remedial_time": f"{remedial_due:%H:%M}" if remedial_due else None,
         "max_violations": a.max_violations or NO_AUTO_SUBMIT,
         "exam_event": event_label(a.exam_event) if a.exam_event else NO_EVENT,
-        "proctors": "; ".join(t.full_name for t in a.proctors.all()),
     }
+    proctors = list(a.proctors.all())
+    for index, key in enumerate(PROCTOR_KEYS):
+        values[key] = teacher_label(proctors[index]) if index < len(proctors) else None
+    if not proctors:
+        values["proctor1"] = NO_PROCTOR
     for key, field in BOOLEAN_FIELDS.items():
         values[key] = _yes_no(getattr(a, field))
     # Jadwal satu hari diisi ulang apa adanya; jadwal lama (lintas hari / tanpa jam buka) dikosongkan.
@@ -265,7 +281,8 @@ GUIDE = [
     "   itu (pindah tab/aplikasi), atau 'Tidak' = hanya dicatat.",
     "Wajib Layar Penuh, Acak Urutan Soal, Acak Pilihan PG, Kunci Satu Perangkat: Ya / Tidak.",
     "Kartu Ujian (Acara): siswa wajib layak & memasukkan token kartu ujian acara itu, atau 'Tanpa kartu ujian'.",
-    "Guru Pengawas: nama lengkap (atau username) guru, dipisah titik koma ';'. Isi '-' untuk mengosongkan.",
+    f"Pengawas 1-{PROCTOR_SLOTS}: pilih guru dari daftar, satu guru per kolom. Kolom yang tidak dipakai biarkan kosong.",
+    "   Pilih 'Tanpa pengawas' di Pengawas 1 (kolom lain kosong) untuk menghapus semua pengawas.",
     "",
     "Jangan mengubah kolom ID dan jangan menambah baris baru. Sel kosong = tidak diubah.",
     "Mengisi banyak baris sekaligus: isi satu sel, Ctrl+C, blok sel di bawahnya, Ctrl+V.",
@@ -365,27 +382,19 @@ def _yes_no_value(text, label):
     raise ValueError(f"{label} diisi Ya atau Tidak, bukan '{text}'.")
 
 
-def teachers_from(text, teachers):
-    """'Bu Siti; Pak Budi' -> daftar guru. Dicocokkan username atau nama lengkap (huruf besar diabaikan).
-    Pemisahnya titik koma karena nama bergelar memakai koma (mis. 'Siti, S.Pd')."""
-    if text.strip() == CLEAR:
-        return []
-    found, problems = [], []
-    for part in [p.strip() for p in re.split(r"[;\n]", text) if p.strip()]:
-        key = normalize(part)
-        matches = [t for t in teachers if normalize(t.username) == key] or [
-            t for t in teachers if normalize(t.full_name) == key
-        ]
-        if len(matches) == 1:
-            if matches[0] not in found:
-                found.append(matches[0])
-        elif matches:
-            problems.append(f"nama '{part}' dimiliki lebih dari satu guru, tulis username-nya")
-        else:
-            problems.append(f"guru '{part}' tidak ditemukan di sekolah ini")
-    if problems:
-        raise ValueError("Guru Pengawas: " + "; ".join(problems) + ".")
-    return found
+def teacher_from(text, teachers):
+    """Isi satu kolom Pengawas -> guru (None = 'Tanpa pengawas'). Dicocokkan pilihan 'Nama (username)',
+    username, atau nama lengkap (huruf besar diabaikan)."""
+    key = normalize(text)
+    if key in (normalize(NO_PROCTOR), CLEAR):
+        return None
+    matches = [t for t in teachers if normalize(teacher_label(t)) == key or normalize(t.username) == key]
+    matches = matches or [t for t in teachers if normalize(t.full_name) == key]
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        raise ValueError(f"Pengawas: nama '{text}' dimiliki lebih dari satu guru, pilih dari daftar.")
+    raise ValueError(f"Pengawas: guru '{text}' tidak ditemukan di sekolah ini (pilih dari daftar).")
 
 
 def _find_event(text, assessment, events):
@@ -526,13 +535,21 @@ class RowReader:
             lambda v: f"Kartu ujian: {v.name}" if v else "Tanpa kartu ujian",
             to_data=lambda v: v.id if v else None,
         )
-        if self.data["proctors"]:
+        cells = [self.data[key] for key in PROCTOR_KEYS if self.data[key]]
+        if cells:
+            chosen = []
             try:
-                chosen = teachers_from(self.data["proctors"], lookups.teachers)
+                for cell in cells:
+                    teacher = teacher_from(cell, lookups.teachers)
+                    if teacher and teacher not in chosen:
+                        chosen.append(teacher)
             except ValueError as error:
                 self.errors.append(str(error))
             else:
-                if {t.id for t in chosen} != {t.id for t in a.proctors.all()}:
+                current = [t.id for t in a.proctors.all()]
+                # Lebih dari 4 pengawas (diatur di form): kolom yang tidak diubah = tetap semuanya.
+                unchanged = {t.id for t in chosen} in (set(current), set(current[:PROCTOR_SLOTS]))
+                if not unchanged:
                     self.attrs["proctors"] = [t.id for t in chosen]
                     names = ", ".join(t.full_name for t in chosen)
                     self.changes.append(f"Pengawas: {names}" if chosen else "Pengawas dikosongkan")

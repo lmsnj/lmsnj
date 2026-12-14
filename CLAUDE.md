@@ -767,7 +767,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   Impor Excel (`schedule_excel.py`, tombol "Impor Excel" -> `ImportExcelModal kind="assessments/schedule"`): template =
   semua asesmen sekolah + isian sekarang (dropdown): jadwal (Tanggal Ujian/Jam Mulai/Jam Selesai bersamaan, Durasi,
   Terbitkan) dan SEMUA isian Info Asesmen (judul, petunjuk, KKM, remedial + tenggatnya, kunci, kumpul otomatis, layar
-  penuh, acak, kunci perangkat, kartu ujian, guru pengawas dipisah ';'). Dicocokkan lewat ID, sel kosong = tidak diubah,
+  penuh, acak, kunci perangkat, kartu ujian, Pengawas 1-4 = dropdown guru). Dicocokkan lewat ID, sel kosong = tidak diubah,
   hanya baris berubah ditampilkan; tiap baris divalidasi `AssessmentSerializer` (aturan = form), semua atau tidak sama
   sekali, baris yang diubah (selain hanya terbit) mengisi `scheduled_by`. Tambah field Info Asesmen = tambah kolomnya juga.
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala

@@ -117,6 +117,12 @@ class ScheduleExcelTests(ProctoringBase):
         row = self.row_of(sheet, self.assessment)
         self.assertEqual(sheet.cell(row=row, column=COL["kkm"]).value, "Tanpa KKM")
         self.assertEqual(sheet.cell(row=row, column=COL["show_answers"]).value, "Ya")
+        self.assertEqual(sheet.cell(row=row, column=COL["proctor1"]).value, "Tanpa pengawas")
+        # Pengawas = dropdown berisi guru sekolah ("Nama (username)").
+        lists = [c.value for c in workbook["Daftar"]["A"]] + [
+            c.value for col in workbook["Daftar"].iter_cols(values_only=False) for c in col
+        ]
+        self.assertIn("budi (budi)", lists)
         self.fill(
             sheet,
             self.assessment,
@@ -125,7 +131,8 @@ class ScheduleExcelTests(ProctoringBase):
             max_violations=3,
             shuffle_questions="Ya",
             lock_device="Ya",
-            proctors="BUDI; siti",
+            proctor1="budi (budi)",
+            proctor2="SITI",
             instructions="Kerjakan dengan jujur.",
         )
         response = self.upload(workbook, dry_run=False)
@@ -141,11 +148,11 @@ class ScheduleExcelTests(ProctoringBase):
     def test_rules_same_as_form(self):
         workbook = self.template()
         sheet = workbook["Jadwal"]
-        self.fill(sheet, self.assessment, remedial=1, proctors="Orang Lain")  # remedial tanpa KKM
+        self.fill(sheet, self.assessment, remedial=1, proctor1="Orang Lain")  # remedial tanpa KKM
         response = self.upload(workbook)
         errors = " ".join(response.data["rows"][0]["errors"])
-        self.assertIn("Guru Pengawas", errors)
-        self.fill(sheet, self.assessment, proctors="-")
+        self.assertIn("Pengawas", errors)
+        self.fill(sheet, self.assessment, proctor1="Tanpa pengawas")
         response = self.upload(workbook)
         errors = " ".join(response.data["rows"][0]["errors"])
         self.assertIn("KKM", errors)
