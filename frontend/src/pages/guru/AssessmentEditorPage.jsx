@@ -441,13 +441,13 @@ export default function AssessmentEditorPage() {
         } · ${a.question_count} soal · ${a.max_score} poin`}
         actions={
           <>
-            {a.publish_by_teacher !== false && (
+            {a.publish_by_teacher !== false && !a.schedule_locked && (
               <Button variant={a.is_published ? 'secondary' : 'primary'} onClick={togglePublish}>
                 {a.is_published ? 'Jadikan Draf' : 'Terbitkan'}
               </Button>
             )}
             <Button variant="secondary" onClick={() => setDialog('edit')}>
-              Ubah Info
+              {a.schedule_locked ? 'Lihat Info' : 'Ubah Info'}
             </Button>
             <Button
               variant="secondary"
@@ -458,9 +458,11 @@ export default function AssessmentEditorPage() {
               <Copy className="size-4" aria-hidden="true" />
               Salin ke Kelas Lain
             </Button>
-            <Button variant="danger" onClick={() => setDialog('delete')}>
-              Hapus
-            </Button>
+            {!a.schedule_locked && (
+              <Button variant="danger" onClick={() => setDialog('delete')}>
+                Hapus
+              </Button>
+            )}
           </>
         }
       />
@@ -468,7 +470,8 @@ export default function AssessmentEditorPage() {
         <Badge color={a.is_published ? 'green' : 'amber'}>
           {a.is_published ? 'Terbit — terlihat oleh siswa' : 'Draf — belum terlihat oleh siswa'}
         </Badge>
-        {a.publish_by_teacher === false && (
+        {a.schedule_locked && <Badge color="blue">Diatur panitia — info hanya bisa dilihat</Badge>}
+        {a.publish_by_teacher === false && !a.schedule_locked && (
           <Badge color="blue">
             {a.is_published
               ? 'Diterbitkan panitia'

@@ -380,17 +380,26 @@ def schedule_errors(assignment, opens_at, due_at, published, reader=None, publis
     return {}
 
 
-def apply_schedule(assessments, data):
+SCHEDULE_FIELDS = ("opens_at", "due_at", "duration_minutes")
+
+
+def apply_schedule(assessments, data, user):
     """Jadwal Ujian (panitia): ubah jam dibuka / tenggat / durasi banyak asesmen sekaligus.
 
-    `data` = hasil ScheduleSerializer (field yang tidak ada = tidak diubah). Semua atau tidak sama
-    sekali: jika satu asesmen jadi tidak masuk akal (jam buka >= tenggat), tidak ada yang disimpan."""
-    fields = [field for field in ("opens_at", "due_at", "duration_minutes") if field in data]
+    `data` = hasil ScheduleSerializer (field yang tidak ada = tidak diubah). Jadwal yang diatur panitia
+    terkunci bagi guru (`scheduled_by`); `release` = serahkan kembali ke guru (jadwal tidak diubah).
+    Semua atau tidak sama sekali: jika satu asesmen jadi tidak masuk akal, tidak ada yang disimpan."""
+    if data.get("release"):
+        ids = [a.pk for a in assessments]
+        Assessment.objects.filter(pk__in=ids).update(scheduled_by=None, updated_at=timezone.now())
+        return len(ids)
+    fields = [field for field in SCHEDULE_FIELDS if field in data]
     problems = []
     readers = {}  # satu pembaca pengaturan per sekolah
     for assessment in assessments:
         for field in fields:
             setattr(assessment, field, data[field])
+        assessment.scheduled_by = user
         assignment = assessment.teaching_assignment
         school = assignment.classroom.school
         reader = readers.setdefault(school.pk, SettingReader(school))
@@ -406,5 +415,5 @@ def apply_schedule(assessments, data):
         raise ValidationError({"detail": "Jadwal tidak disimpan. " + " ".join(problems[:5]) + more})
     with transaction.atomic():
         for assessment in assessments:
-            assessment.save(update_fields=[*fields, "updated_at"])
+            assessment.save(update_fields=[*fields, "scheduled_by", "updated_at"])
     return len(assessments)

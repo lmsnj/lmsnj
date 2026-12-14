@@ -761,7 +761,9 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   peringatan asesmen terbit tanpa jadwal. `ujian.penerbit` (guru / panitia): "panitia" = guru hanya menyiapkan DRAF
   (serializer menolak guru mengubah `is_published`, field `publish_by_teacher`), admin menerbitkan/menarik sekaligus
   lewat Jadwal Ujian -> `POST /api/assessments/publish/` (`services.set_published`, cek soal/kunci + jadwal, semua atau
-  tidak sama sekali).
+  tidak sama sekali). Menjadwalkan lewat Jadwal Ujian mengisi `Assessment.scheduled_by` (migrasi 0013): bagi guru
+  SELURUH info asesmen terkunci (`check_committee_lock`, form `FormModal readOnly`, hapus 403; soal tetap bisa
+  diubah) sampai panitia menekan "Serahkan jadwal ke guru" (`schedule` dengan `release: true`).
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan

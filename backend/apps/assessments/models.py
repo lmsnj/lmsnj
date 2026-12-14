@@ -24,6 +24,16 @@ class Assessment(models.Model):
     # (jadwal ujian); diatur guru di form atau panitia (admin) lewat Jadwal Ujian sekaligus banyak.
     opens_at = models.DateTimeField("dibuka mulai", null=True, blank=True)
     due_at = models.DateTimeField("tenggat")
+    # Diisi saat panitia (admin) mengatur jadwal lewat Jadwal Ujian: jam dibuka, tenggat, dan durasi
+    # terkunci bagi guru (hanya tampil) sampai panitia menyerahkannya kembali (kosong lagi).
+    scheduled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="dijadwalkan panitia",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     # Kosong = tanpa batas waktu (siswa bisa mengerjakan sampai tenggat).
     duration_minutes = models.PositiveSmallIntegerField(
         "durasi (menit)", null=True, blank=True, validators=[MinValueValidator(5), MaxValueValidator(300)]

@@ -1,4 +1,4 @@
-import { IdCard } from 'lucide-react'
+import { IdCard, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { assessmentsApi } from '../../api/assessments'
 import { examsApi } from '../../api/exams'
@@ -89,6 +89,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
     remedial_due_at: assessment?.remedial_due_at ? toDatetimeLocal(assessment.remedial_due_at) : '',
   })
   const events = useFetch(examsApi.list, ALL)
+  const locked = Boolean(assessment?.schedule_locked)
   // Aturan sekolah (Pengaturan Pembelajaran > Jadwal Ujian); server tetap yang memeriksa.
   const mustSchedule = useSetting('ujian.wajib_jadwal')
   const sameDay = useSetting('ujian.satu_hari')
@@ -110,6 +111,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
           : null,
     }
     if (isEdit) delete data.teaching_assignment
+
     const saved = isEdit
       ? await assessmentsApi.update(assessment.id, data)
       : await assessmentsApi.create(data)
@@ -123,7 +125,8 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
 
   return (
     <FormModal
-      title={isEdit ? 'Ubah Info Asesmen' : 'Buat Lembar Asesmen'}
+      title={locked ? 'Info Asesmen' : isEdit ? 'Ubah Info Asesmen' : 'Buat Lembar Asesmen'}
+      readOnly={locked}
       onClose={onClose}
       onSubmit={submit}
       submitting={submitting}
@@ -156,6 +159,17 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
         onChange={handleChange}
         rows={3}
       />
+      {locked && (
+        <p className="flex items-start gap-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-sky-200">
+          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            Asesmen ini diatur panitia
+            {assessment.scheduled_by_name ? ` (${assessment.scheduled_by_name})` : ''} lewat Jadwal
+            Ujian, jadi info asesmen hanya bisa dilihat. Soal tetap bisa Anda siapkan. Hubungi
+            panitia jika info perlu diubah.
+          </span>
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
         <TextField
           label={mustSchedule ? 'Dibuka mulai (wajib sebelum terbit)' : 'Dibuka mulai (opsional)'}

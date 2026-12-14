@@ -283,6 +283,12 @@ def proctor_options(school):
     return User.objects.filter(role=Role.TEACHER, schools=school, is_active=True).order_by("full_name")
 
 
+COMMITTEE_LOCKED = (
+    "Asesmen ini diatur panitia/admin lewat Jadwal Ujian. Guru hanya bisa melihat infonya; "
+    "hubungi panitia untuk mengubahnya."
+)
+
+
 class AssessmentSerializer(serializers.ModelSerializer):
     teaching_assignment = serializers.PrimaryKeyRelatedField(queryset=TeachingAssignment.objects.none())
     subject_name = serializers.CharField(source="teaching_assignment.subject.name", read_only=True)
@@ -307,6 +313,9 @@ class AssessmentSerializer(serializers.ModelSerializer):
     proctor_names = serializers.SerializerMethodField()
     # Aturan ujian.penerbit: false = hanya panitia/admin yang menerbitkan (guru menyiapkan draf).
     publish_by_teacher = serializers.SerializerMethodField()
+    # Jadwal diatur panitia lewat Jadwal Ujian: guru hanya melihat jam dibuka, tenggat, durasi.
+    schedule_locked = serializers.SerializerMethodField()
+    scheduled_by_name = serializers.CharField(source="scheduled_by.full_name", read_only=True, default=None)
 
     class Meta:
         model = Assessment
@@ -336,6 +345,8 @@ class AssessmentSerializer(serializers.ModelSerializer):
             "proctor_names",
             "is_published",
             "publish_by_teacher",
+            "schedule_locked",
+            "scheduled_by_name",
             "is_past_due",
             "is_open",
             "question_count",
@@ -369,6 +380,9 @@ class AssessmentSerializer(serializers.ModelSerializer):
         if school.pk not in readers:
             readers[school.pk] = SettingReader(school)
         return readers[school.pk]
+
+    def get_schedule_locked(self, obj):
+        return obj.scheduled_by_id is not None
 
     def get_publish_by_teacher(self, obj):
         assignment = obj.teaching_assignment
@@ -421,9 +435,26 @@ class AssessmentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Tenggat harus di masa yang akan datang.")
         return value
 
+    def check_committee_lock(self, attrs):
+        """Asesmen yang dijadwalkan panitia (scheduled_by): guru hanya melihat infonya. Isian yang dikirim
+        ulang dengan nilai sama tetap boleh; perubahan apa pun ditolak."""
+        request = self.context.get("request")
+        if not (
+            request and request.user.role == Role.TEACHER and self.instance and self.instance.scheduled_by_id
+        ):
+            return
+        for field, new in attrs.items():
+            current = getattr(self.instance, field)
+            if field == "proctors":
+                current, new = set(current.all()), set(new)
+            if new != current:
+                raise serializers.ValidationError(COMMITTEE_LOCKED)
+
     def validate(self, attrs):
         def value(field):
             return attrs.get(field, getattr(self.instance, field, None))
+
+        self.check_committee_lock(attrs)
 
         if value("remedial_attempts") and value("passing_score") is None:
             raise serializers.ValidationError({"passing_score": "Isi KKM agar remedial bisa dipakai."})
@@ -482,6 +513,8 @@ class ScheduleSerializer(serializers.Serializer):
     opens_at = serializers.DateTimeField(required=False, allow_null=True)
     due_at = serializers.DateTimeField(required=False)
     duration_minutes = serializers.IntegerField(required=False, allow_null=True, min_value=5, max_value=300)
+    # true = serahkan jadwal kembali ke guru (isian jadwal di form guru bisa diubah lagi).
+    release = serializers.BooleanField(required=False, default=False)
 
     def validate_due_at(self, value):
         if value <= timezone.now():
@@ -489,7 +522,7 @@ class ScheduleSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
-        if not {"opens_at", "due_at", "duration_minutes"} & attrs.keys():
+        if not attrs["release"] and not {"opens_at", "due_at", "duration_minutes"} & attrs.keys():
             raise serializers.ValidationError(
                 {"detail": "Isi jam dibuka, tenggat, atau durasi yang akan diubah."}
             )

@@ -83,6 +83,17 @@ export default function ExamSchedulePage() {
     }
   }
 
+  const releaseToTeachers = async () => {
+    setMessage('')
+    try {
+      const result = await assessmentsApi.schedule({ assessments: [...selected], release: true })
+      setMessage(`Jadwal ${result.updated} asesmen diserahkan ke guru (bisa diubah di form guru).`)
+      assessments.reload()
+    } catch (err) {
+      setPublishNotice({ type: 'error', text: getErrorMessage(err) })
+    }
+  }
+
   const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
     setMessage('')
     const result = await assessmentsApi.schedule(
@@ -309,6 +320,19 @@ export default function ExamSchedulePage() {
         >
           Terapkan ke {selected.size} asesmen
         </Button>
+        <Button
+          variant="secondary"
+          className="ml-2"
+          onClick={releaseToTeachers}
+          disabled={!selected.size || submitting}
+        >
+          Serahkan jadwal ke guru
+        </Button>
+        <p className="text-xs text-slate-600">
+          Asesmen yang dijadwalkan di sini terkunci bagi guru: info asesmen (jadwal, judul, KKM,
+          pengawas, dll.) hanya bisa dilihat dan tidak bisa dihapus; soal tetap bisa disiapkan.
+          &ldquo;Serahkan jadwal ke guru&rdquo; membuka kuncinya tanpa mengubah jadwal.
+        </p>
       </form>
 
       <section className="mb-4 space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
@@ -364,6 +388,7 @@ export default function ExamSchedulePage() {
                 <th className="px-3 py-2">Dibuka mulai</th>
                 <th className="px-3 py-2">Tenggat</th>
                 <th className="px-3 py-2">Durasi</th>
+                <th className="px-3 py-2">Diatur oleh</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -400,6 +425,13 @@ export default function ExamSchedulePage() {
                   <td className="whitespace-nowrap px-3 py-2">{formatDate(a.due_at)}</td>
                   <td className="whitespace-nowrap px-3 py-2">
                     {a.duration_minutes ? `${a.duration_minutes} menit` : '-'}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2">
+                    {a.schedule_locked ? (
+                      <Badge color="blue">Panitia</Badge>
+                    ) : (
+                      <span className="text-slate-500">Guru</span>
+                    )}
                   </td>
                 </tr>
               ))}

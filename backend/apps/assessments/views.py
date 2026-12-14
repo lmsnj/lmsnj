@@ -32,6 +32,7 @@ from .question_word import parse_word
 from .question_word_template import build_arabic_word_template, build_word_template
 from .results import final_result, max_score_of
 from .serializers import (
+    COMMITTEE_LOCKED,
     AssessmentSerializer,
     CopyAssessmentSerializer,
     GradeSerializer,
@@ -123,7 +124,9 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         submitted = Attempt.objects.filter(submitted_at__isnull=False)
         queryset = (
             assessments_for(user, active_school(self.request))
-            .select_related("teaching_assignment__subject", "teaching_assignment__classroom", "exam_event")
+            .select_related(
+                "teaching_assignment__subject", "teaching_assignment__classroom", "exam_event", "scheduled_by"
+            )
             .annotate(
                 question_count=_subquery(Question.objects.all(), Count("pk")),
                 max_score=_subquery(Question.objects.all(), Sum("points")),
@@ -141,6 +144,11 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+
+    def perform_destroy(self, instance):
+        if self.request.user.role == Role.TEACHER and instance.scheduled_by_id:
+            raise PermissionDenied(COMMITTEE_LOCKED)
+        super().perform_destroy(instance)
 
     @action(detail=True, permission_classes=[IsAdminOrTeacher])
     def questions(self, request, pk=None):
@@ -371,7 +379,8 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         serializer = ScheduleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        return Response({"updated": apply_schedule(self._school_assessments(request, data), data)})
+        assessments = self._school_assessments(request, data)
+        return Response({"updated": apply_schedule(assessments, data, request.user)})
 
     @action(detail=False, methods=["post"], permission_classes=[IsAdmin])
     def publish(self, request):

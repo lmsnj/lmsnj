@@ -237,3 +237,48 @@ class PublisherRuleTests(ProctoringBase):
         self.assertEqual(
             self.client.post(reverse("assessment-publish"), data, format="json").status_code, 403
         )
+
+
+class ScheduleLockTests(ProctoringBase):
+    """Jadwal yang diatur panitia terkunci bagi guru sampai diserahkan kembali."""
+
+    def schedule(self, data):
+        self.client.force_authenticate(self.admin)
+        data = {"assessments": [self.assessment.id], **data}
+        return self.client.post(reverse("assessment-schedule"), data, format="json")
+
+    def patch_as_teacher(self, data):
+        self.client.force_authenticate(self.teacher)
+        return self.client.patch(reverse("assessment-detail", args=[self.assessment.id]), data, format="json")
+
+    def test_teacher_cannot_change_admin_schedule(self):
+        opens = timezone.now() + timedelta(hours=2)
+        self.assertEqual(self.schedule({"opens_at": opens.isoformat()}).status_code, 200)
+        self.assessment.refresh_from_db()
+        response = self.patch_as_teacher(
+            {"due_at": (self.assessment.due_at + timedelta(hours=1)).isoformat()}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("panitia", str(response.data))
+        self.assertEqual(self.patch_as_teacher({"duration_minutes": 30}).status_code, 400)
+        # Info lain (judul, KKM, ...) juga terkunci; mengirim ulang nilai yang sama tetap boleh.
+        self.assertEqual(self.patch_as_teacher({"title": "SAS Baru"}).status_code, 400)
+        self.assertEqual(self.patch_as_teacher({"is_published": False}).status_code, 400)
+        same = {"opens_at": opens.isoformat(), "duration_minutes": 60, "title": "SAS", "proctors": []}
+        response = self.patch_as_teacher(same)
+        self.assertEqual(response.status_code, 200, response.data)
+        # Guru juga tidak bisa menghapusnya.
+        self.client.force_authenticate(self.teacher)
+        url = reverse("assessment-detail", args=[self.assessment.id])
+        self.assertEqual(self.client.delete(url).status_code, 403)
+        self.assertTrue(response.data["schedule_locked"])
+        self.assertEqual(response.data["scheduled_by_name"], "admin")
+
+    def test_release_back_to_teacher(self):
+        self.schedule({"duration_minutes": 45})
+        response = self.schedule({"release": True})
+        self.assertEqual(response.status_code, 200)
+        self.assessment.refresh_from_db()
+        self.assertIsNone(self.assessment.scheduled_by)
+        self.assertEqual(self.assessment.duration_minutes, 45)
+        self.assertEqual(self.patch_as_teacher({"duration_minutes": 30}).status_code, 200)
