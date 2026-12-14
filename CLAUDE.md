@@ -774,6 +774,14 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   `bulk_settings.py`): KKM, remedial + tenggat, kunci, kumpul otomatis, layar penuh, acak, kunci perangkat, kartu ujian,
   pengawas (`components/ProctorPicker.jsx`, dipakai juga form); "tidak diubah" = tidak dikirim, divalidasi
   `AssessmentSerializer`, semua atau tidak sama sekali, mengisi `scheduled_by`. Kolom tabel "Pengaturan" = `settingsSummary`.
+- **Rekap panitia ujian** (`apps/assessments/exam_recap.py`, admin saja, baca saja; disaring `?q=` kata judul mis. "SAS" +
+  `?year=` tahun ajaran, bawaan terbaru): **Rekap Soal Guru** `/admin/rekap-soal` (`QuestionRecapPage`) = satu baris per
+  pengampu, status kelas-mapel ready / no_key (soal tanpa kunci) / empty (asesmen tanpa soal) / missing (belum ada asesmen),
+  asesmen tim ikut dihitung untuk semua guru tim; guru "sudah" jika semua kelas-mapelnya ready. **Rekap Peserta Ujian**
+  `/admin/rekap-peserta-ujian` (`ExamParticipationPage`) = asesmen TERBIT: siswa aktif kelasnya sudah mengumpulkan / sedang
+  (belum dikumpulkan) / belum ikut, tab "Siswa Belum Ikut" per siswa untuk ujian susulan. Penyaring bersama
+  `ExamRecapFilters` + `hooks/useRecapQuery.js` (kata judul diingat di localStorage), fungsi murni `utils/examRecap.js`,
+  unduhan CSV dari browser (`utils/csv.js`).
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan
@@ -920,6 +928,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/assessments/{id}/questions/`, `.../results/` | Guru pengampu/admin |
 | GET/POST | `/api/assessments/{id}/copy-targets/`, `.../copy/` (`targets: [id pengampu]`, `due_at` opsional) | Guru tim: salin asesmen ke kelas lain (mapel sama) sebagai draf |
 | GET    | `/api/assessments/{id}/results-export/?file=xlsx\|csv` | Guru pengampu/admin: unduh rekap nilai (`export.py`; data sama dengan `results`, + nilai per soal) |
+| GET    | `/api/assessments/question-collection/`, `/api/assessments/participation/` (`q`, `year`) | Admin (panitia): rekap soal guru per kelas-mapel / siswa ikut & belum ikut asesmen terbit |
 | POST   | `/api/assessments/publish/` (`assessments: [id]`, `publish`) | Admin (panitia): terbitkan / jadikan draf sekaligus |
 | GET/POST | `/api/assessments/schedule/import-template/`, `/api/assessments/schedule/import/` (multipart `file`, `dry_run`) | Admin (panitia): jadwal & terbit lewat Excel |
 | POST   | `/api/assessments/bulk-settings/` (`assessments: [id]`, `settings: {field: nilai}`) | Admin (panitia): pengaturan ujian banyak asesmen sekaligus |

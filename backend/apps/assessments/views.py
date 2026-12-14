@@ -22,7 +22,7 @@ from apps.common.mixins import ProtectedDeleteMixin
 from apps.materials.sharing import copy_targets
 from apps.schools.context import active_school
 
-from . import bulk_settings, interactive, proctoring, schedule_excel, sharing, shuffle
+from . import bulk_settings, exam_recap, interactive, proctoring, schedule_excel, sharing, shuffle
 from .export import XLSX_CONTENT_TYPE, export_filename, results_csv, results_rows, results_xlsx
 from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
@@ -425,6 +425,23 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         if len(assessments) != len(ids):
             raise ValidationError({"assessments": "Ada asesmen yang tidak ditemukan di sekolah ini."})
         return assessments
+
+    @action(detail=False, url_path="question-collection", permission_classes=[IsAdmin])
+    def question_collection(self, request):
+        """Rekap Soal Guru (panitia): kelas-mapel yang soal asesmennya sudah / belum disiapkan guru.
+        `?q=` kata di judul (mis. SAS), `?year=` tahun ajaran (bawaan = terbaru)."""
+        params = request.query_params
+        return Response(
+            exam_recap.question_collection(active_school(request), params.get("year"), params.get("q", ""))
+        )
+
+    @action(detail=False, permission_classes=[IsAdmin])
+    def participation(self, request):
+        """Rekap Peserta Ujian (panitia): siswa yang ikut / belum ikut setiap asesmen terbit."""
+        params = request.query_params
+        return Response(
+            exam_recap.participation(active_school(request), params.get("year"), params.get("q", ""))
+        )
 
     @action(detail=False, permission_classes=[IsAdminOrTeacher])
     def proctoring(self, request):

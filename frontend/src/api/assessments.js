@@ -21,6 +21,9 @@ export const assessmentsApi = {
       .get(`/assessments/${id}/results-export/`, { params: { file }, responseType: 'blob' })
       .then((res) => res.data),
 
+  // Rekap panitia (admin): soal guru per kelas-mapel & siswa yang ikut/belum ikut. params = { q, year }.
+  questionCollection: (params) => get('/assessments/question-collection/', params),
+  participation: (params) => get('/assessments/participation/', params),
   // Menu Pengawasan Ujian: asesmen yang boleh diawasi user ini; pilihan guru pengawas di form asesmen.
   proctoring: () => get('/assessments/proctoring/'),
   proctorOptions: () => get('/assessments/proctor-options/'),
