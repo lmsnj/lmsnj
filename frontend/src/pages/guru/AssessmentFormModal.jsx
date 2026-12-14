@@ -92,6 +92,7 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
   // Aturan sekolah (Pengaturan Pembelajaran > Jadwal Ujian); server tetap yang memeriksa.
   const mustSchedule = useSetting('ujian.wajib_jadwal')
   const sameDay = useSetting('ujian.satu_hari')
+  const publisher = useSetting('ujian.penerbit')
 
   const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
     const data = {
@@ -357,7 +358,9 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
       </fieldset>
       {isEdit || (
         <p className="text-xs text-slate-500">
-          Asesmen disimpan sebagai draf. Terbitkan setelah semua soal selesai dibuat.
+          {publisher === 'panitia'
+            ? 'Asesmen disimpan sebagai draf. Setelah soal selesai, panitia/admin yang menerbitkannya.'
+            : 'Asesmen disimpan sebagai draf. Terbitkan setelah semua soal selesai dibuat.'}
         </p>
       )}
     </FormModal>

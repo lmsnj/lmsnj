@@ -441,9 +441,11 @@ export default function AssessmentEditorPage() {
         } · ${a.question_count} soal · ${a.max_score} poin`}
         actions={
           <>
-            <Button variant={a.is_published ? 'secondary' : 'primary'} onClick={togglePublish}>
-              {a.is_published ? 'Jadikan Draf' : 'Terbitkan'}
-            </Button>
+            {a.publish_by_teacher !== false && (
+              <Button variant={a.is_published ? 'secondary' : 'primary'} onClick={togglePublish}>
+                {a.is_published ? 'Jadikan Draf' : 'Terbitkan'}
+              </Button>
+            )}
             <Button variant="secondary" onClick={() => setDialog('edit')}>
               Ubah Info
             </Button>
@@ -466,6 +468,13 @@ export default function AssessmentEditorPage() {
         <Badge color={a.is_published ? 'green' : 'amber'}>
           {a.is_published ? 'Terbit — terlihat oleh siswa' : 'Draf — belum terlihat oleh siswa'}
         </Badge>
+        {a.publish_by_teacher === false && (
+          <Badge color="blue">
+            {a.is_published
+              ? 'Diterbitkan panitia'
+              : 'Diterbitkan panitia/admin lewat Jadwal Ujian setelah draf siap'}
+          </Badge>
+        )}
         {(a.shuffle_questions || a.shuffle_choices) && (
           <Badge color="blue">
             Diacak per siswa:{' '}

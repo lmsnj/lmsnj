@@ -35,6 +35,7 @@ from .serializers import (
     AssessmentSerializer,
     CopyAssessmentSerializer,
     GradeSerializer,
+    PublishSerializer,
     QuestionSerializer,
     ScheduleSerializer,
     StudentQuestionSerializer,
@@ -54,6 +55,7 @@ from .services import (
     latest_attempt,
     record_violation,
     save_draft,
+    set_published,
     start_attempt,
     submit_attempt,
 )
@@ -369,15 +371,28 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         serializer = ScheduleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        return Response({"updated": apply_schedule(self._school_assessments(request, data), data)})
+
+    @action(detail=False, methods=["post"], permission_classes=[IsAdmin])
+    def publish(self, request):
+        """Panitia (admin): {assessments: [id], publish: true/false} - terbitkan / jadikan draf sekaligus."""
+        serializer = PublishSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        return Response({"updated": set_published(self._school_assessments(request, data), data["publish"])})
+
+    def _school_assessments(self, request, data):
+        """Asesmen terpilih, semuanya harus milik sekolah aktif."""
         ids = set(data["assessments"])
         assessments = list(
             assessments_for(request.user, active_school(request))
             .filter(pk__in=ids)
             .select_related("teaching_assignment__classroom__school")
+            .prefetch_related("questions")
         )
         if len(assessments) != len(ids):
             raise ValidationError({"assessments": "Ada asesmen yang tidak ditemukan di sekolah ini."})
-        return Response({"updated": apply_schedule(assessments, data)})
+        return assessments
 
     @action(detail=False, permission_classes=[IsAdminOrTeacher])
     def proctoring(self, request):

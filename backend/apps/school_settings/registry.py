@@ -201,6 +201,17 @@ SETTINGS = [
     ),
     # --- Jadwal ujian/asesmen (jam dibuka, lihat assessments/services.py::schedule_errors) ---
     Setting(
+        "ujian.penerbit",
+        "ujian",
+        "Yang boleh menerbitkan asesmen",
+        "choice",
+        "guru",
+        scopes=(S, C, M, K),
+        options=(("guru", "Guru mapel (dan admin)"), ("panitia", "Hanya panitia/admin")),
+        help="Hanya panitia/admin = guru cukup menyiapkan DRAF; asesmen diterbitkan (dan dijadikan draf lagi) "
+        "oleh admin lewat menu Jadwal Ujian, sehingga siswa baru bisa melihatnya setelah panitia siap.",
+    ),
+    Setting(
         "ujian.wajib_jadwal",
         "ujian",
         "Asesmen wajib dijadwalkan sebelum terbit",

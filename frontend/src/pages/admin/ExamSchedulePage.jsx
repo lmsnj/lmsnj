@@ -1,4 +1,4 @@
-import { CalendarClock, Settings2, TriangleAlert } from 'lucide-react'
+import { CalendarClock, Eye, EyeOff, Settings2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { assessmentsApi } from '../../api/assessments'
@@ -25,6 +25,7 @@ import {
   scheduleSummary,
   subjectNames,
 } from '../../utils/examSchedule'
+import { getErrorMessage } from '../../utils/errors'
 import { formatDate } from '../../utils/media'
 import { fromDatetimeLocal } from '../../utils/tasks'
 
@@ -40,6 +41,9 @@ export default function ExamSchedulePage() {
   const [form, setForm] = useState(EMPTY_SCHEDULE_FORM)
   const mustSchedule = useSetting('ujian.wajib_jadwal')
   const sameDay = useSetting('ujian.satu_hari')
+  const publisher = useSetting('ujian.penerbit')
+  const [publishing, setPublishing] = useState(null) // true = menerbitkan, false = menarik
+  const [publishNotice, setPublishNotice] = useState(null)
   const [message, setMessage] = useState('')
 
   const all = assessments.data?.results ?? []
@@ -58,6 +62,25 @@ export default function ExamSchedulePage() {
     const next = new Set(selected)
     shown.forEach((a) => (allShownSelected ? next.delete(a.id) : next.add(a.id)))
     setSelected(next)
+  }
+
+  const changePublished = async (publish) => {
+    setPublishing(publish)
+    setPublishNotice(null)
+    try {
+      const result = await assessmentsApi.publish([...selected], publish)
+      setPublishNotice({
+        type: 'success',
+        text: publish
+          ? `${result.updated} asesmen diterbitkan. Siswa bisa melihatnya; mulai mengerjakan sesuai jam dibuka.`
+          : `${result.updated} asesmen dijadikan draf dan tidak terlihat oleh siswa.`,
+      })
+      assessments.reload()
+    } catch (err) {
+      setPublishNotice({ type: 'error', text: getErrorMessage(err) })
+    } finally {
+      setPublishing(null)
+    }
   }
 
   const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
@@ -114,7 +137,11 @@ export default function ExamSchedulePage() {
         Aturan sekolah: wajib dijadwalkan sebelum terbit{' '}
         <Badge color={mustSchedule ? 'green' : 'gray'}>{mustSchedule ? 'Ya' : 'Tidak'}</Badge>·
         hanya dikerjakan di hari jadwalnya{' '}
-        <Badge color={sameDay ? 'green' : 'gray'}>{sameDay ? 'Ya' : 'Tidak'}</Badge>
+        <Badge color={sameDay ? 'green' : 'gray'}>{sameDay ? 'Ya' : 'Tidak'}</Badge>· yang
+        menerbitkan{' '}
+        <Badge color={publisher === 'panitia' ? 'green' : 'gray'}>
+          {publisher === 'panitia' ? 'Hanya panitia/admin' : 'Guru mapel'}
+        </Badge>
         <Link to="/admin/pengaturan-pembelajaran" className="text-brand-700 hover:underline">
           Ubah di Pengaturan Pembelajaran (tab Jadwal Ujian)
         </Link>
@@ -283,6 +310,35 @@ export default function ExamSchedulePage() {
           Terapkan ke {selected.size} asesmen
         </Button>
       </form>
+
+      <section className="mb-4 space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+        <h2 className="font-semibold text-slate-900">Terbitkan ke siswa</h2>
+        <p className="text-sm text-slate-600">
+          Asesmen terbit terlihat oleh siswa dan bisa dikerjakan mulai jam dibukanya. Asesmen tanpa
+          soal atau kunci jawaban tidak bisa diterbitkan; jika ada satu yang belum siap, tidak ada
+          yang diubah.
+        </p>
+        {publishNotice && <Alert type={publishNotice.type}>{publishNotice.text}</Alert>}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => changePublished(true)}
+            loading={publishing === true}
+            disabled={!selected.size || publishing !== null}
+          >
+            <Eye className="size-4" aria-hidden="true" />
+            Terbitkan {selected.size} asesmen
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => changePublished(false)}
+            loading={publishing === false}
+            disabled={!selected.size || publishing !== null}
+          >
+            <EyeOff className="size-4" aria-hidden="true" />
+            Jadikan Draf
+          </Button>
+        </div>
+      </section>
 
       {assessments.loading && !assessments.data ? (
         <div className="py-10 text-center text-brand-600">

@@ -176,3 +176,64 @@ class ScheduleRuleTests(ProctoringBase):
         response = self.client.post(reverse("assessment-schedule"), data, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertIn("hari yang sama", str(response.data))
+
+
+class PublisherRuleTests(ProctoringBase):
+    """ujian.penerbit = panitia: guru hanya menyiapkan draf, admin menerbitkan lewat Jadwal Ujian."""
+
+    def setUp(self):
+        super().setUp()
+        from apps.school_settings.models import SchoolSetting
+
+        SchoolSetting.objects.create(school=default_school(), key="ujian.penerbit", value="panitia")
+        self.assessment.is_published = False
+        self.assessment.save()
+
+    def test_teacher_cannot_publish_or_unpublish(self):
+        self.client.force_authenticate(self.teacher)
+        url = reverse("assessment-detail", args=[self.assessment.id])
+        response = self.client.patch(url, {"is_published": True}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("panitia", str(response.data))
+        self.assertFalse(self.client.get(url).data["publish_by_teacher"])
+        # Mengubah info lain tetap boleh.
+        self.assertEqual(self.client.patch(url, {"title": "SAS Ganjil"}, format="json").status_code, 200)
+        Assessment.objects.filter(pk=self.assessment.pk).update(is_published=True)
+        self.assertEqual(self.client.patch(url, {"is_published": False}, format="json").status_code, 400)
+
+    def test_admin_publishes_and_unpublishes(self):
+        self.client.force_authenticate(self.admin)
+        url = reverse("assessment-publish")
+        response = self.client.post(
+            url, {"assessments": [self.assessment.id], "publish": True}, format="json"
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assessment.refresh_from_db()
+        self.assertTrue(self.assessment.is_published)
+        response = self.client.post(
+            url, {"assessments": [self.assessment.id], "publish": False}, format="json"
+        )
+        self.assertEqual(response.data["updated"], 1)
+        self.assessment.refresh_from_db()
+        self.assertFalse(self.assessment.is_published)
+
+    def test_admin_publish_checks_questions_all_or_nothing(self):
+        empty = Assessment.objects.create(
+            teaching_assignment=self.assessment.teaching_assignment,
+            title="Kosong",
+            due_at=timezone.now() + timedelta(days=1),
+        )
+        self.client.force_authenticate(self.admin)
+        data = {"assessments": [self.assessment.id, empty.id], "publish": True}
+        response = self.client.post(reverse("assessment-publish"), data, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Kosong", str(response.data))
+        self.assessment.refresh_from_db()
+        self.assertFalse(self.assessment.is_published)
+
+    def test_teacher_cannot_use_publish_endpoint(self):
+        self.client.force_authenticate(self.teacher)
+        data = {"assessments": [self.assessment.id], "publish": True}
+        self.assertEqual(
+            self.client.post(reverse("assessment-publish"), data, format="json").status_code, 403
+        )

@@ -7,13 +7,14 @@ from apps.academics.models import TeachingAssignment
 from apps.academics.selectors import team_assignments_for_request
 from apps.accounts.models import Role, User
 from apps.exams.models import ExamEvent
+from apps.school_settings.services import SettingReader
 from apps.schools.context import active_school
 
 from . import interactive
 from .images import images_data
 from .models import INTERACTIVE_KINDS, Assessment, ImageSlot, Question, QuestionKind, ViolationKind
 from .results import final_result, max_score_of
-from .services import ensure_editable, ensure_publishable, schedule_errors
+from .services import ensure_editable, ensure_publishable, schedule_errors, teacher_may_publish
 from .sharing import event_covers
 from .shuffle import choice_order
 
@@ -304,6 +305,8 @@ class AssessmentSerializer(serializers.ModelSerializer):
     exam_event_name = serializers.CharField(source="exam_event.name", read_only=True, default=None)
     proctors = serializers.PrimaryKeyRelatedField(queryset=User.objects.none(), many=True, required=False)
     proctor_names = serializers.SerializerMethodField()
+    # Aturan ujian.penerbit: false = hanya panitia/admin yang menerbitkan (guru menyiapkan draf).
+    publish_by_teacher = serializers.SerializerMethodField()
 
     class Meta:
         model = Assessment
@@ -332,6 +335,7 @@ class AssessmentSerializer(serializers.ModelSerializer):
             "proctors",
             "proctor_names",
             "is_published",
+            "publish_by_teacher",
             "is_past_due",
             "is_open",
             "question_count",
@@ -358,6 +362,17 @@ class AssessmentSerializer(serializers.ModelSerializer):
                 self.fields.pop("proctor_names")
             else:
                 self.fields["proctors"].child_relation.queryset = proctor_options(active_school(request))
+
+    def setting_reader(self, school):
+        # Satu pembaca pengaturan per sekolah untuk seluruh daftar (context dipakai bersama).
+        readers = self.context.setdefault("_setting_readers", {})
+        if school.pk not in readers:
+            readers[school.pk] = SettingReader(school)
+        return readers[school.pk]
+
+    def get_publish_by_teacher(self, obj):
+        assignment = obj.teaching_assignment
+        return teacher_may_publish(assignment, self.setting_reader(assignment.classroom.school))
 
     def get_proctor_names(self, obj):
         return [user.full_name for user in obj.proctors.all()]
@@ -431,6 +446,14 @@ class AssessmentSerializer(serializers.ModelSerializer):
             )
         if "exam_event" in attrs:
             self.check_exam_event(attrs["exam_event"], attrs.get("teaching_assignment"))
+        current = self.instance.is_published if self.instance else False
+        request = self.context.get("request")
+        changing = "is_published" in attrs and attrs["is_published"] != current
+        if changing and request and request.user.role == Role.TEACHER and not teacher_may_publish(assignment):
+            raise serializers.ValidationError(
+                {"is_published": "Asesmen diterbitkan oleh panitia/admin lewat menu Jadwal Ujian. "
+                                 "Guru cukup menyiapkan draf."}  # fmt: skip
+            )
         if attrs.get("is_published"):
             if self.instance is None:
                 raise serializers.ValidationError(
@@ -471,6 +494,13 @@ class ScheduleSerializer(serializers.Serializer):
                 {"detail": "Isi jam dibuka, tenggat, atau durasi yang akan diubah."}
             )
         return attrs
+
+
+class PublishSerializer(serializers.Serializer):
+    """Panitia/admin: terbitkan (`publish: true`) atau jadikan draf banyak asesmen sekaligus."""
+
+    assessments = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=500)
+    publish = serializers.BooleanField()
 
 
 class SubmitAnswerSerializer(serializers.Serializer):

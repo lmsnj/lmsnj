@@ -27,7 +27,15 @@ from apps.exams.services import verify_card
 from apps.school_settings.services import SettingReader
 
 from . import interactive
-from .models import AUTO_GRADED_KINDS, INTERACTIVE_KINDS, Answer, Attempt, AttemptEvent, QuestionKind
+from .models import (
+    AUTO_GRADED_KINDS,
+    INTERACTIVE_KINDS,
+    Answer,
+    Assessment,
+    Attempt,
+    AttemptEvent,
+    QuestionKind,
+)
 from .results import REMEDIAL, final_result, max_score_of
 
 # Toleransi keterlambatan jaringan saat mengumpulkan tepat di akhir waktu.
@@ -319,6 +327,41 @@ def check_checkpoint(attempt, question_id, checkpoint_id, response):
         attempt.save(update_fields=["checkpoint_answers"])
         locked = attempt.checkpoint_answers[str(question.id)]
     return interactive.checkpoint_result(question, checkpoint_id, locked[checkpoint_id])
+
+
+def teacher_may_publish(assignment, reader=None):
+    """Aturan `ujian.penerbit`: guru boleh menerbitkan/menarik asesmen kelas-mapel ini sendiri?"""
+    reader = reader or SettingReader(assignment.classroom.school)
+    scopes = {"classroom": assignment.classroom_id, "subject": assignment.subject_id}
+    return reader.get("ujian.penerbit", **scopes) == "guru"
+
+
+def set_published(assessments, publish):
+    """Panitia (admin) menerbitkan / menarik banyak asesmen sekaligus lewat Jadwal Ujian.
+    Semua atau tidak sama sekali; menerbitkan memakai pemeriksaan yang sama dengan tombol Terbitkan."""
+    problems = []
+    readers = {}
+    for assessment in assessments:
+        if not publish or assessment.is_published:
+            continue
+        assignment = assessment.teaching_assignment
+        school = assignment.classroom.school
+        reader = readers.setdefault(school.pk, SettingReader(school))
+        errors = schedule_errors(assignment, assessment.opens_at, assessment.due_at, True, reader)
+        try:
+            ensure_publishable(assessment)
+        except ValidationError as exc:
+            errors = errors or exc.detail
+        if errors:
+            message = next(iter(errors.values()))
+            message = message[0] if isinstance(message, list) else message
+            problems.append(f"{assessment.title} ({assignment.classroom.name}): {message}")
+    if problems:
+        more = f" (dan {len(problems) - 5} lainnya)" if len(problems) > 5 else ""
+        raise ValidationError({"detail": "Tidak ada yang diubah. " + " ".join(problems[:5]) + more})
+    ids = [a.pk for a in assessments if a.is_published != publish]
+    Assessment.objects.filter(pk__in=ids).update(is_published=publish, updated_at=timezone.now())
+    return len(ids)
 
 
 def schedule_errors(assignment, opens_at, due_at, published, reader=None, publish_key="opens_at"):
