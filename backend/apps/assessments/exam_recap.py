@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.academics.models import TeachingAssignment
 from apps.academics.promotion import latest_academic_year
 from apps.accounts.models import Role, User
+from apps.school_settings.services import SettingReader
 
 from .models import Assessment, Attempt
 
@@ -33,6 +34,13 @@ def years_of(school):
 
 def _year(school, year):
     return year or latest_academic_year(school) or ""
+
+
+def examined(school):
+    """Fungsi (kelas-mapel) -> True jika mapel itu diujikan (pengaturan `ujian.diujikan`, bisa per mapel/
+    kategori/kelas). Mapel yang dimatikan (mis. Bimbingan dan Konseling) tidak dihitung di rekap panitia."""
+    reader = SettingReader(school)
+    return lambda ta: bool(reader.get("ujian.diujikan", classroom=ta.classroom_id, subject=ta.subject_id))
 
 
 def assessment_status(question_count, missing_keys):
@@ -79,7 +87,10 @@ def question_collection(school, year=None, q=""):
             }
         )
     rows = []
+    is_examined = examined(school)
     for ta in assignments:
+        if not is_examined(ta):
+            continue
         items = by_class_subject.get((ta.classroom_id, ta.subject_id), [])
         status = min((a["status"] for a in items), key=STATUS_ORDER.index, default=MISSING)
         rows.append(
@@ -111,6 +122,8 @@ def participation(school, year=None, q=""):
         .select_related("teaching_assignment__subject", "teaching_assignment__classroom")
         .order_by("due_at", "teaching_assignment__classroom__name", "id")
     )
+    is_examined = examined(school)
+    assessments = [a for a in assessments if is_examined(a.teaching_assignment)]
     classroom_ids = {a.teaching_assignment.classroom_id for a in assessments}
     students = {}
     for student in (

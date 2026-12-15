@@ -22,7 +22,7 @@ from django.utils import timezone
 from apps.academics.models import TeachingAssignment
 from apps.accounts.models import Role, User
 
-from .exam_recap import _year, years_of
+from .exam_recap import _year, examined, years_of
 from .models import Assessment, Attempt
 
 # Sesi kelas dianggap tetap jika minimal sekian bagian jadwal panitia kelas itu memakai jam yang sama.
@@ -67,6 +67,7 @@ def exam_readiness(school, date, year=None, q=""):
     if school is None:  # Super Admin belum membuka sekolah
         return empty
     year = _year(school, year)
+    is_examined = examined(school)
     assessments = list(
         Assessment.objects.filter(
             teaching_assignment__classroom__school=school,
@@ -77,6 +78,8 @@ def exam_readiness(school, date, year=None, q=""):
         .prefetch_related("questions")
         .order_by("id")
     )
+    # Mapel yang tidak diujikan (ujian.diujikan mati, mis. BK) tidak ikut dihitung.
+    assessments = [a for a in assessments if is_examined(a.teaching_assignment)]
 
     # Sesi tiap kelas & mapel yang dijadwalkan panitia hari itu per tingkat.
     panitia_times, planned = {}, set()
@@ -105,7 +108,7 @@ def exam_readiness(school, date, year=None, q=""):
     for ta in TeachingAssignment.objects.filter(
         classroom__school=school, classroom__academic_year=year
     ).select_related("subject", "classroom"):
-        if (ta.subject_id, ta.classroom.grade) in planned:
+        if (ta.subject_id, ta.classroom.grade) in planned and is_examined(ta):
             row_for(ta.classroom, ta.subject)
 
     attempts = {

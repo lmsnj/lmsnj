@@ -9,6 +9,7 @@ from rest_framework.test import APITestCase
 from apps.academics.models import Classroom, Subject, TeachingAssignment
 from apps.accounts.models import Role, User
 from apps.common.testing import default_school
+from apps.school_settings.models import SchoolSetting, Scope
 
 from .models import Assessment, Attempt, Question
 
@@ -90,6 +91,19 @@ class ExamRecapTests(APITestCase):
 
         res = self.client.get(COLLECTION, {"year": "2025/2026"})
         self.assertEqual([r["subject"]["name"] for r in res.data["rows"]], ["PAI"])
+
+    def test_subject_not_examined_is_left_out(self):
+        """Pengaturan ujian.diujikan dimatikan untuk satu mapel (mis. BK): mapel itu hilang dari kedua rekap."""
+        SchoolSetting.objects.create(
+            school=default_school(), scope=Scope.SUBJECT, scope_id=self.mtk.subject_id, key="ujian.diujikan",
+            value=False,
+        )  # fmt: skip
+        self.client.force_authenticate(self.admin)
+        subjects = {r["subject"]["name"] for r in self.client.get(COLLECTION, {"q": "sas"}).data["rows"]}
+        self.assertNotIn("Matematika", subjects)
+        self.assertIn("Bahasa Indonesia", subjects)
+        titles = {r["title"] for r in self.client.get(PARTICIPATION, {"q": "SAS"}).data["rows"]}
+        self.assertEqual(titles, {"SAS B. Indonesia"})
 
     def test_participation(self):
         Attempt.objects.create(assessment=self.sas_mtk, student=self.ani, submitted_at=timezone.now())

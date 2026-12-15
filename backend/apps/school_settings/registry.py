@@ -231,6 +231,17 @@ SETTINGS = [
         help="Menyala = tenggat harus di hari yang sama dengan jam dibuka, jadi siswa hanya bisa mengerjakan "
         "asesmen yang dijadwalkan hari itu. Tenggat remedial tidak terpengaruh.",
     ),
+    Setting(
+        "ujian.diujikan",
+        "ujian",
+        "Mapel diujikan (dihitung di rekap panitia)",
+        "bool",
+        True,
+        scopes=(S, C, M, K),
+        help="Matikan di cakupan Mapel (atau Kategori/Kelas) untuk mapel yang ujiannya tidak diadakan, mis. "
+        "Bimbingan dan Konseling: mapel itu tidak dihitung di Rekap Soal Guru, Rekap Peserta Ujian, dan "
+        "Kesiapan Ujian. Asesmen mapel itu tidak dihapus.",
+    ),
     # --- Kategori mapel & mode kelas (Tahap 2) ---
     Setting(
         "kelas.mode_default",

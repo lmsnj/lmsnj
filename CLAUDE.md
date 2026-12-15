@@ -756,7 +756,8 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   fungsi murni `utils/examSchedule.js`) -> `POST /api/assessments/schedule/` (`services.apply_schedule`, semua atau tidak
   sama sekali). Salin ke Kelas Lain menggeser jam buka sejauh tenggat. Aturan sekolah (tab "Jadwal Ujian" Pengaturan
   Pembelajaran, boleh per kategori/mapel/kelas): `ujian.wajib_jadwal` (tidak bisa terbit tanpa jam dibuka) dan
-  `ujian.satu_hari` (tenggat = hari yang sama dengan jam dibuka), diperiksa `services.schedule_errors` (form, tombol
+  `ujian.satu_hari` (tenggat = hari yang sama dengan jam dibuka), `ujian.diujikan` (bawaan nyala; dimatikan per mapel mis. BK =
+  mapel itu tidak dihitung di Rekap Soal Guru, Rekap Peserta Ujian, Kesiapan Ujian; `exam_recap.examined`), diperiksa `services.schedule_errors` (form, tombol
   Terbitkan, dan Jadwal Ujian). Halaman Jadwal Ujian: mode "Satu hari" (tanggal + jam mulai/selesai) atau bebas,
   peringatan asesmen terbit tanpa jadwal. `ujian.penerbit` (guru / panitia): "panitia" = guru hanya menyiapkan DRAF
   (serializer menolak guru mengubah `is_published`, field `publish_by_teacher`), admin menerbitkan/menarik sekaligus

@@ -10,6 +10,7 @@ from rest_framework.test import APITestCase
 from apps.academics.models import Classroom, Subject, TeachingAssignment
 from apps.accounts.models import Role, User
 from apps.common.testing import default_school
+from apps.school_settings.models import SchoolSetting, Scope
 
 from .models import Assessment, Attempt, Question
 from .readiness import row_issues, session_of
@@ -108,6 +109,14 @@ class ReadinessApiTests(APITestCase):
         # Mapel dijadwalkan panitia untuk tingkat X, jadi kelas X lain ikut muncul walau belum punya asesmen.
         self.assertEqual(rows["X TPTL"]["issues"], ["missing"])
         self.assertEqual(rows["X TPTL"]["assessments"], [])
+
+    def test_subject_not_examined_is_left_out(self):
+        SchoolSetting.objects.create(
+            school=default_school(), scope=Scope.SUBJECT, scope_id=self.classes["X RPL 1"]["pkn"].subject_id,
+            key="ujian.diujikan", value=False,
+        )  # fmt: skip
+        self.exam(self.classes["X RPL 1"]["pkn"], self.day, time(8), scheduled=True)
+        self.assertEqual(self.get().data["rows"], [])
 
     def test_bad_date_and_access(self):
         self.assertEqual(self.get(date="16-12-2026").status_code, status.HTTP_400_BAD_REQUEST)
