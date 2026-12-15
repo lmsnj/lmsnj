@@ -272,8 +272,12 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         targets = sorted(targets, key=lambda ta: ta.classroom.name)
         copies = sharing.copy_assessment(assessment, targets, request.user, due_at)
         names = ", ".join(ta.classroom.name for ta in targets)
+        detail = f"Asesmen disalin ke {names} sebagai draf."
+        following = [copy.teaching_assignment.classroom.name for copy in copies if copy.scheduled_by_id]
+        if following:
+            detail += f" Jadwal {', '.join(following)} mengikuti Jadwal Ujian panitia."
         return Response(
-            {"copied": len(copies), "detail": f"Asesmen disalin ke {names} sebagai draf."},
+            {"copied": len(copies), "detail": detail},
             status=status.HTTP_201_CREATED,
         )
 

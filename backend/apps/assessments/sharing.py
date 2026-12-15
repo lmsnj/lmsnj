@@ -8,6 +8,7 @@ soal dihapus (sinyal post_delete) — file bersama akan hilang dari salinan lain
 
 from django.core.files import File
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from .models import Assessment, Question, QuestionImage
@@ -63,10 +64,38 @@ def _copy_file(source, target, saved):
     saved.append(target)
 
 
+def _title_key(title):
+    return " ".join(title.lower().split())
+
+
+def panitia_schedule(target, title):
+    """Asesmen yang dijadwalkan panitia (Jadwal Ujian) di kelas-mapel tujuan, sebagai acuan jadwal salinan.
+
+    Tanpa ini salinan membawa jam kelas asal, padahal panitia sering memberi tiap kelas sesi berbeda
+    (mis. X TPTL pukul 10.30, X RPL 1 pukul 08.00). Utamakan judul yang sama; jika tidak ada, pakai jadwal
+    panitia yang belum lewat asalkan hanya satu jadwal. None = tidak ada acuan (jadwal mengikuti asal)."""
+    scheduled = list(
+        Assessment.objects.filter(
+            teaching_assignment__classroom_id=target.classroom_id,
+            teaching_assignment__subject_id=target.subject_id,
+            scheduled_by__isnull=False,
+        ).order_by("id")
+    )
+    same_title = [a for a in scheduled if _title_key(a.title) == _title_key(title)]
+    if same_title:
+        return same_title[0]
+    upcoming = [a for a in scheduled if a.due_at >= timezone.now()]
+    if len({(a.opens_at, a.due_at, a.duration_minutes) for a in upcoming}) == 1:
+        return upcoming[0]
+    return None
+
+
 def copy_assessment(assessment, targets, user, due_at=None):
     """Salin `assessment` (pengaturan + soal + gambar/video) ke setiap kelas-mapel di `targets`.
 
     `due_at` kosong = tenggat asal. Jam buka & tenggat remedial ikut bergeser sejauh tenggat utama.
+    Jika kelas tujuan sudah dijadwalkan panitia (`panitia_schedule`), salinan memakai jam dibuka, tenggat,
+    dan durasi panitia itu dan ikut terkunci panitia (`scheduled_by`).
     Semua atau tidak sama sekali. Mengembalikan daftar asesmen baru."""
     due_at = due_at or assessment.due_at
     shift = due_at - assessment.due_at
@@ -79,16 +108,28 @@ def copy_assessment(assessment, targets, user, due_at=None):
         with transaction.atomic():
             for target in targets:
                 event = assessment.exam_event
+                fields = {field: getattr(assessment, field) for field in ASSESSMENT_FIELDS}
+                schedule = {"due_at": due_at, "opens_at": opens_at, "remedial_due_at": remedial_due_at}
+                panitia = panitia_schedule(target, assessment.title)
+                if panitia:
+                    fields["duration_minutes"] = panitia.duration_minutes
+                    schedule = {
+                        "due_at": panitia.due_at,
+                        "opens_at": panitia.opens_at,
+                        # Tenggat remedial tidak boleh sebelum tenggat utama yang baru.
+                        "remedial_due_at": (
+                            remedial_due_at if remedial_due_at and remedial_due_at > panitia.due_at else None
+                        ),
+                        "scheduled_by": panitia.scheduled_by,
+                    }
                 copy = Assessment.objects.create(
                     teaching_assignment=target,
-                    due_at=due_at,
-                    opens_at=opens_at,
-                    remedial_due_at=remedial_due_at,
                     # Acara ujian hanya ikut jika kelas tujuan termasuk acara itu.
                     exam_event=event if event and event_covers(event, target.classroom) else None,
                     is_published=False,
                     created_by=user,
-                    **{field: getattr(assessment, field) for field in ASSESSMENT_FIELDS},
+                    **schedule,
+                    **fields,
                 )
                 for question in questions:
                     new_question = Question.objects.create(

@@ -134,7 +134,7 @@ export default function CopyAssessmentModal({ assessment, onClose, onCopied }) {
         hint={
           assessment.is_past_due
             ? 'Tenggat asesmen asal sudah lewat, isi tenggat baru.'
-            : 'Tenggat remedial (jika ada) ikut bergeser sama jauhnya. Bisa diubah lagi di tiap kelas.'
+            : 'Tenggat remedial (jika ada) ikut bergeser sama jauhnya. Kelas yang sudah dijadwalkan panitia (Jadwal Ujian) otomatis memakai jadwal panitia.'
         }
         required
       />

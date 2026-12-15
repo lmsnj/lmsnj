@@ -188,3 +188,26 @@ class CopyAssessmentTests(APITestCase):
         self.assertEqual(self.copy([self.tkj_ta.id]).status_code, status.HTTP_403_FORBIDDEN)
         self.client.force_authenticate(make_user("ani", Role.STUDENT, classroom=self.rpl))
         self.assertEqual(self.copy([self.tkj_ta.id]).status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_copy_follows_panitia_schedule_of_target_class(self):
+        """Kelas tujuan sudah dijadwalkan panitia (sesi berbeda): salinan memakai jadwal itu, bukan jam asal."""
+        admin = make_user("panitia", Role.ADMIN)
+        opens = (timezone.now() + timedelta(days=2)).replace(microsecond=0)
+        shell = Assessment.objects.create(
+            teaching_assignment=self.tkj_ta, title="pts  bahasa indonesia", opens_at=opens,
+            due_at=opens + timedelta(minutes=75), duration_minutes=75, scheduled_by=admin,
+        )  # fmt: skip
+        res = self.copy([self.tkj_ta.id, self.xi_ta.id])
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        self.assertIn("X TKJ 1 mengikuti Jadwal Ujian panitia", res.data["detail"])
+        tkj = Assessment.objects.filter(teaching_assignment=self.tkj_ta).exclude(pk=shell.pk).get()
+        self.assertEqual((tkj.opens_at, tkj.due_at, tkj.duration_minutes), (shell.opens_at, shell.due_at, 75))
+        self.assertEqual(tkj.scheduled_by, admin)
+        self.assertFalse(tkj.is_published)
+        # Tenggat remedial asal (5 hari) masih sesudah tenggat panitia, jadi tetap.
+        self.assertEqual(tkj.remedial_due_at, self.assessment.remedial_due_at)
+        # Kelas tanpa jadwal panitia tetap mengikuti jadwal asal.
+        xi = Assessment.objects.get(teaching_assignment=self.xi_ta)
+        self.assertEqual(
+            (xi.due_at, xi.duration_minutes, xi.scheduled_by), (self.assessment.due_at, 60, None)
+        )
