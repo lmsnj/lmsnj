@@ -24,6 +24,8 @@ export const assessmentsApi = {
   // Rekap panitia (admin): soal guru per kelas-mapel & siswa yang ikut/belum ikut. params = { q, year }.
   questionCollection: (params) => get('/assessments/question-collection/', params),
   participation: (params) => get('/assessments/participation/', params),
+  // Kesiapan Ujian (panitia): kelas-mapel yang ujian pada params.date (YYYY-MM-DD), q, year.
+  readiness: (params) => get('/assessments/readiness/', params),
   // Menu Pengawasan Ujian: asesmen yang boleh diawasi user ini; pilihan guru pengawas di form asesmen.
   proctoring: () => get('/assessments/proctoring/'),
   proctorOptions: () => get('/assessments/proctor-options/'),

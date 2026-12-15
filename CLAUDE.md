@@ -782,6 +782,12 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   larangan terbit), `proctoring.proctorable` = semua asesmen untuk panitia. Menu guru panitia (`access: 'committee'`,
   izin dari `/api/exam-committee/access/` di `DashboardLayout`): `/guru/jadwal-ujian`, `/guru/rekap-soal`,
   `/guru/rekap-peserta-ujian` (halaman sama dengan admin). Kelola daftar panitia: admin saja.
+- **Kesiapan Ujian** (`apps/assessments/readiness.py`, panel `pages/admin/ExamReadinessPanel.jsx` di atas daftar Jadwal Ujian,
+  fungsi murni `utils/examReadiness.js`; panitia, baca saja): per kelas-mapel yang ujian pada satu tanggal (dijadwalkan
+  panitia untuk tingkatnya, atau punya asesmen hari itu) ditandai `missing` (tak ada yang terbit), `multiple` (>1 terbit),
+  `no_questions`, `no_key`, `time` (jam buka beda dengan SESI kelas = jam buka panitia paling sering di kelas itu, min. 80%).
+  **Salin ke Kelas Lain** (`sharing.panitia_schedule`): jika kelas-mapel tujuan sudah dijadwalkan panitia (judul sama, atau
+  satu jadwal panitia yang belum lewat), salinan memakai jam dibuka/tenggat/durasi panitia itu + `scheduled_by`.
 - **Rekap panitia ujian** (`apps/assessments/exam_recap.py`, panitia ujian, baca saja; disaring `?q=` kata judul mis. "SAS" +
   `?year=` tahun ajaran, bawaan terbaru): **Rekap Soal Guru** `/admin/rekap-soal` (`QuestionRecapPage`) = satu baris per
   pengampu, status kelas-mapel ready / no_key (soal tanpa kunci) / empty (asesmen tanpa soal) / missing (belum ada asesmen),
@@ -940,6 +946,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET/POST | `/api/assessments/{id}/copy-targets/`, `.../copy/` (`targets: [id pengampu]`, `due_at` opsional) | Guru tim: salin asesmen ke kelas lain (mapel sama) sebagai draf |
 | GET    | `/api/assessments/{id}/results-export/?file=xlsx\|csv` | Guru pengampu/admin: unduh rekap nilai (`export.py`; data sama dengan `results`, + nilai per soal) |
 | GET    | `/api/assessments/question-collection/`, `/api/assessments/participation/` (`q`, `year`) | Admin (panitia): rekap soal guru per kelas-mapel / siswa ikut & belum ikut asesmen terbit |
+| GET    | `/api/assessments/readiness/` (`date` YYYY-MM-DD, bawaan hari ini; `q`, `year`) | Panitia ujian: Kesiapan Ujian per kelas-mapel (baca saja) |
 | POST   | `/api/assessments/publish/` (`assessments: [id]`, `publish`) | Admin (panitia): terbitkan / jadikan draf sekaligus |
 | GET/POST | `/api/assessments/schedule/import-template/`, `/api/assessments/schedule/import/` (multipart `file`, `dry_run`) | Admin (panitia): jadwal & terbit lewat Excel |
 | POST   | `/api/assessments/bulk-settings/` (`assessments: [id]`, `settings: {field: nilai}`) | Admin (panitia): pengaturan ujian banyak asesmen sekaligus |

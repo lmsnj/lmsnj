@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.core import signing
 from django.db.models import Count, IntegerField, OuterRef, Prefetch, Subquery, Sum
 from django.db.models.functions import Coalesce
@@ -23,7 +25,7 @@ from apps.exams.committee import IsExamCommittee, request_is_committee
 from apps.materials.sharing import copy_targets
 from apps.schools.context import active_school
 
-from . import bulk_settings, exam_recap, interactive, proctoring, schedule_excel, sharing, shuffle
+from . import bulk_settings, exam_recap, interactive, proctoring, readiness, schedule_excel, sharing, shuffle
 from .export import XLSX_CONTENT_TYPE, export_filename, results_csv, results_rows, results_xlsx
 from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
@@ -466,6 +468,20 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         params = request.query_params
         return Response(
             exam_recap.participation(active_school(request), params.get("year"), params.get("q", ""))
+        )
+
+    @action(detail=False, permission_classes=[IsExamCommittee])
+    def readiness(self, request):
+        """Kesiapan Ujian (panitia): per kelas-mapel yang ujian pada `?date=YYYY-MM-DD` (bawaan hari ini),
+        asesmen terbitnya, soal/kunci, jam vs sesi kelas, dan masalahnya. `?q=` kata judul, `?year=`."""
+        params = request.query_params
+        raw = params.get("date")
+        try:
+            day = date.fromisoformat(raw) if raw else timezone.localdate()
+        except ValueError:
+            raise ValidationError({"date": "Format tanggal harus YYYY-MM-DD."})
+        return Response(
+            readiness.exam_readiness(active_school(request), day, params.get("year"), params.get("q", ""))
         )
 
     @action(detail=False, permission_classes=[IsAdminOrTeacher])

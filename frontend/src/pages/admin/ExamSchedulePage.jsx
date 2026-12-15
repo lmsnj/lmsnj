@@ -15,6 +15,7 @@ import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
 import ExamCommitteePanel from './ExamCommitteePanel'
+import ExamReadinessPanel from './ExamReadinessPanel'
 import ExamSettingsPanel from './ExamSettingsPanel'
 import ImportExcelModal from '../../components/ImportExcelModal'
 import PageHeader from '../../components/PageHeader'
@@ -227,6 +228,8 @@ export default function ExamSchedulePage() {
           </Link>
         )}
       </p>
+
+      <ExamReadinessPanel />
 
       <section className="mb-4 grid gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-5">
         <TextField
