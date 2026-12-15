@@ -243,6 +243,20 @@ class StudentFlowTests(AssessmentTestBase):
         self.assertEqual(item["max_score"], 10)
 
 
+class StudentListTests(AssessmentTestBase):
+    def test_list_has_server_time_and_subject_id(self):
+        """Halaman SAS siswa: jam server (hitung mundur) & id mapel (warna) ikut di daftar."""
+        assessment = self.make_assessment()
+        self.client.force_authenticate(self.student)
+        res = self.client.get(reverse("assessment-list"), {"page_size": 500})
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn("server_time", res.data)
+        self.assertIn("count", res.data)  # kunci lama tetap ada
+        row = res.data["results"][0]
+        self.assertEqual(row["id"], assessment.id)
+        self.assertEqual(row["subject_id"], self.assignment.subject_id)
+
+
 class SupervisionTests(AssessmentTestBase):
     def test_draft_saved_and_restored_on_start(self):
         assessment = self.make_assessment()

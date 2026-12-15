@@ -292,6 +292,7 @@ COMMITTEE_LOCKED = (
 
 class AssessmentSerializer(serializers.ModelSerializer):
     teaching_assignment = serializers.PrimaryKeyRelatedField(queryset=TeachingAssignment.objects.none())
+    subject_id = serializers.IntegerField(source="teaching_assignment.subject_id", read_only=True)
     subject_name = serializers.CharField(source="teaching_assignment.subject.name", read_only=True)
     classroom_name = serializers.CharField(source="teaching_assignment.classroom.name", read_only=True)
     classroom_grade = serializers.CharField(source="teaching_assignment.classroom.grade", read_only=True)
@@ -323,6 +324,7 @@ class AssessmentSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "teaching_assignment",
+            "subject_id",
             "subject_name",
             "classroom_name",
             "classroom_grade",

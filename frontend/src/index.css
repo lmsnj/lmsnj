@@ -17,6 +17,21 @@
   /* Latar halaman abu-abu sangat muda */
   --color-surface: #f4f6f5;
 
+  /* Halaman SAS siswa (/siswa/asesmen) + sorotan menu aktif sidebar */
+  --color-sas-forest: #0b3d2e;
+  --color-sas-gold: #ffb020;
+  --color-sas-line: #e3e9e3;
+  --color-sas-ink: #10231a;
+  --color-sas-muted: #4d6458;
+
+  /* Warna kotak tanggal per mapel (utils/sasSchedule.js::subjectColor) */
+  --color-subject-1: #0f766e;
+  --color-subject-2: #1d4ed8;
+  --color-subject-3: #b45309;
+  --color-subject-4: #7c3aed;
+  --color-subject-5: #be185d;
+  --color-subject-6: #15803d;
+
   /* Font dibundel bersama aplikasi (tetap tampil walau jaringan sekolah tanpa internet). */
   /* Huruf Arab otomatis memakai Noto Naskh Arabic (dibatasi unicode-range di file font-nya). */
   --font-sans:

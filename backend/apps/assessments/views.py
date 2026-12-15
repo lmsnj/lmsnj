@@ -155,6 +155,14 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             queryset = queryset.prefetch_related(Prefetch("attempts", queryset=mine, to_attr="my_attempts"))
         return queryset
 
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        # Jam server untuk hitung mundur di halaman siswa (jam komputer lab bisa salah).
+        # Hanya MENAMBAH kunci; isi `results` dan kunci lain tidak berubah.
+        if isinstance(response.data, dict):
+            response.data["server_time"] = timezone.now()
+        return response
+
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 

@@ -50,7 +50,7 @@ function SidebarItem({ item, badges, onNavigate }) {
       className={({ isActive }) =>
         `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
           isActive
-            ? 'bg-brand-600 text-white shadow-sm'
+            ? 'bg-sas-gold text-sas-ink shadow-sm'
             : 'text-white/85 hover:bg-white/10 hover:text-white'
         }`
       }
