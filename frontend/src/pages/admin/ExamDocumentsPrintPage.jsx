@@ -20,11 +20,12 @@ import {
   MANUAL,
   attendance,
   dateParts,
+  dayClasses,
   filterSessions,
+  labGroups,
   proctorSlots,
   proctorsChanged,
   roomTime,
-  sessionClasses,
   sessionLabel,
   sessionTime,
   splitColumns,
@@ -53,6 +54,40 @@ function useStored(key, initial) {
     localStorage.setItem(key, JSON.stringify(next))
   }
   return [value, save]
+}
+
+/** Isian lab tiap kelas (sekali saja, diingat di browser ini); daftar per sesi dipisah per lab. */
+function LabPicker({ classes, labs, onChange }) {
+  const suggestions = [
+    ...new Set(['Lab Putra', 'Lab Putri', ...Object.values(labs)].filter(Boolean)),
+  ]
+  return (
+    <details open={classes.some((c) => !(labs[c.id] ?? '').trim())} className="text-sm">
+      <summary className="cursor-pointer font-medium text-slate-700">
+        Lab tiap kelas ({classes.filter((c) => (labs[c.id] ?? '').trim()).length}/{classes.length}{' '}
+        terisi) — lembar dipisah per lab
+      </summary>
+      <datalist id="lab-options">
+        {suggestions.map((lab) => (
+          <option key={lab} value={lab} />
+        ))}
+      </datalist>
+      <div className="mt-2 grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-4">
+        {classes.map((c) => (
+          <label key={c.id} className="flex items-center gap-2">
+            <span className="w-24 shrink-0 text-slate-700">{c.name}</span>
+            <input
+              list="lab-options"
+              value={labs[c.id] ?? ''}
+              onChange={(e) => onChange(c.id, e.target.value)}
+              placeholder="mis. Lab Putra"
+              className={`${inputClass} ring-slate-300`}
+            />
+          </label>
+        ))}
+      </div>
+    </details>
+  )
 }
 
 const field = `${inputClass} ring-slate-300`
@@ -265,6 +300,13 @@ export default function ExamDocumentsPrintPage() {
             </label>
           )}
         </div>
+        {kind === 'lab' && docs && (
+          <LabPicker
+            classes={dayClasses(docs.sessions)}
+            labs={rooms}
+            onChange={(id, value) => setRooms({ ...rooms, [id]: value })}
+          />
+        )}
         {notice.text && <Alert type={notice.type}>{notice.text}</Alert>}
       </div>
 
@@ -288,17 +330,20 @@ export default function ExamDocumentsPrintPage() {
         )}
         {data &&
           kind === 'lab' &&
-          sessions.map((session) => (
-            <LabSheet
-              key={session.time}
-              session={session}
-              day={day}
-              name={name}
-              year={docs.academic_year}
-              head={data.head}
-              showUsername={showUsername}
-            />
-          ))}
+          sessions.map((session) =>
+            labGroups(session, rooms).map((group) => (
+              <LabSheet
+                key={`${session.time}-${group.lab}`}
+                session={session}
+                group={group}
+                day={day}
+                name={name}
+                year={docs.academic_year}
+                head={data.head}
+                showUsername={showUsername}
+              />
+            )),
+          )}
         {data &&
           kind !== 'lab' &&
           sessions.map((session) =>
@@ -582,11 +627,12 @@ function DottedLines({ count }) {
 }
 
 /**
- * Daftar siswa untuk ditempel di lab: satu lembar per SESI (lab bebas, tanpa ruang & mapel), siswa per kelas.
+ * Daftar siswa untuk ditempel di lab: satu lembar per SESI per LAB (tempat duduk di lab bebas; tanpa mapel),
+ * siswa per kelas. Lab tiap kelas diisi panitia (LabPicker).
  * Kelas dengan >24 siswa dibagi dua kolom; setiap kelas tidak dipotong di tengah halaman bila muat.
  */
-function LabSheet({ session, day, name, year, head, showUsername }) {
-  const classes = sessionClasses(session)
+function LabSheet({ session, group, day, name, year, head, showUsername }) {
+  const { classes } = group
   const total = classes.reduce((sum, c) => sum + c.students.length, 0)
   const table = (students, offset) => (
     <table className="w-full border-collapse text-[13px]">
@@ -618,7 +664,14 @@ function LabSheet({ session, day, name, year, head, showUsername }) {
       </p>
       <div className="my-4 rounded-xl border-4 border-slate-900 p-4 text-center">
         <p className="text-5xl font-extrabold tracking-wide uppercase">{sessionLabel(session)}</p>
-        <p className="mt-1 text-2xl font-bold">{sessionTime(session)} WIB</p>
+        <p className="mt-1 text-2xl font-bold">{sessionTime(group)} WIB</p>
+        {group.lab ? (
+          <p className="mt-2 text-3xl font-extrabold uppercase">{group.lab}</p>
+        ) : (
+          <p className="mt-2 text-sm text-red-600 print:hidden">
+            Lab kelas-kelas ini belum diisi (isi di bagian “Lab tiap kelas” di atas).
+          </p>
+        )}
         <p className="mt-2 text-sm">
           {day.weekday}, {day.long} · Kelas {classes.map((c) => c.classroom.name).join(', ')} ·{' '}
           {total} peserta

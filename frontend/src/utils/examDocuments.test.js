@@ -4,6 +4,8 @@ import {
   MANUAL,
   attendance,
   dateParts,
+  dayClasses,
+  labGroups,
   proctorSlots,
   proctorsChanged,
   roomTime,
@@ -96,4 +98,24 @@ test('daftar lab per sesi: kelas unik tanpa mapel, waktu sesi gabungan', () => {
     ['X DKV 1', 'X TKJ 1'],
   )
   assert.equal(sessionTime(session), '08.00 – 09.30')
+})
+
+test('daftar per sesi dipisah per lab; kelas tanpa lab terakhir', () => {
+  const room = (id, name) => ({ classroom: { id, name }, students: [{ id }], assessment: {} })
+  const session = {
+    rooms: [room(1, 'X DKV 1'), room(2, 'X DKV 2'), room(3, 'X TKJ 1'), room(4, 'X DPB')],
+  }
+  const groups = labGroups(session, { 1: 'Lab Putra', 2: ' Lab Putri ', 3: 'Lab Putra' })
+  assert.deepEqual(
+    groups.map((g) => [g.lab, g.classes.map((c) => c.classroom.name)]),
+    [
+      ['Lab Putra', ['X DKV 1', 'X TKJ 1']],
+      ['Lab Putri', ['X DKV 2']],
+      ['', ['X DPB']],
+    ],
+  )
+  assert.deepEqual(
+    dayClasses([session, { rooms: [room(1, 'X DKV 1')] }]).map((c) => c.name),
+    ['X DKV 1', 'X DKV 2', 'X DPB', 'X TKJ 1'],
+  )
 })

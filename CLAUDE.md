@@ -807,7 +807,8 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   ada yang terbit, draf jadwal panitia), dikelompokkan per sesi. Nomor sesi tetap = urutan jam dibuka di jadwal panitia
   (judul `q`, tahun ajaran sama), jadi 09.15 tetap "Sesi 2" walau hari itu tanpa sesi 08.00. Daftar Hadir (tanda tangan
   zig-zag), Berita Acara (kalimat terbilang, kop Kop Surat, Ketua Panitia opsional), Daftar Siswa per Sesi (ditempel di lab;
-  lab bebas: satu lembar per SESI, siswa per kelas tanpa mapel/ruang, `sessionClasses`; >24 siswa = 2 kolom, username opsional). Pengawas = `Assessment.proctors`; di lembar bisa diganti guru lain / dikosongkan
+  satu lembar per SESI per LAB (`labGroups`; lab tiap kelas diisi sekali di `LabPicker`, sama dengan isian
+  ruang Daftar Hadir/Berita Acara, localStorage), siswa per kelas tanpa mapel; >24 siswa = 2 kolom, username opsional). Pengawas = `Assessment.proctors`; di lembar bisa diganti guru lain / dikosongkan
   (tulis tangan) / ditambah kolom, pilihan diingat di localStorage per asesmen, dan bisa "Simpan sebagai pengawas di
   sistem" (bulk-settings `proctors`, agar pengganti bisa membuka panel pengawas). Nama ruang/lab per kelas diketik di
   lembar (localStorage). "Isi kehadiran dari data ujian" (sesi yang sudah dimulai): punya pengerjaan = hadir.

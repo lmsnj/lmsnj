@@ -163,3 +163,27 @@ export function sessionTime(session) {
     .at(-1)
   return `${start} – ${end}`
 }
+
+/**
+ * Daftar siswa per sesi dipisah per LAB (mis. putri & putra beda tempat). `labs` = {id kelas: nama lab} yang
+ * diketik panitia. Hasil: [{ lab, rooms, classes }] urut nama lab; kelas tanpa lab dikumpulkan terakhir (lab '').
+ */
+export function labGroups(session, labs) {
+  const groups = new Map()
+  for (const room of session.rooms) {
+    const lab = (labs[room.classroom.id] ?? '').trim()
+    if (!groups.has(lab)) groups.set(lab, [])
+    groups.get(lab).push(room)
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => (!a ? 1 : !b ? -1 : a.localeCompare(b, 'id', { numeric: true })))
+    .map(([lab, rooms]) => ({ lab, rooms, classes: sessionClasses({ rooms }) }))
+}
+
+/** Kelas yang ujian pada tanggal itu (semua sesi), untuk isian lab tiap kelas. */
+export function dayClasses(sessions) {
+  const byId = new Map()
+  for (const session of sessions)
+    for (const room of session.rooms) byId.set(room.classroom.id, room.classroom)
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }))
+}
