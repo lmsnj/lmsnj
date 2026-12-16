@@ -4,7 +4,7 @@
 export const DOCUMENT_KINDS = [
   { id: 'hadir', label: 'Daftar Hadir' },
   { id: 'berita', label: 'Berita Acara' },
-  { id: 'lab', label: 'Daftar Siswa per Lab' },
+  { id: 'lab', label: 'Daftar Siswa per Sesi (tempel di lab)' },
 ]
 
 // Pilihan "tulis tangan": nama pengawas dikosongkan agar pengawas pengganti menulis namanya sendiri.
@@ -136,4 +136,30 @@ export function splitColumns(items, threshold = 24) {
   if (items.length <= threshold) return [items, []]
   const half = Math.ceil(items.length / 2)
   return [items.slice(0, half), items.slice(half)]
+}
+
+/**
+ * Daftar Siswa per Lab (ditempel, lab bebas): satu lembar per SESI, siswa dikelompokkan per kelas tanpa mapel.
+ * Kelas yang punya lebih dari satu asesmen di sesi yang sama hanya muncul sekali.
+ */
+export function sessionClasses(session) {
+  const byClass = new Map()
+  for (const room of session.rooms) {
+    if (!byClass.has(room.classroom.id))
+      byClass.set(room.classroom.id, { classroom: room.classroom, students: room.students })
+  }
+  return [...byClass.values()].sort((a, b) =>
+    a.classroom.name.localeCompare(b.classroom.name, 'id', { numeric: true }),
+  )
+}
+
+/** Waktu sesi: mulai paling awal sampai selesai paling akhir dari semua ruangnya. */
+export function sessionTime(session) {
+  const ranges = session.rooms.map((room) => roomTime(room.assessment).split(' – '))
+  const start = ranges.map((r) => r[0]).sort()[0]
+  const end = ranges
+    .map((r) => r[1])
+    .sort()
+    .at(-1)
+  return `${start} – ${end}`
 }

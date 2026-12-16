@@ -24,7 +24,9 @@ import {
   proctorSlots,
   proctorsChanged,
   roomTime,
+  sessionClasses,
   sessionLabel,
+  sessionTime,
   splitColumns,
 } from '../../utils/examDocuments'
 import { todayKey } from '../../utils/examReadiness'
@@ -285,13 +287,23 @@ export default function ExamDocumentsPrintPage() {
           </p>
         )}
         {data &&
+          kind === 'lab' &&
+          sessions.map((session) => (
+            <LabSheet
+              key={session.time}
+              session={session}
+              day={day}
+              name={name}
+              year={docs.academic_year}
+              head={data.head}
+              showUsername={showUsername}
+            />
+          ))}
+        {data &&
+          kind !== 'lab' &&
           sessions.map((session) =>
             session.rooms.map((room) => {
               const key = `${session.time}-${room.assessment.id}`
-              if (kind === 'lab')
-                return (
-                  <LabSheet key={key} {...sheetProps(session, room)} showUsername={showUsername} />
-                )
               if (kind === 'berita')
                 return (
                   <MinutesSheet
@@ -569,8 +581,13 @@ function DottedLines({ count }) {
   ))
 }
 
-function LabSheet({ session, room, day, name, year, head, roomName, onRoomName, showUsername }) {
-  const [left, right] = splitColumns(room.students)
+/**
+ * Daftar siswa untuk ditempel di lab: satu lembar per SESI (lab bebas, tanpa ruang & mapel), siswa per kelas.
+ * Kelas dengan >24 siswa dibagi dua kolom; setiap kelas tidak dipotong di tengah halaman bila muat.
+ */
+function LabSheet({ session, day, name, year, head, showUsername }) {
+  const classes = sessionClasses(session)
+  const total = classes.reduce((sum, c) => sum + c.students.length, 0)
   const table = (students, offset) => (
     <table className="w-full border-collapse text-[13px]">
       <thead>
@@ -599,29 +616,33 @@ function LabSheet({ session, room, day, name, year, head, roomName, onRoomName, 
       <p className="mt-3 text-center text-sm font-semibold uppercase">
         Daftar Peserta {name} · {year}
       </p>
-      <DraftWarning room={room} />
       <div className="my-4 rounded-xl border-4 border-slate-900 p-4 text-center">
         <p className="text-5xl font-extrabold tracking-wide uppercase">{sessionLabel(session)}</p>
-        <p className="mt-1 text-2xl font-bold">{roomTime(room.assessment)} WIB</p>
-        <div className="mx-auto mt-2 flex max-w-sm items-baseline justify-center gap-2 text-2xl font-bold">
-          <span className="shrink-0">RUANG:</span>
-          <RoomInput value={roomName} onChange={onRoomName} />
-        </div>
-        <p className="mt-2 text-lg">
-          Kelas <b>{room.classroom.name}</b> · {room.subject.name}
-        </p>
-        <p className="text-sm">
-          {day.weekday}, {day.long} · {room.students.length} peserta
+        <p className="mt-1 text-2xl font-bold">{sessionTime(session)} WIB</p>
+        <p className="mt-2 text-sm">
+          {day.weekday}, {day.long} · Kelas {classes.map((c) => c.classroom.name).join(', ')} ·{' '}
+          {total} peserta
         </p>
       </div>
-      {right.length ? (
-        <div className="grid grid-cols-2 gap-3">
-          {table(left, 0)}
-          {table(right, left.length)}
-        </div>
-      ) : (
-        table(left, 0)
-      )}
+      {classes.map(({ classroom, students }) => {
+        const [left, right] = splitColumns(students)
+        return (
+          <section key={classroom.id} className="mb-4 break-inside-avoid">
+            <h3 className="mb-1 text-base font-bold">
+              Kelas {classroom.name}{' '}
+              <span className="text-sm font-normal">({students.length} siswa)</span>
+            </h3>
+            {right.length ? (
+              <div className="grid grid-cols-2 gap-3">
+                {table(left, 0)}
+                {table(right, left.length)}
+              </div>
+            ) : (
+              table(left, 0)
+            )}
+          </section>
+        )
+      })}
     </article>
   )
 }

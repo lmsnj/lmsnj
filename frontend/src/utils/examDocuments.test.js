@@ -7,6 +7,8 @@ import {
   proctorSlots,
   proctorsChanged,
   roomTime,
+  sessionClasses,
+  sessionTime,
   spellNumber,
   splitColumns,
 } from './examDocuments.js'
@@ -74,4 +76,24 @@ test('daftar panjang dibagi dua kolom', () => {
   assert.equal(left.length, 15)
   assert.equal(right.length, 15)
   assert.equal(splitColumns(items.slice(0, 10))[1].length, 0)
+})
+
+test('daftar lab per sesi: kelas unik tanpa mapel, waktu sesi gabungan', () => {
+  const room = (id, name, opens, minutes) => ({
+    classroom: { id, name },
+    students: [{ id }],
+    assessment: { opens_at: opens, due_at: '2026-12-17T16:59:00Z', duration_minutes: minutes },
+  })
+  const session = {
+    rooms: [
+      room(2, 'X TKJ 1', '2026-12-17T01:00:00Z', 90),
+      room(1, 'X DKV 1', '2026-12-17T01:00:00Z', 60),
+      room(1, 'X DKV 1', '2026-12-17T01:00:00Z', 60),
+    ],
+  }
+  assert.deepEqual(
+    sessionClasses(session).map((c) => c.classroom.name),
+    ['X DKV 1', 'X TKJ 1'],
+  )
+  assert.equal(sessionTime(session), '08.00 – 09.30')
 })
