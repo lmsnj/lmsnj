@@ -2,7 +2,8 @@
 
 Satu baris per kelas-mapel yang ujian di tanggal itu:
 - yang memang dijadwalkan panitia hari itu (mapel itu dijadwalkan untuk tingkat kelasnya), atau
-- yang punya asesmen (draf/terbit) dengan hari dibuka = tanggal itu.
+- yang punya asesmen (draf/terbit) dengan hari dibuka = tanggal itu. Draf tanpa jam dibuka yang hanya bertenggat
+  hari itu tidak dihitung, kecuali kelas-mapelnya memang ujian (tetap tampil sebagai draf).
 
 Masalah yang ditandai (`issues`):
 - `missing`: tidak ada asesmen TERBIT -> siswa tidak melihat apa pun
@@ -121,8 +122,15 @@ def exam_readiness(school, date, year=None, q=""):
         )
         .order_by()
     }
+    # Draf guru tanpa jam dibuka yang hanya kebetulan bertenggat hari ini (mis. disiapkan untuk ujian lain) bukan
+    # tanda ujian; tanpa ini kelas-mapelnya muncul "belum ada asesmen terbit". Ia tetap tampil jika barisnya ada.
+    for a in todays:
+        if a.is_published or a.opens_at:
+            row_for(a.teaching_assignment.classroom, a.teaching_assignment.subject)
     for a in todays:
         ta = a.teaching_assignment
+        if (ta.classroom_id, ta.subject_id) not in rows:
+            continue
         questions = list(a.questions.all())
         counts = attempts.get(a.id, {})
         opens = _local(a.opens_at)

@@ -110,6 +110,18 @@ class ReadinessApiTests(APITestCase):
         self.assertEqual(rows["X TPTL"]["issues"], ["missing"])
         self.assertEqual(rows["X TPTL"]["assessments"], [])
 
+    def test_draft_without_open_time_due_today_is_not_an_exam(self):
+        # Draf guru (mis. "Kompetensi Keahlian") tanpa jam dibuka, kebetulan bertenggat di hari ujian lain.
+        draft = self.exam(self.classes["X RPL 1"]["pkn"], self.day, time(8), published=False)
+        draft.opens_at = None
+        draft.save()
+        self.assertEqual(self.get(q="").data["rows"], [])
+        # Jika kelas-mapel itu memang ujian hari itu, draf tetap ditampilkan di barisnya.
+        self.exam(self.classes["X RPL 1"]["pkn"], self.day, time(8), scheduled=True)
+        rows = {r["classroom"]["name"]: r for r in self.get(q="").data["rows"]}
+        self.assertEqual(rows["X RPL 1"]["issues"], [])
+        self.assertEqual(len(rows["X RPL 1"]["assessments"]), 2)
+
     def test_subject_not_examined_is_left_out(self):
         SchoolSetting.objects.create(
             school=default_school(), scope=Scope.SUBJECT, scope_id=self.classes["X RPL 1"]["pkn"].subject_id,
