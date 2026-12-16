@@ -202,3 +202,15 @@ test('nama lab singkat tetap dikenali sebagai lab jurusannya ("lab tk" = TKJ)', 
   const result = allocateLabs([kelas(1, 'XI TKJ 1', 10)], labs)
   assert.equal(result[2].entries[0].students.length, 10)
 })
+
+test('tempat dikelompokkan tanpa membedakan huruf besar/kecil', () => {
+  const room = (id, name) => ({ classroom: { id, name }, students: [{ id }], assessment: {} })
+  const groups = labGroups(
+    { rooms: [room(1, 'X DKV 1'), room(2, 'X TKJ 1')] },
+    { 1: 'Lab Putra', 2: 'lab  putra ' },
+  )
+  assert.deepEqual(
+    groups.map((g) => [g.key, g.lab, g.classes.length]),
+    [['lab putra', 'Lab Putra', 2]],
+  )
+})

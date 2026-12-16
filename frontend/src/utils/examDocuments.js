@@ -171,13 +171,19 @@ export function sessionTime(session) {
 export function labGroups(session, labs) {
   const groups = new Map()
   for (const room of session.rooms) {
-    const lab = (labs[room.classroom.id] ?? '').trim()
-    if (!groups.has(lab)) groups.set(lab, [])
-    groups.get(lab).push(room)
+    const lab = (labs[room.classroom.id] ?? '').trim().replace(/\s+/g, ' ')
+    const key = placeKey(lab)
+    if (!groups.has(key)) groups.set(key, { lab, rooms: [] })
+    groups.get(key).rooms.push(room)
   }
   return [...groups.entries()]
     .sort(([a], [b]) => (!a ? 1 : !b ? -1 : a.localeCompare(b, 'id', { numeric: true })))
-    .map(([lab, rooms]) => ({ lab, rooms, classes: sessionClasses({ rooms }) }))
+    .map(([key, { lab, rooms }]) => ({ key, lab, rooms, classes: sessionClasses({ rooms }) }))
+}
+
+/** Kunci tempat: huruf besar/kecil & spasi ganda diabaikan ("lab  putra" = "Lab Putra"). */
+export function placeKey(name) {
+  return (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
 /** Kelas yang ujian pada tanggal itu (semua sesi), untuk isian lab tiap kelas. */

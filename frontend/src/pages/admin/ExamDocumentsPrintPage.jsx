@@ -26,6 +26,7 @@ import {
   labGroups,
   labSuggestions,
   parseLabs,
+  placeKey,
   proctorSlots,
   proctorsChanged,
   roomTime,
@@ -59,13 +60,20 @@ function useStored(key, initial) {
   return [value, save]
 }
 
+/** Daftar lab sebuah tempat (kunci tanpa beda huruf besar/kecil; isian lama dengan nama asli tetap terbaca). */
+function labsText(placeLabs, place) {
+  const key = placeKey(place)
+  if (placeLabs[key] !== undefined) return placeLabs[key]
+  return Object.entries(placeLabs).find(([name]) => placeKey(name) === key)?.[1] ?? ''
+}
+
 /**
  * Lembar Daftar Siswa per Sesi untuk satu sesi: per tempat (isian kelas). Tempat yang punya daftar lab &
  * kapasitas (mis. Lab Putra = Lab RPL 15, Lab DKV 20, Lab TKJ 15) dibagi otomatis per lab (`allocateLabs`).
  */
 function labSheets(session, rooms, placeLabs) {
   return labGroups(session, rooms).flatMap((group) => {
-    const labs = group.lab ? parseLabs(placeLabs[group.lab]) : []
+    const labs = group.key ? parseLabs(labsText(placeLabs, group.lab)) : []
     if (!labs.length)
       return [
         {
@@ -101,7 +109,13 @@ function allocatedLabs(session, classroomId, rooms, placeLabs) {
 function LabPicker({ classes, labs, onChange, placeLabs, onPlaceLabs }) {
   const suggestions = labSuggestions(classes, labs)
   const filled = classes.filter((c) => (labs[c.id] ?? '').trim())
-  const places = [...new Set(filled.map((c) => labs[c.id].trim()))].sort()
+  // Satu isian per tempat (huruf besar/kecil diabaikan), nama tampil = yang pertama diketik.
+  const places = []
+  for (const c of filled) {
+    const name = labs[c.id].trim().replace(/\s+/g, ' ')
+    if (!places.some((p) => placeKey(p) === placeKey(name))) places.push(name)
+  }
+  places.sort()
   return (
     <details open className="space-y-2 text-sm">
       <summary className="cursor-pointer font-medium text-slate-700">
@@ -134,17 +148,18 @@ function LabPicker({ classes, labs, onChange, placeLabs, onPlaceLabs }) {
       {places.length > 0 && (
         <div className="grid gap-2 sm:grid-cols-2">
           {places.map((place) => {
-            const parsed = parseLabs(placeLabs[place])
+            const text = labsText(placeLabs, place)
+            const parsed = parseLabs(text)
             return (
-              <label key={place} className="block">
+              <label key={placeKey(place)} className="block">
                 <span className="mb-1 block text-xs font-medium text-slate-600">
                   Lab di {place}{' '}
                   {parsed.length > 0 &&
                     `(${parsed.length} lab, ${parsed.reduce((n, l) => n + l.capacity, 0)} komputer)`}
                 </span>
                 <input
-                  value={placeLabs[place] ?? ''}
-                  onChange={(e) => onPlaceLabs(place, e.target.value)}
+                  value={text}
+                  onChange={(e) => onPlaceLabs(placeKey(place), e.target.value)}
                   placeholder="mis. Lab RPL=15, Lab DKV=20, Lab TKJ=15 (kosong = satu lab)"
                   className={`${inputClass} ring-slate-300`}
                 />
@@ -152,7 +167,7 @@ function LabPicker({ classes, labs, onChange, placeLabs, onPlaceLabs }) {
                   <span className="mt-1 block text-xs text-brand-700">
                     Terbaca: {parsed.map((l) => `${l.name} (${l.capacity})`).join(', ')}
                   </span>
-                ) : (placeLabs[place] ?? '').trim() ? (
+                ) : text.trim() ? (
                   <span className="mt-1 block text-xs text-red-600">
                     Belum terbaca. Tulis nama lab lalu jumlah komputernya, dipisah koma: Lab RPL 15,
                     Lab DKV 20, Lab TKJ 15
@@ -388,7 +403,7 @@ export default function ExamDocumentsPrintPage() {
             </label>
           )}
         </div>
-        {kind === 'lab' && docs && (
+        {docs && (
           <LabPicker
             classes={dayClasses(docs.sessions)}
             labs={rooms}
