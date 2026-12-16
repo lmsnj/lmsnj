@@ -212,20 +212,24 @@ export function labSuggestions(classes, labs) {
 }
 
 /**
- * Daftar lab & kapasitas dari teks panitia: "Lab RPL=15, Lab DKV=20, Lab TKJ 15" -> [{ name, capacity }].
- * Lab tanpa angka diabaikan.
+ * Daftar lab & kapasitas dari teks panitia -> [{ name, capacity }]. Longgar, karena diketik bebas:
+ * "Lab RPL=15, Lab DKV: 20, lab tkj 15 komputer, Lab X (12)". Bagian tanpa angka diabaikan.
  */
 export function parseLabs(text) {
   return (text ?? '')
     .split(/[,;\n]/)
-    .map((part) => part.trim().match(/^(.*?)\s*[=:]?\s*(\d+)$/))
+    .map((part) => part.trim().match(/^(.*?)[\s:=(]*(\d+)\b.*$/))
     .filter((match) => match && match[1].trim())
     .map((match) => ({ name: match[1].trim(), capacity: Number(match[2]) }))
 }
 
-const wordIn = (text, word) =>
-  !!word &&
-  new RegExp(`(^|\\s)${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'i').test(text)
+// Lab milik jurusan: salah satu kata nama lab (selain "lab") = jurusan atau awalannya ("Lab TK" -> TKJ).
+const wordIn = (text, major) =>
+  !!major &&
+  text
+    .toUpperCase()
+    .split(/\s+/)
+    .some((word) => word !== 'LAB' && word.length >= 2 && major.toUpperCase().startsWith(word))
 
 /**
  * Bagi siswa satu sesi ke beberapa lab sesuai kapasitas (tempat duduk bebas; mapel tidak dibedakan).

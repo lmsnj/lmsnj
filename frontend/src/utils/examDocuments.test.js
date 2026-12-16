@@ -157,6 +157,11 @@ test('daftar lab & kapasitas dari teks', () => {
     { name: 'Lab TKJ', capacity: 15 },
   ])
   assert.deepEqual(parseLabs('Lab A; tanpa angka'), [])
+  assert.deepEqual(parseLabs('lab rpl 15 Komputer ,lab dkv : 20 komputer , lab tk (15)'), [
+    { name: 'lab rpl', capacity: 15 },
+    { name: 'lab dkv', capacity: 20 },
+    { name: 'lab tk', capacity: 15 },
+  ])
 })
 
 test('pembagian lab putra per sesi: kelas ke lab jurusannya, sisa dipecah, kelebihan = laptop', () => {
@@ -190,4 +195,10 @@ test('pembagian lab putra per sesi: kelas ke lab jurusannya, sisa dipecah, keleb
   // Semua siswa tetap terbagi tepat sekali.
   const ids = s1.flatMap((lab) => lab.entries.flatMap((e) => e.students.map((s) => s.id)))
   assert.equal(new Set(ids).size, 52)
+})
+
+test('nama lab singkat tetap dikenali sebagai lab jurusannya ("lab tk" = TKJ)', () => {
+  const labs = parseLabs('lab rpl 15, lab dkv 20, lab tk 15')
+  const result = allocateLabs([kelas(1, 'XI TKJ 1', 10)], labs)
+  assert.equal(result[2].entries[0].students.length, 10)
 })

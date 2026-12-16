@@ -103,7 +103,7 @@ function LabPicker({ classes, labs, onChange, placeLabs, onPlaceLabs }) {
   const filled = classes.filter((c) => (labs[c.id] ?? '').trim())
   const places = [...new Set(filled.map((c) => labs[c.id].trim()))].sort()
   return (
-    <details open={filled.length < classes.length} className="space-y-2 text-sm">
+    <details open className="space-y-2 text-sm">
       <summary className="cursor-pointer font-medium text-slate-700">
         Tempat & lab ({filled.length}/{classes.length} kelas terisi) — lembar dipisah per lab
       </summary>
@@ -148,6 +148,20 @@ function LabPicker({ classes, labs, onChange, placeLabs, onPlaceLabs }) {
                   placeholder="mis. Lab RPL=15, Lab DKV=20, Lab TKJ=15 (kosong = satu lab)"
                   className={`${inputClass} ring-slate-300`}
                 />
+                {parsed.length > 0 ? (
+                  <span className="mt-1 block text-xs text-brand-700">
+                    Terbaca: {parsed.map((l) => `${l.name} (${l.capacity})`).join(', ')}
+                  </span>
+                ) : (placeLabs[place] ?? '').trim() ? (
+                  <span className="mt-1 block text-xs text-red-600">
+                    Belum terbaca. Tulis nama lab lalu jumlah komputernya, dipisah koma: Lab RPL 15,
+                    Lab DKV 20, Lab TKJ 15
+                  </span>
+                ) : (
+                  <span className="mt-1 block text-xs text-slate-500">
+                    Kosong = {place} satu lab (tidak dibagi).
+                  </span>
+                )}
               </label>
             )
           })}
