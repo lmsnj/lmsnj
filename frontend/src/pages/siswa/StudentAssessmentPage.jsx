@@ -1,4 +1,4 @@
-import { IdCard, ShieldAlert } from 'lucide-react'
+import { IdCard, Lock, ShieldAlert } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { assessmentsApi } from '../../api/assessments'
@@ -54,12 +54,24 @@ function ResultView({ assessment, data, onRemedial }) {
             <span className="text-red-600"> · keluar halaman {attempt.violation_count}×</span>
           )}
         </p>
-        {!data.answers_revealed && assessment.show_answers && (
+        {!data.review_hidden && !data.answers_revealed && assessment.show_answers && (
           <p className="mt-2 text-xs text-slate-500">
             Kunci jawaban ditampilkan setelah tenggat lewat.
           </p>
         )}
       </section>
+
+      {data.review_hidden && (
+        <section className="rounded-xl bg-white p-5 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">
+          <p className="flex items-start gap-2">
+            <Lock className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden="true" />
+            <span>
+              Rincian soal dan jawaban Anda ditampilkan setelah ujian semua kelas selesai
+              {data.review_at && <> ({formatDate(data.review_at)})</>}.
+            </span>
+          </p>
+        </section>
+      )}
 
       <ol className="space-y-3">
         {data.questions.map((q, index, all) => {

@@ -23,6 +23,7 @@ from apps.common.files import file_response
 from apps.common.mixins import ProtectedDeleteMixin
 from apps.exams.committee import IsExamCommittee, request_is_committee
 from apps.materials.sharing import copy_targets
+from apps.school_settings.services import get_setting
 from apps.schools.context import active_school
 
 from . import (
@@ -68,6 +69,7 @@ from .services import (
     grade_answers,
     latest_attempt,
     record_violation,
+    review_opens_at,
     save_draft,
     set_published,
     start_attempt,
@@ -397,16 +399,36 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         return self._my_attempt_response(attempt)
 
     def _my_attempt_response(self, attempt):
-        # Kunci jawaban dibuka setelah tenggat terakhir (termasuk remedial), jika guru mengizinkan.
+        # Rincian (soal + jawaban + poin per soal) dan kunci baru dikirim setelah tenggat terakhir asesmen
+        # ini dan kembarannya di kelas lain (`review_opens_at`). Sebelum itu siswa hanya menerima nilai
+        # total, kecuali sekolah mengatur `ujian.rincian_hasil` = "langsung" (mis. untuk kuis latihan).
+        # Kunci tetap hanya jika guru mengizinkan (`show_answers`).
         assessment = attempt.assessment
-        reveal = assessment.show_answers and timezone.now() > assessment.last_due_at
+        assignment = assessment.teaching_assignment
+        review_at = review_opens_at(assessment)
+        past_due = timezone.now() > review_at
+        instant = (
+            get_setting(
+                assignment.classroom.school,
+                "ujian.rincian_hasil",
+                classroom=assignment.classroom,
+                subject=assignment.subject,
+            )
+            == "langsung"
+        )
+        show_review = past_due or instant
+        reveal = assessment.show_answers and past_due
         attempts = Attempt.objects.filter(assessment=assessment, student=attempt.student)
         return Response(
             {
                 "attempt": attempt_summary(attempt),
                 "result": final_result(assessment, attempts, max_score_of(assessment)),
-                "questions": answer_sheet(attempt, reveal_answers=reveal, request=self.request),
+                "questions": (
+                    answer_sheet(attempt, reveal_answers=reveal, request=self.request) if show_review else []
+                ),
                 "answers_revealed": reveal,
+                "review_hidden": not show_review,
+                "review_at": review_at,
             }
         )
 

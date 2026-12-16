@@ -138,6 +138,7 @@ class FillBlankApiTests(InteractiveApiTestBase):
         self.assertEqual(res.data["key"]["gaps"][1], ["Language"])
 
     def test_student_questions_have_no_answer_key_and_answer_is_graded(self):
+        self.instant_review()
         assessment = self.make_assessment()
         question = self.add_interactive(assessment, "fill_blank", self.SPEC)
         res = self.act(self.student, "start", assessment)

@@ -716,7 +716,10 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 - **Lembar asesmen:** soal terkunci setelah ada `Attempt`; kunci jawaban (`correct_choice`,
   `correct_choices`) hanya lewat `QuestionSerializer` (guru) — siswa memakai
   `StudentQuestionSerializer` dan `answer_sheet` membuka kunci hanya setelah tenggat jika
-  `show_answers` (`key_revealed`). Batas waktu = mulai + durasi (maks. tenggat); lewat batas tetap
+  `show_answers` (`key_revealed`). Tenggat ini = `services.review_opens_at` (tenggat terakhir asesmen
+  ini DAN kembarannya yang terbit: mapel + judul + tahun ajaran sama). Sebelum itu siswa hanya menerima
+  nilai total: `questions` kosong + `review_hidden` (soal, jawaban sendiri, poin per soal tidak dikirim,
+  agar tidak difoto & dibagikan ke kelas/sesi berikutnya), kecuali pengaturan `ujian.rincian_hasil` = "langsung". Batas waktu = mulai + durasi (maks. tenggat); lewat batas tetap
   disimpan tapi `is_late`. Esai kosong = 0, esai berisi dinilai guru; `Attempt.score` terisi setelah
   semua jawaban dinilai.
 - **Salin asesmen ke kelas lain** (`apps/assessments/sharing.py`, `pages/guru/CopyAssessmentModal.jsx`, tombol di

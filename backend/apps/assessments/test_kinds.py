@@ -110,6 +110,7 @@ class ComplexAttemptTests(KindsTestBase):
         self.assertEqual(by_id[self.category.id]["category_labels"], ["Benar", "Salah"])
 
     def test_all_correct_gets_full_points(self):
+        self.instant_review()
         res = self.submit([1, 0], [0, 1])
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
         self.assertEqual((self.points(self.multi), self.points(self.category)), (3, 4))

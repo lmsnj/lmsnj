@@ -417,3 +417,30 @@ def apply_schedule(assessments, data, user):
         for assessment in assessments:
             assessment.save(update_fields=[*fields, "scheduled_by", "updated_at"])
     return len(assessments)
+
+
+def _title_key(title):
+    return " ".join(title.lower().split())
+
+
+def review_opens_at(assessment):
+    """Sejak kapan siswa boleh melihat rincian hasil (soal, jawabannya, poin per soal) dan kunci jawaban.
+
+    = tenggat terakhir (termasuk remedial) asesmen ini DAN asesmen kembarnya yang terbit di kelas lain
+    (mapel + judul + tahun ajaran sama, mis. hasil Salin ke Kelas Lain; aturan sama dengan rekap asesmen).
+    Alasannya: soal kembar dikerjakan bergantian per sesi/kelas, jadi rincian kelas yang selesai duluan
+    bisa difoto dan dibagikan ke kelas yang belum ujian."""
+    assignment = assessment.teaching_assignment
+    classroom = assignment.classroom
+    latest = assessment.last_due_at
+    twins = Assessment.objects.filter(
+        teaching_assignment__classroom__school_id=classroom.school_id,
+        teaching_assignment__classroom__academic_year=classroom.academic_year,
+        teaching_assignment__subject_id=assignment.subject_id,
+        is_published=True,
+    ).exclude(pk=assessment.pk)
+    key = _title_key(assessment.title)
+    for twin in twins.only("title", "due_at", "remedial_attempts", "remedial_due_at"):
+        if _title_key(twin.title) == key and twin.last_due_at > latest:
+            latest = twin.last_due_at
+    return latest

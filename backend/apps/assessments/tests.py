@@ -8,6 +8,7 @@ from rest_framework.test import APITestCase
 from apps.academics.models import Classroom, Subject, TeachingAssignment
 from apps.accounts.models import Role, User
 from apps.common.testing import default_school
+from apps.school_settings.models import SchoolSetting
 
 from .models import Assessment, Attempt, Question
 
@@ -54,6 +55,12 @@ class AssessmentTestBase(APITestCase):
             assessment=assessment, order=1, kind="essay", text="Jelaskan HTML", points=8
         )
         return assessment
+
+    def instant_review(self):
+        """Rincian hasil (soal + jawaban + poin) langsung tampil setelah mengumpulkan (bawaan: setelah tenggat)."""
+        SchoolSetting.objects.create(
+            school=default_school(), scope="school", key="ujian.rincian_hasil", value="langsung"
+        )
 
     def act(self, user, name, assessment, method="post", data=None):
         self.client.force_authenticate(user)
@@ -145,6 +152,7 @@ class StudentFlowTests(AssessmentTestBase):
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_submit_auto_grades_choice_and_teacher_grades_essay(self):
+        self.instant_review()
         assessment = self.make_assessment()
         self.act(self.student, "start", assessment)
         answers = [

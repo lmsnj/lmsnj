@@ -242,6 +242,22 @@ SETTINGS = [
         "Bimbingan dan Konseling: mapel itu tidak dihitung di Rekap Soal Guru, Rekap Peserta Ujian, dan "
         "Kesiapan Ujian. Asesmen mapel itu tidak dihapus.",
     ),
+    Setting(
+        "ujian.rincian_hasil",
+        "ujian",
+        "Rincian hasil untuk siswa",
+        "choice",
+        "setelah_tenggat",
+        scopes=(S, C, M, K),
+        options=(
+            ("setelah_tenggat", "Setelah tenggat semua kelas (siswa hanya melihat nilai total dulu)"),
+            ("langsung", "Langsung setelah mengumpulkan"),
+        ),
+        help="Rincian = soal, jawaban siswa, dan poin per soal. Jika ditampilkan langsung, siswa yang selesai "
+        "duluan tahu jawaban mana yang benar dan bisa membagikannya ke teman yang belum ujian. Tenggat dihitung "
+        "dari asesmen kembar (mapel + judul + tahun ajaran sama) di semua kelas. Kunci jawaban tetap baru dibuka "
+        "setelah tenggat, dan hanya jika guru mengizinkan.",
+    ),
     # --- Kategori mapel & mode kelas (Tahap 2) ---
     Setting(
         "kelas.mode_default",
