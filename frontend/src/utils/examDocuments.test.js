@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   MANUAL,
+  allocateLabs,
+  parseLabs,
   attendance,
   dateParts,
   dayClasses,
@@ -131,4 +133,61 @@ test('jurusan dari nama kelas & saran nama lab', () => {
     }),
     ['Lab RPL', 'Lab DKV', 'Lab Putra', 'Lab Putri', 'Lab Atas'],
   )
+})
+
+const people = (n, prefix) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `${prefix}${i}`,
+    full_name: `${prefix} ${String(i).padStart(2, '0')}`,
+  }))
+const kelas = (id, name, n) => ({ classroom: { id, name }, students: people(n, name) })
+const LABS = parseLabs('Lab RPL=15, Lab DKV=20, Lab TKJ 15')
+const summary = (result) =>
+  Object.fromEntries(
+    result.map((lab) => [
+      lab.name,
+      [lab.entries.map((e) => `${e.classroom.name}:${e.students.length}`).join(' '), lab.over],
+    ]),
+  )
+
+test('daftar lab & kapasitas dari teks', () => {
+  assert.deepEqual(LABS, [
+    { name: 'Lab RPL', capacity: 15 },
+    { name: 'Lab DKV', capacity: 20 },
+    { name: 'Lab TKJ', capacity: 15 },
+  ])
+  assert.deepEqual(parseLabs('Lab A; tanpa angka'), [])
+})
+
+test('pembagian lab putra per sesi: kelas ke lab jurusannya, sisa dipecah, kelebihan = laptop', () => {
+  // Sesi 1: 52 siswa, 50 komputer.
+  const s1 = allocateLabs(
+    [kelas(1, 'X DKV 1', 11), kelas(2, 'X RPL 1', 16), kelas(3, 'X TKJ 1', 25)],
+    LABS,
+  )
+  assert.deepEqual(summary(s1), {
+    'Lab RPL': ['X RPL 1:16', 1],
+    'Lab DKV': ['X DKV 1:11 X TKJ 1:9', 0],
+    'Lab TKJ': ['X TKJ 1:16', 1],
+  })
+  // Sesi 2: XI TKJ 1 (34) dipecah ke Lab TKJ, Lab RPL, dan sisa tempat Lab DKV.
+  const s2 = allocateLabs([kelas(7, 'XI DKV 1', 18), kelas(8, 'XI TKJ 1', 34)], LABS)
+  assert.deepEqual(summary(s2), {
+    'Lab RPL': ['XI TKJ 1:15', 0],
+    'Lab DKV': ['XI DKV 1:18 XI TKJ 1:2', 0],
+    'Lab TKJ': ['XI TKJ 1:17', 2],
+  })
+  // Sesi 3: 49 siswa, kelas TPTL tanpa lab jurusan masuk utuh ke lab yang paling pas.
+  const s3 = allocateLabs(
+    [kelas(4, 'X TPTL', 11), kelas(5, 'XI RPL 1', 24), kelas(6, 'XI TPTL', 14)],
+    LABS,
+  )
+  assert.deepEqual(summary(s3), {
+    'Lab RPL': ['XI RPL 1:15', 0],
+    'Lab DKV': ['X TPTL:11 XI RPL 1:9', 0],
+    'Lab TKJ': ['XI TPTL:14', 0],
+  })
+  // Semua siswa tetap terbagi tepat sekali.
+  const ids = s1.flatMap((lab) => lab.entries.flatMap((e) => e.students.map((s) => s.id)))
+  assert.equal(new Set(ids).size, 52)
 })

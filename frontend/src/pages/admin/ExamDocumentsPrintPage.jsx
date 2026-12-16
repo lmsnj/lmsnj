@@ -22,9 +22,10 @@ import {
   dateParts,
   dayClasses,
   filterSessions,
+  allocateLabs,
   labGroups,
   labSuggestions,
-  majorOf,
+  parseLabs,
   proctorSlots,
   proctorsChanged,
   roomTime,
@@ -58,35 +59,65 @@ function useStored(key, initial) {
   return [value, save]
 }
 
-/** Isian lab tiap kelas (sekali saja, diingat di browser ini); daftar per sesi dipisah per lab. */
-function LabPicker({ classes, labs, onChange, onFill }) {
+/**
+ * Lembar Daftar Siswa per Sesi untuk satu sesi: per tempat (isian kelas). Tempat yang punya daftar lab &
+ * kapasitas (mis. Lab Putra = Lab RPL 15, Lab DKV 20, Lab TKJ 15) dibagi otomatis per lab (`allocateLabs`).
+ */
+function labSheets(session, rooms, placeLabs) {
+  return labGroups(session, rooms).flatMap((group) => {
+    const labs = group.lab ? parseLabs(placeLabs[group.lab]) : []
+    if (!labs.length)
+      return [
+        {
+          place: group.lab,
+          title: group.lab,
+          rooms: group.rooms,
+          entries: group.classes.map((c) => ({ ...c, total: c.students.length })),
+        },
+      ]
+    return allocateLabs(group.classes, labs)
+      .filter((lab) => lab.entries.length)
+      .map((lab) => ({ place: group.lab, title: lab.name, rooms: group.rooms, ...lab }))
+  })
+}
+
+/** Lab hasil pembagian otomatis untuk satu kelas di sesinya ("Lab RPL (15), Lab TKJ (1)"), atau null. */
+function allocatedLabs(session, classroomId, rooms, placeLabs) {
+  const sheets = labSheets(session, rooms, placeLabs).filter((sheet) => sheet.capacity)
+  const parts = sheets
+    .map((sheet) => [
+      sheet.title,
+      sheet.entries.find((e) => e.classroom.id === classroomId)?.students.length ?? 0,
+    ])
+    .filter(([, count]) => count)
+  if (!parts.length) return null
+  return parts.length === 1 ? parts[0][0] : parts.map(([lab, n]) => `${lab} (${n})`).join(', ')
+}
+
+/**
+ * Isian tempat ujian tiap kelas (sekali saja, diingat di browser ini), lalu daftar lab & kapasitas di tiap
+ * tempat bila tempat itu punya beberapa lab. Tanpa daftar lab = satu lembar per tempat.
+ */
+function LabPicker({ classes, labs, onChange, placeLabs, onPlaceLabs }) {
   const suggestions = labSuggestions(classes, labs)
-  const empty = classes.filter((c) => !(labs[c.id] ?? '').trim())
-  // Isi cepat: kelas yang masih kosong diberi "Lab <jurusan>" (mis. XI TKJ 1 -> Lab TKJ), lalu dikoreksi
-  // seperlunya (mis. rombel putri -> Lab Putri).
-  const fillByMajor = () =>
-    onFill(Object.fromEntries(empty.map((c) => [c.id, `Lab ${majorOf(c.name)}`])))
+  const filled = classes.filter((c) => (labs[c.id] ?? '').trim())
+  const places = [...new Set(filled.map((c) => labs[c.id].trim()))].sort()
   return (
-    <details open={classes.some((c) => !(labs[c.id] ?? '').trim())} className="text-sm">
+    <details open={filled.length < classes.length} className="space-y-2 text-sm">
       <summary className="cursor-pointer font-medium text-slate-700">
-        Lab tiap kelas ({classes.filter((c) => (labs[c.id] ?? '').trim()).length}/{classes.length}{' '}
-        terisi) — lembar dipisah per lab
+        Tempat & lab ({filled.length}/{classes.length} kelas terisi) — lembar dipisah per lab
       </summary>
-      <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-        Ketik atau pilih dari daftar (mis. Lab RPL, Lab DKV, Lab TKJ, Lab Putri). Diingat di browser
-        ini.
-        {empty.length > 0 && (
-          <Button size="sm" variant="secondary" onClick={fillByMajor}>
-            Isi {empty.length} yang kosong sesuai jurusan
-          </Button>
-        )}
+      <p className="mt-2 text-xs text-slate-500">
+        1) Isi tempat tiap kelas (mis. Lab Putra / Lab Putri). 2) Jika satu tempat punya beberapa
+        lab, isi daftar lab & jumlah komputernya: siswa dibagi otomatis, kelas masuk dulu ke lab
+        jurusannya, kelebihan ditandai pakai laptop. Diingat di browser ini.
       </p>
       <datalist id="lab-options">
         {suggestions.map((lab) => (
           <option key={lab} value={lab} />
         ))}
       </datalist>
-      <div className="mt-2 grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-4">
         {classes.map((c) => (
           <label key={c.id} className="flex items-center gap-2">
             <span className="w-24 shrink-0 text-slate-700">{c.name}</span>
@@ -94,12 +125,34 @@ function LabPicker({ classes, labs, onChange, onFill }) {
               list="lab-options"
               value={labs[c.id] ?? ''}
               onChange={(e) => onChange(c.id, e.target.value)}
-              placeholder="mis. Lab RPL"
+              placeholder="mis. Lab Putra"
               className={`${inputClass} ring-slate-300`}
             />
           </label>
         ))}
       </div>
+      {places.length > 0 && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {places.map((place) => {
+            const parsed = parseLabs(placeLabs[place])
+            return (
+              <label key={place} className="block">
+                <span className="mb-1 block text-xs font-medium text-slate-600">
+                  Lab di {place}{' '}
+                  {parsed.length > 0 &&
+                    `(${parsed.length} lab, ${parsed.reduce((n, l) => n + l.capacity, 0)} komputer)`}
+                </span>
+                <input
+                  value={placeLabs[place] ?? ''}
+                  onChange={(e) => onPlaceLabs(place, e.target.value)}
+                  placeholder="mis. Lab RPL=15, Lab DKV=20, Lab TKJ=15 (kosong = satu lab)"
+                  className={`${inputClass} ring-slate-300`}
+                />
+              </label>
+            )
+          })}
+        </div>
+      )}
     </details>
   )
 }
@@ -130,6 +183,8 @@ export default function ExamDocumentsPrintPage() {
   const [rooms, setRooms] = useStored(`${prefix}.rooms`, {})
   const [choices, setChoices] = useStored(`${prefix}.proctors`, {})
   const [chair, setChair] = useStored(`${prefix}.chair`, { name: '', nip: '' })
+  // Lab & kapasitas di tiap tempat (mis. "Lab Putra" -> "Lab RPL=15, Lab DKV=20, Lab TKJ=15").
+  const [placeLabs, setPlaceLabs] = useStored(`${prefix}.placeLabs`, {})
   const [examName, setExamName] = useState('')
   const [fromData, setFromData] = useState(false)
   const [showUsername, setShowUsername] = useState(false)
@@ -181,8 +236,13 @@ export default function ExamDocumentsPrintPage() {
     name,
     year: docs.academic_year,
     head: data.head,
-    roomName: rooms[room.classroom.id] ?? '',
-    onRoomName: (value) => setRooms({ ...rooms, [room.classroom.id]: value }),
+    // Kelas yang dibagi otomatis ke beberapa lab: ruangnya = lab hasil pembagian (tidak diketik).
+    ...(allocatedLabs(session, room.classroom.id, rooms, placeLabs)
+      ? { roomName: allocatedLabs(session, room.classroom.id, rooms, placeLabs), onRoomName: null }
+      : {
+          roomName: rooms[room.classroom.id] ?? '',
+          onRoomName: (value) => setRooms({ ...rooms, [room.classroom.id]: value }),
+        }),
     fill: fromData && room.assessment.started,
   })
   const signProps = (room) => ({
@@ -319,7 +379,8 @@ export default function ExamDocumentsPrintPage() {
             classes={dayClasses(docs.sessions)}
             labs={rooms}
             onChange={(id, value) => setRooms({ ...rooms, [id]: value })}
-            onFill={(filled) => setRooms({ ...rooms, ...filled })}
+            placeLabs={placeLabs}
+            onPlaceLabs={(place, text) => setPlaceLabs({ ...placeLabs, [place]: text })}
           />
         )}
         {notice.text && <Alert type={notice.type}>{notice.text}</Alert>}
@@ -346,11 +407,11 @@ export default function ExamDocumentsPrintPage() {
         {data &&
           kind === 'lab' &&
           sessions.map((session) =>
-            labGroups(session, rooms).map((group) => (
+            labSheets(session, rooms, placeLabs).map((sheet) => (
               <LabSheet
-                key={`${session.time}-${group.lab}`}
+                key={`${session.time}-${sheet.place}-${sheet.title}`}
                 session={session}
-                group={group}
+                sheet={sheet}
                 day={day}
                 name={name}
                 year={docs.academic_year}
@@ -412,6 +473,7 @@ function CompactHead({ head }) {
 }
 
 function RoomInput({ value, onChange }) {
+  if (!onChange) return <span className="font-semibold">{value}</span>
   return (
     <input
       aria-label="Ruang / lab"
@@ -642,13 +704,12 @@ function DottedLines({ count }) {
 }
 
 /**
- * Daftar siswa untuk ditempel di lab: satu lembar per SESI per LAB (tempat duduk di lab bebas; tanpa mapel),
- * siswa per kelas. Lab tiap kelas diisi panitia (LabPicker).
- * Kelas dengan >24 siswa dibagi dua kolom; setiap kelas tidak dipotong di tengah halaman bila muat.
+ * Daftar siswa untuk ditempel di lab: satu lembar per SESI per LAB (tempat duduk bebas; tanpa mapel), siswa
+ * per kelas. Kelas yang dipecah ke beberapa lab ditulis "N dari total siswa".
  */
-function LabSheet({ session, group, day, name, year, head, showUsername }) {
-  const { classes } = group
-  const total = classes.reduce((sum, c) => sum + c.students.length, 0)
+function LabSheet({ session, sheet, day, name, year, head, showUsername }) {
+  const { entries } = sheet
+  const total = entries.reduce((sum, e) => sum + e.students.length, 0)
   const table = (students, offset) => (
     <table className="w-full border-collapse text-[13px]">
       <thead>
@@ -679,26 +740,37 @@ function LabSheet({ session, group, day, name, year, head, showUsername }) {
       </p>
       <div className="my-4 rounded-xl border-4 border-slate-900 p-4 text-center">
         <p className="text-5xl font-extrabold tracking-wide uppercase">{sessionLabel(session)}</p>
-        <p className="mt-1 text-2xl font-bold">{sessionTime(group)} WIB</p>
-        {group.lab ? (
-          <p className="mt-2 text-3xl font-extrabold uppercase">{group.lab}</p>
+        <p className="mt-1 text-2xl font-bold">{sessionTime(sheet)} WIB</p>
+        {sheet.title ? (
+          <p className="mt-2 text-3xl font-extrabold uppercase">{sheet.title}</p>
         ) : (
           <p className="mt-2 text-sm text-red-600 print:hidden">
-            Lab kelas-kelas ini belum diisi (isi di bagian “Lab tiap kelas” di atas).
+            Tempat kelas-kelas ini belum diisi (isi di bagian “Tempat & lab” di atas).
           </p>
         )}
+        {sheet.capacity && sheet.place !== sheet.title && (
+          <p className="text-sm uppercase">{sheet.place}</p>
+        )}
         <p className="mt-2 text-sm">
-          {day.weekday}, {day.long} · Kelas {classes.map((c) => c.classroom.name).join(', ')} ·{' '}
+          {day.weekday}, {day.long} · Kelas {entries.map((e) => e.classroom.name).join(', ')} ·{' '}
           {total} peserta
+          {sheet.capacity ? ` · ${sheet.capacity} komputer` : ''}
+          {sheet.over ? ` · ${sheet.over} siswa memakai laptop` : ''}
         </p>
       </div>
-      {classes.map(({ classroom, students }) => {
+      {entries.map(({ classroom, students, total: classSize }) => {
         const [left, right] = splitColumns(students)
         return (
           <section key={classroom.id} className="mb-4 break-inside-avoid">
             <h3 className="mb-1 text-base font-bold">
               Kelas {classroom.name}{' '}
-              <span className="text-sm font-normal">({students.length} siswa)</span>
+              <span className="text-sm font-normal">
+                (
+                {students.length < classSize
+                  ? `${students.length} dari ${classSize}`
+                  : students.length}{' '}
+                siswa)
+              </span>
             </h3>
             {right.length ? (
               <div className="grid grid-cols-2 gap-3">

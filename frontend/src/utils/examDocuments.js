@@ -210,3 +210,104 @@ export function labSuggestions(classes, labs) {
     ]),
   ].filter(Boolean)
 }
+
+/**
+ * Daftar lab & kapasitas dari teks panitia: "Lab RPL=15, Lab DKV=20, Lab TKJ 15" -> [{ name, capacity }].
+ * Lab tanpa angka diabaikan.
+ */
+export function parseLabs(text) {
+  return (text ?? '')
+    .split(/[,;\n]/)
+    .map((part) => part.trim().match(/^(.*?)\s*[=:]?\s*(\d+)$/))
+    .filter((match) => match && match[1].trim())
+    .map((match) => ({ name: match[1].trim(), capacity: Number(match[2]) }))
+}
+
+const wordIn = (text, word) =>
+  !!word &&
+  new RegExp(`(^|\\s)${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'i').test(text)
+
+/**
+ * Bagi siswa satu sesi ke beberapa lab sesuai kapasitas (tempat duduk bebas; mapel tidak dibedakan).
+ * 1) Kelas masuk dulu ke lab jurusannya (nama lab memuat jurusan, mis. "Lab TKJ" untuk XI TKJ 1) sebanyak muat.
+ * 2) Sisanya (urut terbesar) masuk utuh ke lab yang paling pas; jika tidak ada yang muat, dipecah ke lab
+ *    dengan sisa tempat terbanyak.
+ * 3) Yang tetap tidak kebagian komputer ditaruh di lab tempat kelasnya paling banyak (`over` = pakai laptop).
+ * Siswa tetap urut nama dalam kelasnya. Hasil: [{ name, capacity, over, entries: [{ classroom, students, total }] }].
+ */
+export function allocateLabs(classes, labs) {
+  const left = new Map(labs.map((lab) => [lab.name, lab.capacity]))
+  const placed = new Map(labs.map((lab) => [lab.name, []]))
+  const put = (lab, classroom, students, total) => {
+    placed.get(lab).push({ classroom, students, total })
+    left.set(lab, left.get(lab) - students.length)
+  }
+  const pending = []
+  const bySize = [...classes].sort((a, b) => b.students.length - a.students.length)
+  for (const { classroom, students } of bySize) {
+    const own = labs.find((lab) => wordIn(lab.name, majorOf(classroom.name)))
+    const take = own ? Math.min(students.length, Math.max(left.get(own.name), 0)) : 0
+    if (take) put(own.name, classroom, students.slice(0, take), students.length)
+    if (take < students.length)
+      pending.push({ classroom, students: students.slice(take), total: students.length })
+  }
+  pending.sort((a, b) => b.students.length - a.students.length)
+  for (const chunk of pending) {
+    let rest = chunk.students
+    const fits = labs
+      .filter((lab) => left.get(lab.name) >= rest.length)
+      .sort((a, b) => left.get(a.name) - left.get(b.name))
+    if (fits.length) {
+      put(fits[0].name, chunk.classroom, rest, chunk.total)
+      continue
+    }
+    for (;;) {
+      const roomy = labs
+        .filter((lab) => left.get(lab.name) > 0)
+        .sort((a, b) => left.get(b.name) - left.get(a.name))[0]
+      if (!roomy || !rest.length) break
+      const take = Math.min(rest.length, left.get(roomy.name))
+      put(roomy.name, chunk.classroom, rest.slice(0, take), chunk.total)
+      rest = rest.slice(take)
+    }
+    if (rest.length) {
+      // Tidak ada komputer tersisa: ke lab tempat kelasnya paling banyak, utamakan lab jurusannya (pakai laptop).
+      const major = majorOf(chunk.classroom.name)
+      const home =
+        labs
+          .map((lab) => ({
+            lab,
+            count: placed
+              .get(lab.name)
+              .filter((e) => e.classroom.id === chunk.classroom.id)
+              .reduce((sum, e) => sum + e.students.length, 0),
+          }))
+          .sort(
+            (a, b) =>
+              b.count - a.count ||
+              wordIn(b.lab.name, major) - wordIn(a.lab.name, major) ||
+              b.lab.capacity - a.lab.capacity,
+          )[0]?.lab ?? labs[0]
+      put(home.name, chunk.classroom, rest, chunk.total)
+    }
+  }
+  return labs.map((lab) => {
+    // Potongan kelas yang sama di lab yang sama digabung, urut nama kelas.
+    const merged = new Map()
+    for (const entry of placed.get(lab.name)) {
+      const prev = merged.get(entry.classroom.id)
+      merged.set(
+        entry.classroom.id,
+        prev ? { ...prev, students: [...prev.students, ...entry.students] } : entry,
+      )
+    }
+    const entries = [...merged.values()]
+      .map((e) => ({
+        ...e,
+        students: [...e.students].sort((a, b) => a.full_name.localeCompare(b.full_name, 'id')),
+      }))
+      .sort((a, b) => a.classroom.name.localeCompare(b.classroom.name, 'id', { numeric: true }))
+    const count = entries.reduce((sum, e) => sum + e.students.length, 0)
+    return { ...lab, over: Math.max(count - lab.capacity, 0), entries }
+  })
+}
