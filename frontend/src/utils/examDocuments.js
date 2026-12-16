@@ -187,3 +187,26 @@ export function dayClasses(sessions) {
     for (const room of session.rooms) byId.set(room.classroom.id, room.classroom)
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }))
 }
+
+/** Jurusan dari nama kelas: tanpa tingkat (kata pertama) dan nomor rombel. "XI TKJ 1" -> "TKJ". */
+export function majorOf(name) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(1)
+    .filter((word) => !/^\d+$/.test(word))
+    .join(' ')
+}
+
+/** Saran nama lab: "Lab <jurusan>" untuk jurusan kelas hari itu, lab putra/putri, dan yang pernah diketik. */
+export function labSuggestions(classes, labs) {
+  const majors = classes.map((c) => majorOf(c.name)).filter(Boolean)
+  return [
+    ...new Set([
+      ...majors.map((m) => `Lab ${m}`),
+      'Lab Putra',
+      'Lab Putri',
+      ...Object.values(labs).map((lab) => lab.trim()),
+    ]),
+  ].filter(Boolean)
+}

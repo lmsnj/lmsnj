@@ -6,6 +6,8 @@ import {
   dateParts,
   dayClasses,
   labGroups,
+  labSuggestions,
+  majorOf,
   proctorSlots,
   proctorsChanged,
   roomTime,
@@ -117,5 +119,16 @@ test('daftar per sesi dipisah per lab; kelas tanpa lab terakhir', () => {
   assert.deepEqual(
     dayClasses([session, { rooms: [room(1, 'X DKV 1')] }]).map((c) => c.name),
     ['X DKV 1', 'X DKV 2', 'X DPB', 'X TKJ 1'],
+  )
+})
+
+test('jurusan dari nama kelas & saran nama lab', () => {
+  assert.equal(majorOf('XI TKJ 1'), 'TKJ')
+  assert.equal(majorOf('X APHPi'), 'APHPi')
+  assert.deepEqual(
+    labSuggestions([{ name: 'X RPL 1' }, { name: 'XI RPL 2' }, { name: 'X DKV 1' }], {
+      9: 'Lab Atas ',
+    }),
+    ['Lab RPL', 'Lab DKV', 'Lab Putra', 'Lab Putri', 'Lab Atas'],
   )
 })

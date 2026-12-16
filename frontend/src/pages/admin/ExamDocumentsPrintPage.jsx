@@ -23,6 +23,8 @@ import {
   dayClasses,
   filterSessions,
   labGroups,
+  labSuggestions,
+  majorOf,
   proctorSlots,
   proctorsChanged,
   roomTime,
@@ -57,16 +59,28 @@ function useStored(key, initial) {
 }
 
 /** Isian lab tiap kelas (sekali saja, diingat di browser ini); daftar per sesi dipisah per lab. */
-function LabPicker({ classes, labs, onChange }) {
-  const suggestions = [
-    ...new Set(['Lab Putra', 'Lab Putri', ...Object.values(labs)].filter(Boolean)),
-  ]
+function LabPicker({ classes, labs, onChange, onFill }) {
+  const suggestions = labSuggestions(classes, labs)
+  const empty = classes.filter((c) => !(labs[c.id] ?? '').trim())
+  // Isi cepat: kelas yang masih kosong diberi "Lab <jurusan>" (mis. XI TKJ 1 -> Lab TKJ), lalu dikoreksi
+  // seperlunya (mis. rombel putri -> Lab Putri).
+  const fillByMajor = () =>
+    onFill(Object.fromEntries(empty.map((c) => [c.id, `Lab ${majorOf(c.name)}`])))
   return (
     <details open={classes.some((c) => !(labs[c.id] ?? '').trim())} className="text-sm">
       <summary className="cursor-pointer font-medium text-slate-700">
         Lab tiap kelas ({classes.filter((c) => (labs[c.id] ?? '').trim()).length}/{classes.length}{' '}
         terisi) — lembar dipisah per lab
       </summary>
+      <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        Ketik atau pilih dari daftar (mis. Lab RPL, Lab DKV, Lab TKJ, Lab Putri). Diingat di browser
+        ini.
+        {empty.length > 0 && (
+          <Button size="sm" variant="secondary" onClick={fillByMajor}>
+            Isi {empty.length} yang kosong sesuai jurusan
+          </Button>
+        )}
+      </p>
       <datalist id="lab-options">
         {suggestions.map((lab) => (
           <option key={lab} value={lab} />
@@ -80,7 +94,7 @@ function LabPicker({ classes, labs, onChange }) {
               list="lab-options"
               value={labs[c.id] ?? ''}
               onChange={(e) => onChange(c.id, e.target.value)}
-              placeholder="mis. Lab Putra"
+              placeholder="mis. Lab RPL"
               className={`${inputClass} ring-slate-300`}
             />
           </label>
@@ -305,6 +319,7 @@ export default function ExamDocumentsPrintPage() {
             classes={dayClasses(docs.sessions)}
             labs={rooms}
             onChange={(id, value) => setRooms({ ...rooms, [id]: value })}
+            onFill={(filled) => setRooms({ ...rooms, ...filled })}
           />
         )}
         {notice.text && <Alert type={notice.type}>{notice.text}</Alert>}
