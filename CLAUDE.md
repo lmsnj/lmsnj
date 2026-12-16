@@ -801,6 +801,16 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   unduhan CSV dari browser (`utils/csv.js`). **Bagikan ke Grup WA** (`RecapShareModal`): teks WA (`collectionShareText`/
   `participationShareText`, bisa diedit, Salin / `wa.me/?text=` pilih grup) + Unduh PDF = halaman cetak ber-kop
   `/cetak/rekap-ujian?jenis=soal|peserta&q=&year=&grade=&subject=&status=` (`ExamRecapPrintPage`, kop dari Kop Surat Monitoring).
+- **Dokumen ujian** (`apps/assessments/exam_documents.py`, halaman `/cetak/dokumen-ujian?tanggal=&q=&jenis=hadir|berita|lab&sesi=`
+  = `ExamDocumentsPrintPage`, tombol "Cetak Dokumen Ujian" di panel Kesiapan Ujian; panitia, baca saja; fungsi murni
+  `utils/examDocuments.js`): satu halaman per ruang = asesmen kelas-mapel yang dibuka di tanggal itu (terbit; jika belum
+  ada yang terbit, draf jadwal panitia), dikelompokkan per sesi. Nomor sesi tetap = urutan jam dibuka di jadwal panitia
+  (judul `q`, tahun ajaran sama), jadi 09.15 tetap "Sesi 2" walau hari itu tanpa sesi 08.00. Daftar Hadir (tanda tangan
+  zig-zag), Berita Acara (kalimat terbilang, kop Kop Surat, Ketua Panitia opsional), Daftar Siswa per Lab (ditempel,
+  >24 siswa = 2 kolom, username opsional). Pengawas = `Assessment.proctors`; di lembar bisa diganti guru lain / dikosongkan
+  (tulis tangan) / ditambah kolom, pilihan diingat di localStorage per asesmen, dan bisa "Simpan sebagai pengawas di
+  sistem" (bulk-settings `proctors`, agar pengganti bisa membuka panel pengawas). Nama ruang/lab per kelas diketik di
+  lembar (localStorage). "Isi kehadiran dari data ujian" (sesi yang sudah dimulai): punya pengerjaan = hadir.
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan
@@ -949,6 +959,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/assessments/{id}/results-export/?file=xlsx\|csv` | Guru pengampu/admin: unduh rekap nilai (`export.py`; data sama dengan `results`, + nilai per soal) |
 | GET    | `/api/assessments/question-collection/`, `/api/assessments/participation/` (`q`, `year`) | Admin (panitia): rekap soal guru per kelas-mapel / siswa ikut & belum ikut asesmen terbit |
 | GET    | `/api/assessments/readiness/` (`date` YYYY-MM-DD, bawaan hari ini; `q`, `year`) | Panitia ujian: Kesiapan Ujian per kelas-mapel (baca saja) |
+| GET    | `/api/assessments/exam-documents/` (`date`, `q`, `year`) | Panitia ujian: ruang per sesi + siswa (status hadir), pengawas, daftar guru (Daftar Hadir, Berita Acara, Daftar Lab) |
 | POST   | `/api/assessments/publish/` (`assessments: [id]`, `publish`) | Admin (panitia): terbitkan / jadikan draf sekaligus |
 | GET/POST | `/api/assessments/schedule/import-template/`, `/api/assessments/schedule/import/` (multipart `file`, `dry_run`) | Admin (panitia): jadwal & terbit lewat Excel |
 | POST   | `/api/assessments/bulk-settings/` (`assessments: [id]`, `settings: {field: nilai}`) | Admin (panitia): pengaturan ujian banyak asesmen sekaligus |

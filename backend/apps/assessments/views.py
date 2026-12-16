@@ -25,7 +25,17 @@ from apps.exams.committee import IsExamCommittee, request_is_committee
 from apps.materials.sharing import copy_targets
 from apps.schools.context import active_school
 
-from . import bulk_settings, exam_recap, interactive, proctoring, readiness, schedule_excel, sharing, shuffle
+from . import (
+    bulk_settings,
+    exam_documents,
+    exam_recap,
+    interactive,
+    proctoring,
+    readiness,
+    schedule_excel,
+    sharing,
+    shuffle,
+)
 from .export import XLSX_CONTENT_TYPE, export_filename, results_csv, results_rows, results_xlsx
 from .images import image_error, read_zip, save_image
 from .models import Assessment, Attempt, ImageSlot, Question, QuestionImage, QuestionKind
@@ -482,6 +492,22 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             raise ValidationError({"date": "Format tanggal harus YYYY-MM-DD."})
         return Response(
             readiness.exam_readiness(active_school(request), day, params.get("year"), params.get("q", ""))
+        )
+
+    @action(detail=False, url_path="exam-documents", permission_classes=[IsExamCommittee])
+    def documents(self, request):
+        """Dokumen ujian (panitia): ruang ujian per sesi pada `?date=` (bawaan hari ini) + daftar siswa,
+        kehadiran, dan pengawas, untuk Daftar Hadir, Berita Acara, Daftar Siswa per Lab. `?q=`, `?year=`."""
+        params = request.query_params
+        raw = params.get("date")
+        try:
+            day = date.fromisoformat(raw) if raw else timezone.localdate()
+        except ValueError:
+            raise ValidationError({"date": "Format tanggal harus YYYY-MM-DD."})
+        return Response(
+            exam_documents.exam_documents(
+                active_school(request), day, params.get("year"), params.get("q", "")
+            )
         )
 
     @action(detail=False, permission_classes=[IsAdminOrTeacher])

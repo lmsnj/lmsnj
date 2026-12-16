@@ -1,0 +1,139 @@
+// Dokumen ujian panitia (Daftar Hadir, Berita Acara, Daftar Siswa per Lab): fungsi murni.
+// Data dari GET /api/assessments/exam-documents/ (apps/assessments/exam_documents.py).
+
+export const DOCUMENT_KINDS = [
+  { id: 'hadir', label: 'Daftar Hadir' },
+  { id: 'berita', label: 'Berita Acara' },
+  { id: 'lab', label: 'Daftar Siswa per Lab' },
+]
+
+// Pilihan "tulis tangan": nama pengawas dikosongkan agar pengawas pengganti menulis namanya sendiri.
+export const MANUAL = 'manual'
+
+const DAYS = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+const MONTHS = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+]
+const UNITS = [
+  '',
+  'satu',
+  'dua',
+  'tiga',
+  'empat',
+  'lima',
+  'enam',
+  'tujuh',
+  'delapan',
+  'sembilan',
+  'sepuluh',
+  'sebelas',
+]
+
+/** Angka 0-9999 dalam kata Bahasa Indonesia (untuk kalimat berita acara). */
+export function spellNumber(n) {
+  if (n === 0) return 'nol'
+  if (n < 12) return UNITS[n]
+  if (n < 20) return `${UNITS[n - 10]} belas`
+  if (n < 100) {
+    const rest = n % 10
+    return `${UNITS[Math.floor(n / 10)]} puluh${rest ? ` ${UNITS[rest]}` : ''}`
+  }
+  if (n < 1000) {
+    const head = n < 200 ? 'seratus' : `${UNITS[Math.floor(n / 100)]} ratus`
+    return n % 100 ? `${head} ${spellNumber(n % 100)}` : head
+  }
+  const head = n < 2000 ? 'seribu' : `${spellNumber(Math.floor(n / 1000))} ribu`
+  return n % 1000 ? `${head} ${spellNumber(n % 1000)}` : head
+}
+
+/** Bagian tanggal 'YYYY-MM-DD': hari, tanggal panjang, dan versi terbilang. */
+export function dateParts(key) {
+  const [year, month, day] = key.split('-').map(Number)
+  const weekday = DAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
+  return {
+    weekday,
+    long: `${day} ${MONTHS[month - 1]} ${year}`,
+    words: {
+      day: spellNumber(day),
+      month: MONTHS[month - 1],
+      year: spellNumber(year),
+    },
+  }
+}
+
+/** Jam HH.MM di zona sekolah dari waktu ISO. */
+export function clock(iso) {
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+    .format(new Date(iso))
+    .replace(':', '.')
+}
+
+export function sessionLabel(session) {
+  return session.number ? `Sesi ${session.number}` : `Pukul ${session.time}`
+}
+
+/** Waktu ruang: jam dibuka sampai jam dibuka + durasi (maks. tenggat). */
+export function roomTime(assessment) {
+  const opens = new Date(assessment.opens_at)
+  const due = new Date(assessment.due_at)
+  const byDuration = assessment.duration_minutes
+    ? new Date(opens.getTime() + assessment.duration_minutes * 60000)
+    : due
+  const end = byDuration < due ? byDuration : due
+  return `${clock(assessment.opens_at)} – ${clock(end.toISOString())}`
+}
+
+/** Kehadiran ruang dari data ujian: punya pengerjaan = hadir. */
+export function attendance(students) {
+  const absent = students.filter((s) => s.status === 'absent')
+  return { total: students.length, present: students.length - absent.length, absent }
+}
+
+/**
+ * Pengawas yang dicetak untuk satu ruang. `choice` = pilihan panitia di halaman cetak (daftar id guru
+ * atau MANUAL per kolom tanda tangan), tanpa pilihan = pengawas dari Jadwal Ujian. Hasil: daftar
+ * { id, full_name, nip } atau null (dikosongkan, ditulis tangan). Minimal satu kolom tanda tangan.
+ */
+export function proctorSlots(room, choice, teachers) {
+  const byId = new Map(teachers.map((t) => [t.id, t]))
+  for (const p of room.proctors) byId.set(p.id, p)
+  const picks = choice?.length ? choice : room.proctors.map((p) => p.id)
+  const slots = picks.map((pick) => (pick === MANUAL ? null : (byId.get(pick) ?? null)))
+  return slots.length ? slots : [null]
+}
+
+/** True jika pilihan cetak berbeda dengan pengawas yang tersimpan di sistem. */
+export function proctorsChanged(room, choice) {
+  if (!choice?.length) return false
+  const ids = choice.filter((pick) => pick !== MANUAL)
+  const saved = room.proctors.map((p) => p.id)
+  return ids.length !== saved.length || ids.some((id, index) => id !== saved[index])
+}
+
+/** Sesi yang dicetak: semua, atau satu nomor/jam (`filter` = time sesi). */
+export function filterSessions(sessions, filter) {
+  return filter ? sessions.filter((s) => s.time === filter) : sessions
+}
+
+/** Pasangan [kiri, kanan] untuk tabel dua kolom (daftar siswa lab yang panjang tetap satu halaman). */
+export function splitColumns(items, threshold = 24) {
+  if (items.length <= threshold) return [items, []]
+  const half = Math.ceil(items.length / 2)
+  return [items.slice(0, half), items.slice(half)]
+}

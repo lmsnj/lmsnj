@@ -66,6 +66,7 @@ const ExamSchedulePage = lazy(() => import('../pages/admin/ExamSchedulePage'))
 const QuestionRecapPage = lazy(() => import('../pages/admin/QuestionRecapPage'))
 const ExamParticipationPage = lazy(() => import('../pages/admin/ExamParticipationPage'))
 const ExamRecapPrintPage = lazy(() => import('../pages/admin/ExamRecapPrintPage'))
+const ExamDocumentsPrintPage = lazy(() => import('../pages/admin/ExamDocumentsPrintPage'))
 const TeacherAssessmentsPage = lazy(() => import('../pages/guru/TeacherAssessmentsPage'))
 const SasGuidePage = lazy(() => import('../pages/guru/SasGuidePage'))
 const StudentAssessmentPage = lazy(() => import('../pages/siswa/StudentAssessmentPage'))
@@ -115,6 +116,7 @@ export default function AppRoutes() {
               <Route path="cetak/monitoring" element={<MonitoringPrintPage />} />
               <Route path="cetak/surat/:id" element={<LetterPrintPage />} />
               <Route path="cetak/rekap-ujian" element={<ExamRecapPrintPage />} />
+              <Route path="cetak/dokumen-ujian" element={<ExamDocumentsPrintPage />} />
             </Route>
           </Route>
           <Route element={<ProtectedRoute roles={ADMIN_ROLES} />}>

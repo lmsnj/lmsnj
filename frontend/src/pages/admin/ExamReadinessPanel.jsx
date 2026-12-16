@@ -1,4 +1,4 @@
-import { CircleCheckBig, ClipboardCheck, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CircleCheckBig, ClipboardCheck, Printer, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { assessmentsApi } from '../../api/assessments'
 import Alert from '../../components/Alert'
@@ -71,14 +71,28 @@ export default function ExamReadinessPanel() {
             sesi kelas (sesi = jam yang paling sering dipakai panitia untuk kelas itu).
           </p>
         </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={readiness.reload}
-          disabled={readiness.loading}
-        >
-          <RefreshCw className="size-4" aria-hidden="true" /> Muat ulang
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            onClick={() =>
+              window.open(
+                `/cetak/dokumen-ujian?${new URLSearchParams({ tanggal: date, q: keyword.trim() })}`,
+                '_blank',
+              )
+            }
+            title="Daftar Hadir, Berita Acara (tanda tangan pengawas), dan Daftar Siswa per Lab untuk tanggal ini"
+          >
+            <Printer className="size-4" aria-hidden="true" /> Cetak Dokumen Ujian
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={readiness.reload}
+            disabled={readiness.loading}
+          >
+            <RefreshCw className="size-4" aria-hidden="true" /> Muat ulang
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">

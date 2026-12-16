@@ -26,6 +26,8 @@ export const assessmentsApi = {
   participation: (params) => get('/assessments/participation/', params),
   // Kesiapan Ujian (panitia): kelas-mapel yang ujian pada params.date (YYYY-MM-DD), q, year.
   readiness: (params) => get('/assessments/readiness/', params),
+  // Dokumen ujian (panitia): ruang per sesi pada params.date + siswa, kehadiran, pengawas.
+  documents: (params) => get('/assessments/exam-documents/', params),
   // Menu Pengawasan Ujian: asesmen yang boleh diawasi user ini; pilihan guru pengawas di form asesmen.
   proctoring: () => get('/assessments/proctoring/'),
   proctorOptions: () => get('/assessments/proctor-options/'),
