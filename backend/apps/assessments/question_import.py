@@ -101,6 +101,8 @@ META_RE = re.compile(
     re.IGNORECASE,
 )
 INLINE_IMAGE_RE = re.compile(r"\s*\[gambar\s*:\s*([^\]]+)\]\s*$", re.IGNORECASE)
+# Penanda pilihan di TENGAH baris, mis. "a. She, her   d. your, she" (pilihan dua kolom di Word).
+COLUMN_MARK_RE = re.compile(r"\s+(\*)?\(?([A-Ea-e])[.)]\s+")
 # Penanda jenis setelah nomor soal, mis. "3. [pg kompleks] Pilih ..." atau "4. [kategori] ...".
 KIND_TAG_RE = re.compile(
     r"^\s*\[(esai|essay|uraian|pg kompleks|pgk|mcma|kategori|benar salah|benar/salah"
@@ -300,6 +302,43 @@ def parse_excel(file):
 # ---------------------------------------------------------------- teks tempel
 
 
+def split_columns(item):
+    """Pisahkan pilihan yang tertulis berdampingan dalam satu baris.
+
+    Soal di Word sering menulis pilihan dua kolom: "a. x   d. y" / "b. ...   e. ..." / "c. ...", atau
+    "a. x   b. y" / "c. ...   d. ...". Dibaca per baris, pilihan d & e ikut menempel di a & b sehingga siswa
+    hanya melihat tiga pilihan. Dipisah HANYA jika polanya pasti: semua huruf (awal baris + tengah baris)
+    berhuruf kecil semua atau besar semua dan bersama-sama tepat a, b, c, ... tanpa loncat/ganda.
+    Kalau tidak pasti (mis. "Vitamin C. adalah ..."), pilihan dibiarkan apa adanya."""
+    letters, choices = item.get("letters", []), item["choices"]
+    if len(letters) != len(choices) or not all(letter in "abcdeABCDE" for letter in letters):
+        return
+    images = item["images"]["choices"]
+    parts = []  # (huruf, teks, ditandai *, gambar)
+    for index, (letter, body) in enumerate(zip(letters, choices)):
+        pieces = COLUMN_MARK_RE.split(body)
+        entries = [[letter, pieces[0], index in item["starred"], None]]
+        for star, mark, text in zip(pieces[1::3], pieces[2::3], pieces[3::3]):
+            entries.append([mark, text, bool(star), None])
+        # "[gambar: x.png]" dibaca dari ujung baris, jadi milik pilihan terakhir di baris itu.
+        entries[-1][3] = images.get(index)
+        parts.extend(entries)
+    # Tata letak kolom selalu menempelkan minimal dua pilihan (a/d + b/e, a/b + c/d, ...). Satu penanda saja
+    # lebih mungkin isi kalimat (mis. "bakteri E. coli"), jadi dibiarkan.
+    if len(parts) - len(choices) < 2:
+        return
+    marks = [part[0] for part in parts]
+    same_case = all(m.islower() for m in marks) or all(m.isupper() for m in marks)
+    if not same_case or sorted(m.lower() for m in marks) != list("abcde"[: len(parts)]):
+        return
+    if any(not part[1].strip() for part in parts):
+        return
+    parts.sort(key=lambda part: part[0].lower())
+    item["choices"] = [part[1].strip() for part in parts]
+    item["starred"] = [i for i, part in enumerate(parts) if part[2]]
+    item["images"]["choices"] = {i: part[3] for i, part in enumerate(parts) if part[3]}
+
+
 def parse_text(text):
     """Baca soal yang ditempel. Contoh format (semua baris opsional kecuali nomor & pertanyaan):
 
@@ -324,6 +363,7 @@ def parse_text(text):
 
     def finish():
         if current is not None:
+            split_columns(current)
             items.append(normalize_item(f"Soal {current['number']}", current))
 
     for raw_line in str(text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
@@ -406,6 +446,7 @@ def parse_text(text):
                 body = body[: image.start()]
             if option.group(1):
                 current["starred"].append(len(current["choices"]))
+            current.setdefault("letters", []).append(option.group(2))
             current["choices"].append(body)
             mode = "option"
         elif mode == "option":

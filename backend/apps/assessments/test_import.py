@@ -173,6 +173,26 @@ class QuestionImportTests(AssessmentTestBase):
         data = items[0]["data"]
         self.assertEqual((data["correct_choice"], data["points"], data["choices"]), (1, 3, ["satu", "dua"]))
 
+    def test_parse_text_splits_side_by_side_choices(self):
+        def choices(text):
+            return [item["data"]["choices"] for item in parse_text(text)]
+
+        # Kolom a/d, b/e, c (tempel dari Word: TAB jadi spasi) dan baris a/b, c/d; tanda * ikut pindah.
+        self.assertEqual(choices(
+            "1. Soal\na. satu   d. empat\nb. dua   e. lima\nc. tiga\n"
+            "2. Soal\nA. p  B. q\nC. r  *D. s\n"),  # fmt: skip
+            [["satu", "dua", "tiga", "empat", "lima"], ["p", "q", "r", "s"]],
+        )
+        self.assertEqual(parse_text("1. Soal\nA. p  B. q\nC. r  *D. s\n")[0]["data"]["correct_choice"], 3)
+        # Tidak pasti -> dibiarkan: satu penanda saja (isi kalimat), huruf campur besar-kecil, huruf ganda.
+        self.assertEqual(
+            choices("1. Soal\nA. bakteri\nB. virus\nC. jamur\nD. bakteri E. coli\n"
+                    "2. Soal\na. satu D. empat\nb. dua E. lima\nc. tiga\n"
+                    "3. Soal\nA. Vitamin C. adalah zat\nB. Vitamin B. kompleks\nC. lain\n"),  # fmt: skip
+            [["bakteri", "virus", "jamur", "bakteri E. coli"], ["satu D. empat", "dua E. lima", "tiga"],
+             ["Vitamin C. adalah zat", "Vitamin B. kompleks", "lain"]],  # fmt: skip
+        )
+
     # ------------------------------------------------------------ gambar
 
     def test_excel_with_zip_images(self):

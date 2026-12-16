@@ -621,7 +621,8 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   teks tempel dari Word, plus ZIP gambar (nama file dicocokkan tanpa folder & huruf besar). Setiap
   soal divalidasi `QuestionSerializer` (sama dengan form). Semua-atau-tidak-sama-sekali. Kolom Jenis:
   pg / pg kompleks / kategori / esai; Kunci PG kompleks "A, C", kategori "B, S, B" (mengikuti huruf
-  awal label); kolom Grup & Label Kategori. Semua contoh di template harus lolos impor (ada test).
+  awal label); kolom Grup & Label Kategori. Pilihan dua kolom dalam satu baris ("a. x   d. y" / "b. ...   e. ..." / "c. ...", juga a/b + c/d)
+  dipisah otomatis oleh `split_columns` (teks tempel & Word) hanya jika hurufnya pasti berurutan; minimal 2 penanda. Semua contoh di template harus lolos impor (ada test).
   **Unggah Word** (`question_word.py`, mode `word`, tab bawaan di `ImportQuestionsModal`): file .docx dibaca
   langsung karena menempel ke kotak teks menghilangkan rumus Equation & gambar. Rumus Word (OMML) -> LaTeX
   lewat `omml.py` (pecahan, akar, pangkat, nary, limit, kurung, matriks -> pmatrix/vmatrix, `{`+eqArr/matriks

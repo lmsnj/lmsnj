@@ -245,6 +245,30 @@ class WordImportTests(AssessmentTestBase):
         self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
         self.assertEqual([q.text for q in self.imported()], ["Soal pertama?"])
 
+    def test_two_column_choices_are_split(self):
+        # Pilihan dua kolom dipisah TAB: dulu d & e menempel di a & b sehingga siswa hanya melihat 3 pilihan.
+        def build(document):
+            document.add_paragraph(
+                "1. My nephew bought ... birthday party. On the day, ... lost a lovely dress."
+            )
+            document.add_paragraph("a. She, her\t\td. your, she")
+            document.add_paragraph("b. His, him\t\te. He, him")
+            document.add_paragraph("c. Her, She")
+            document.add_paragraph("Kunci: C")
+            document.add_paragraph("2. Which one is the correct formula of simple past tense?")
+            document.add_paragraph("a. S + V2 + O\td. S + V1 + S/ES + O")
+            document.add_paragraph("b. S + V1 + V2 + O\te. S + V2 + O + 3C")
+            document.add_paragraph("c. S + V2 + 3C")
+            document.add_paragraph("Kunci: D")
+
+        res = self.upload(docx_file(build))
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        first, second = self.imported()
+        self.assertEqual(first.choices, ["She, her", "His, him", "Her, She", "your, she", "He, him"])
+        self.assertEqual(first.correct_choice, 2)
+        self.assertEqual(second.choices[3], "S + V1 + S/ES + O")
+        self.assertEqual(second.correct_choice, 3)
+
     def test_old_mathtype_object_is_reported(self):
         def build(document):
             p = document.add_paragraph("1. Hitung ")
