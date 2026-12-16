@@ -285,6 +285,61 @@ export default function ExamDocumentsPrintPage() {
     day,
   })
 
+  // Lembar per LAB (Daftar Hadir & Berita Acara): pengawas = pengawas semua asesmen di lab itu (bisa diganti).
+  const saveLabProctors = async (key, labRooms, picks) => {
+    setSaving(key)
+    setNotice({ type: '', text: '' })
+    try {
+      const ids = picks.filter((pick) => pick !== MANUAL)
+      // Ditambahkan ke pengawas tiap asesmen di lab ini (pengawas lama tidak dihapus: kelas yang dipecah ke
+      // beberapa lab tetap bisa diawasi dari lab lain).
+      for (const room of labRooms) {
+        const merged = [...new Set([...room.proctors.map((p) => p.id), ...ids])]
+        await assessmentsApi.bulkSettings([room.assessment.id], { proctors: merged })
+      }
+      setChoice(key, null)
+      setNotice({
+        type: 'success',
+        text: 'Pengawas lab disimpan ke asesmen di lab itu; pengawas bisa membuka panel Pengawasan Ujian.',
+      })
+      reload()
+    } catch (err) {
+      setNotice({ type: 'error', text: getErrorMessage(err) })
+    } finally {
+      setSaving(null)
+    }
+  }
+  const labProps = (session, sheet) => {
+    const ids = new Set(sheet.entries.map((e) => e.classroom.id))
+    const labRooms = sheet.rooms.filter((r) => ids.has(r.classroom.id))
+    const byId = new Map()
+    for (const room of labRooms) for (const p of room.proctors) byId.set(p.id, p)
+    const key = `lab|${date}|${session.time}|${placeKey(sheet.place)}|${placeKey(sheet.title)}`
+    const pseudo = {
+      proctors: [...byId.values()].sort((a, b) => a.full_name.localeCompare(b.full_name, 'id')),
+    }
+    return {
+      session,
+      sheet,
+      labRooms,
+      day,
+      name,
+      year: docs.academic_year,
+      head: data.head,
+      fill: fromData && labRooms.some((r) => r.assessment.started),
+      sign: {
+        room: pseudo,
+        choice: choices[key],
+        teachers: docs.teachers,
+        onChoice: (picks) => setChoice(key, picks),
+        onSave: (picks) => saveLabProctors(key, labRooms, picks),
+        saving: saving === key,
+        place: data.head.city,
+        day,
+      },
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-200 print:bg-white">
       <title>{`${DOCUMENT_KINDS.find((k) => k.id === kind)?.label} ${name} ${day.long}`}</title>
@@ -301,8 +356,9 @@ export default function ExamDocumentsPrintPage() {
             <div>
               <h1 className="font-semibold text-slate-900">Dokumen Ujian</h1>
               <p className="text-xs text-slate-500">
-                Satu halaman per ruang (kelas-mapel), urut per sesi. Ruang/lab & pengawas bisa
-                diubah langsung di lembar sebelum dicetak.
+                Satu halaman per lab per sesi (isi Tempat &amp; lab di bawah); kelas yang tempatnya
+                belum diisi = satu halaman per kelas-mapel. Pengawas bisa diganti langsung di
+                lembar.
               </p>
             </div>
           </div>
@@ -452,20 +508,40 @@ export default function ExamDocumentsPrintPage() {
         {data &&
           kind !== 'lab' &&
           sessions.map((session) =>
-            session.rooms.map((room) => {
-              const key = `${session.time}-${room.assessment.id}`
-              if (kind === 'berita')
-                return (
-                  <MinutesSheet
-                    key={key}
-                    {...sheetProps(session, room)}
-                    sign={signProps(room)}
-                    chair={chair}
-                    schoolName={data.head.official_name || data.head.school_name}
-                  />
-                )
-              return (
-                <AttendanceSheet key={key} {...sheetProps(session, room)} sign={signProps(room)} />
+            labSheets(session, rooms, placeLabs).map((sheet) => {
+              // Kelas yang tempatnya belum diisi: tetap satu lembar per kelas-mapel.
+              if (!sheet.title)
+                return sheet.rooms.map((room) => {
+                  const key = `${session.time}-${room.assessment.id}`
+                  if (kind === 'berita')
+                    return (
+                      <MinutesSheet
+                        key={key}
+                        {...sheetProps(session, room)}
+                        sign={signProps(room)}
+                        chair={chair}
+                        schoolName={data.head.official_name || data.head.school_name}
+                      />
+                    )
+                  return (
+                    <AttendanceSheet
+                      key={key}
+                      {...sheetProps(session, room)}
+                      sign={signProps(room)}
+                    />
+                  )
+                })
+              const lab = labProps(session, sheet)
+              const key = `${session.time}-${sheet.place}-${sheet.title}`
+              return kind === 'berita' ? (
+                <LabMinutesSheet
+                  key={key}
+                  {...lab}
+                  chair={chair}
+                  schoolName={data.head.official_name || data.head.school_name}
+                />
+              ) : (
+                <LabAttendanceSheet key={key} {...lab} />
               )
             }),
           )}
@@ -705,6 +781,223 @@ function MinutesSheet({
       </table>
       <p className="mb-1">6. Catatan selama pelaksanaan ujian:</p>
       <DottedLines count={5} />
+      <p className="mt-3 mb-6">
+        Demikian berita acara ini dibuat dengan sesungguhnya untuk dipergunakan sebagaimana
+        mestinya.
+      </p>
+      <div className="flex items-start justify-between gap-6 break-inside-avoid">
+        {chair.name ? (
+          <div className="w-56 text-center">
+            <p>Mengetahui,</p>
+            <p>Ketua Panitia</p>
+            <div className="h-16" />
+            <p className="font-semibold underline">{chair.name}</p>
+          </div>
+        ) : (
+          <span />
+        )}
+        <ProctorSignatures {...sign} />
+      </div>
+    </article>
+  )
+}
+
+/** Kelas & mapel di satu lab: [{ classroom, subjects, students, total }]. */
+function labClasses(sheet, labRooms) {
+  return sheet.entries.map((entry) => ({
+    ...entry,
+    subjects: labRooms
+      .filter((r) => r.classroom.id === entry.classroom.id)
+      .map((r) => r.subject.name)
+      .join(', '),
+  }))
+}
+
+function LabInfo({ session, sheet, labRooms, day }) {
+  const classes = labClasses(sheet, labRooms)
+  const rows = [
+    ['Hari / Tanggal', `${day.weekday}, ${day.long}`],
+    ['Sesi / Waktu', `${sessionLabel(session)} · ${sessionTime(sheet)} WIB`],
+    [
+      'Ruang / Lab',
+      `${sheet.title}${placeKey(sheet.place) !== placeKey(sheet.title) ? ` (${sheet.place})` : ''}`,
+    ],
+    [
+      'Kelas / Mapel',
+      classes
+        .map(
+          (c) =>
+            `${c.classroom.name} – ${c.subjects}${c.students.length < c.total ? ` (${c.students.length} dari ${c.total} siswa)` : ''}`,
+        )
+        .join('; '),
+    ],
+  ]
+  return (
+    <table className="mb-3 w-full text-xs">
+      <tbody>
+        {rows.map(([label, value]) => (
+          <tr key={label}>
+            <td className="w-32 py-0.5 align-top">{label}</td>
+            <td className="w-3 align-top">:</td>
+            <td className="font-semibold">{value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** Daftar Hadir satu LAB di satu sesi (semua kelas di lab itu), ditandatangani pengawas lab. */
+function LabAttendanceSheet({ session, sheet, labRooms, day, name, year, head, fill, sign }) {
+  const students = sheet.entries.flatMap((e) =>
+    e.students.map((s) => ({ ...s, classroom: e.classroom })),
+  )
+  const counts = attendance(students)
+  return (
+    <article className={`${page} text-xs`}>
+      <CompactHead head={head} />
+      <h2 className="mt-3 text-center text-sm font-bold uppercase">Daftar Hadir Peserta</h2>
+      <p className="mb-3 text-center text-xs font-semibold uppercase">
+        {name} · Tahun Ajaran {year}
+      </p>
+      <LabInfo {...{ session, sheet, labRooms, day }} />
+      <table className="w-full border-collapse text-[11px]">
+        <thead>
+          <tr className="bg-slate-100">
+            <th className={`${cell} w-8`}>No</th>
+            <th className={`${cell} w-20`}>NIS</th>
+            <th className={cell}>Nama Peserta</th>
+            <th className={`${cell} w-16`}>Kelas</th>
+            <th className={cell} colSpan={2}>
+              Tanda Tangan
+            </th>
+            <th className={`${cell} w-20`}>Ket.</th>
+          </tr>
+        </thead>
+        <tbody>
+          {students.map((student, index) => {
+            const number = index + 1
+            return (
+              <tr key={student.id} className="h-[6.2mm] break-inside-avoid">
+                <td className={`${cell} text-center`}>{number}</td>
+                <td className={cell}>{student.nis || '-'}</td>
+                <td className={cell}>{student.full_name}</td>
+                <td className={`${cell} whitespace-nowrap`}>{student.classroom.name}</td>
+                <td className={`${cell} w-[24mm] text-[10px]`}>{number % 2 ? `${number}.` : ''}</td>
+                <td className={`${cell} w-[24mm] text-[10px]`}>{number % 2 ? '' : `${number}.`}</td>
+                <td className={cell}>{fill && student.status === 'absent' ? 'Tidak hadir' : ''}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-4 break-inside-avoid">
+        <table className="text-xs">
+          <tbody>
+            <tr>
+              <td className="pr-2">Jumlah peserta</td>
+              <td>: {counts.total} orang</td>
+            </tr>
+            <tr>
+              <td className="pr-2">Hadir</td>
+              <td>: {fill ? counts.present : '........'} orang</td>
+            </tr>
+            <tr>
+              <td className="pr-2">Tidak hadir</td>
+              <td>: {fill ? counts.absent.length : '........'} orang</td>
+            </tr>
+          </tbody>
+        </table>
+        <ProctorSignatures {...sign} />
+      </div>
+    </article>
+  )
+}
+
+/** Berita Acara satu LAB di satu sesi: rekap per kelas-mapel, ditandatangani pengawas lab. */
+function LabMinutesSheet({
+  session,
+  sheet,
+  labRooms,
+  day,
+  name,
+  year,
+  head,
+  fill,
+  sign,
+  chair,
+  schoolName,
+}) {
+  const classes = labClasses(sheet, labRooms)
+  const all = attendance(classes.flatMap((c) => c.students))
+  const [start, end] = sessionTime(sheet).split(' – ')
+  const placeName = `${sheet.title}${placeKey(sheet.place) !== placeKey(sheet.title) ? ` (${sheet.place})` : ''}`
+  return (
+    <article className={`${page} text-[13px] leading-relaxed`}>
+      <LetterheadHeader head={head} />
+      <h2 className="mt-4 text-center text-base font-bold uppercase">Berita Acara Pelaksanaan</h2>
+      <p className="text-center font-bold uppercase">{name}</p>
+      <p className="mb-4 text-center font-bold uppercase">Tahun Ajaran {year}</p>
+      <p className="mb-3 text-justify">
+        Pada hari ini <b>{day.weekday}</b> tanggal <b>{day.words.day}</b> bulan{' '}
+        <b>{day.words.month}</b> tahun <b>{day.words.year}</b> ({day.long}), di {schoolName}, ruang{' '}
+        <b>{placeName}</b>, telah diselenggarakan {name} {sessionLabel(session)}, mulai pukul{' '}
+        <b>{start}</b> sampai pukul <b>{end}</b> WIB, dengan peserta sebagai berikut:
+      </p>
+      <table className="mb-3 w-full border-collapse text-xs">
+        <thead>
+          <tr className="bg-slate-100">
+            {['No', 'Kelas', 'Mata Pelajaran', 'Seharusnya', 'Hadir', 'Tidak hadir'].map((t) => (
+              <th key={t} className={cell}>
+                {t}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {classes.map((c, index) => {
+            const counts = attendance(c.students)
+            return (
+              <tr key={c.classroom.id}>
+                <td className={`${cell} text-center`}>{index + 1}</td>
+                <td className={cell}>{c.classroom.name}</td>
+                <td className={cell}>{c.subjects}</td>
+                <td className={`${cell} text-center`}>{counts.total}</td>
+                <td className={`${cell} text-center`}>{fill ? counts.present : ''}</td>
+                <td className={`${cell} text-center`}>{fill ? counts.absent.length : ''}</td>
+              </tr>
+            )
+          })}
+          <tr className="font-semibold">
+            <td className={cell} colSpan={3}>
+              Jumlah
+            </td>
+            <td className={`${cell} text-center`}>{all.total}</td>
+            <td className={`${cell} text-center`}>{fill ? all.present : ''}</td>
+            <td className={`${cell} text-center`}>{fill ? all.absent.length : ''}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="mb-1">Nama peserta tidak hadir (kelas, NIS):</p>
+      {fill ? (
+        all.absent.length ? (
+          <ol className="mb-2 list-decimal pl-6">
+            {classes.flatMap((c) =>
+              attendance(c.students).absent.map((s) => (
+                <li key={s.id}>
+                  {s.full_name} ({c.classroom.name}, {s.nis || '-'})
+                </li>
+              )),
+            )}
+          </ol>
+        ) : (
+          <p className="mb-2">Nihil</p>
+        )
+      ) : (
+        <DottedLines count={3} />
+      )}
+      <p className="mt-2 mb-1">Catatan selama pelaksanaan ujian:</p>
+      <DottedLines count={4} />
       <p className="mt-3 mb-6">
         Demikian berita acara ini dibuat dengan sesungguhnya untuk dipergunakan sebagaimana
         mestinya.

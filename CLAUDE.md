@@ -810,7 +810,9 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   satu lembar per SESI per LAB: tempat tiap kelas (mis. Lab Putra/Putri) diisi di `LabPicker`
   (= isian ruang Daftar Hadir/Berita Acara, localStorage); tempat yang diberi daftar lab & kapasitas ("Lab RPL=15, Lab
   DKV=20") dibagi otomatis `allocateLabs` (kelas ke lab jurusannya dulu, sisa utuh ke lab paling pas / dipecah, kelebihan
-  = pakai laptop; ruang di Daftar Hadir = lab hasil pembagian), siswa per kelas tanpa mapel; >24 siswa = 2 kolom, username opsional). Pengawas = `Assessment.proctors`; di lembar bisa diganti guru lain / dikosongkan
+  = pakai laptop), siswa per kelas tanpa mapel. Daftar Hadir & Berita Acara juga PER LAB per sesi jika tempat kelas
+  diisi (`LabAttendanceSheet`/`LabMinutesSheet`, pengawas lab = gabungan pengawas asesmen di lab itu, pilihan di localStorage
+  `lab|tanggal|jam|tempat|lab`, simpan = DITAMBAHKAN ke pengawas tiap asesmen di lab itu); tempat kosong = per kelas-mapel; >24 siswa = 2 kolom, username opsional). Pengawas = `Assessment.proctors`; di lembar bisa diganti guru lain / dikosongkan
   (tulis tangan) / ditambah kolom, pilihan diingat di localStorage per asesmen, dan bisa "Simpan sebagai pengawas di
   sistem" (bulk-settings `proctors`, agar pengganti bisa membuka panel pengawas). Nama ruang/lab per kelas diketik di
   lembar (localStorage). "Isi kehadiran dari data ujian" (sesi yang sudah dimulai): punya pengerjaan = hadir.
