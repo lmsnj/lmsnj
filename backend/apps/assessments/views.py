@@ -494,6 +494,14 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             exam_recap.question_collection(active_school(request), params.get("year"), params.get("q", ""))
         )
 
+    @action(detail=False, url_path="remedial-list", permission_classes=[IsExamCommittee])
+    def remedial_list(self, request):
+        """Daftar Siswa Remedial (panitia): siswa di bawah KKM yang masih punya kesempatan remedial."""
+        params = request.query_params
+        return Response(
+            exam_recap.remedial_list(active_school(request), params.get("year"), params.get("q", ""))
+        )
+
     @action(detail=False, permission_classes=[IsExamCommittee])
     def participation(self, request):
         """Rekap Peserta Ujian (panitia): siswa yang ikut / belum ikut setiap asesmen terbit."""

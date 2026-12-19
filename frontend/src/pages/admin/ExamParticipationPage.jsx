@@ -2,6 +2,7 @@ import {
   ChevronDown,
   Share2,
   ClipboardCheck,
+  ClipboardList,
   Download,
   Hourglass,
   UserX,
@@ -30,6 +31,7 @@ import {
   uniqueSorted,
   participationShareText,
   recapPrintUrl,
+  remedialPrintUrl,
   sortGrades,
 } from '../../utils/examRecap'
 import { formatDate, saveBlob } from '../../utils/media'
@@ -79,6 +81,14 @@ export default function ExamParticipationPage() {
             <Button onClick={() => setSharing(true)} disabled={!recap.data}>
               <Share2 className="size-4" aria-hidden="true" />
               Bagikan ke Grup WA
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => window.open(remedialPrintUrl(query.params, filters), '_blank')}
+              title="Lembar per kelas berisi siswa di bawah KKM dan mapel remedialnya, untuk ditempel di lab"
+            >
+              <ClipboardList className="size-4" aria-hidden="true" />
+              Cetak Daftar Remedial
             </Button>
             <Button variant="secondary" onClick={exportCsv} disabled={!students.length}>
               <Download className="size-4" aria-hidden="true" />

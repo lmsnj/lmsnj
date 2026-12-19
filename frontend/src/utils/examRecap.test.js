@@ -13,6 +13,9 @@ import {
   participationTotals,
   pendingSubjects,
   recapPrintUrl,
+  remedialByClass,
+  remedialPrintUrl,
+  remedialScheduleText,
   whatsAppUrl,
 } from './examRecap.js'
 
@@ -208,5 +211,40 @@ test('alamat cetak membawa penyaring', () => {
       { search: '', grades: ['X', 'XI'], subject: '', status: 'pending' },
     ),
     '/cetak/rekap-ujian?jenis=soal&q=SAS&grades=X%2CXI&status=pending',
+  )
+})
+
+test('remedialByClass: per kelas, hanya tingkat yang dicentang', () => {
+  const row = (id, name, grade, classId) => ({
+    student: { id, full_name: name },
+    classroom: { id: classId, name: `${grade} RPL ${classId}`, grade },
+    items: [],
+  })
+  const rows = [row(1, 'Ani', 'XI', 10), row(2, 'Budi', 'X', 2), row(3, 'Cici', 'X', 2)]
+  const groups = remedialByClass(rows)
+  assert.deepEqual(
+    groups.map((g) => [g.classroom.name, g.students.length]),
+    [
+      ['X RPL 2', 2],
+      ['XI RPL 10', 1],
+    ],
+  )
+  assert.deepEqual(
+    remedialByClass(rows, ['XI']).map((g) => g.classroom.name),
+    ['XI RPL 10'],
+  )
+})
+
+test('remedialScheduleText & remedialPrintUrl', () => {
+  const text = remedialScheduleText({
+    opens_at: '2026-12-26T07:30:00+07:00',
+    due_at: '2026-12-26T13:30:00+07:00',
+  })
+  assert.match(text, /26 Desember 2026/)
+  assert.match(text, /07[.:]30–13[.:]30/)
+  assert.equal(remedialScheduleText(null), '')
+  assert.equal(
+    remedialPrintUrl({ q: 'SAS', year: '2026/2027' }, { grades: ['X', 'XI'] }),
+    '/cetak/daftar-remedial?q=SAS&year=2026%2F2027&grades=X%2CXI',
   )
 })

@@ -3,6 +3,7 @@
 - `question_collection`: guru mana yang sudah / belum menyiapkan soal asesmen (mis. SAS) untuk
   setiap kelas-mapel yang ia ampu.
 - `participation`: siswa yang ikut / tidak ikut setiap asesmen terbit.
+- `remedial_list`: siswa yang wajib remedial per kelas (lembar tempel di lab).
 
 Kedua rekap disaring dengan kata di judul asesmen (`q`, mis. "SAS"; huruf besar/kecil diabaikan) dan
 hanya memuat kelas di satu tahun ajaran (bawaan = tahun ajaran terbaru sekolah itu).
@@ -17,6 +18,7 @@ from apps.accounts.models import Role, User
 from apps.school_settings.services import SettingReader
 
 from .models import Assessment, Attempt
+from .results import REMEDIAL, final_result, max_score_of
 
 # Status pengumpulan soal satu kelas-mapel, dari yang paling siap.
 READY = "ready"  # ada asesmen dengan soal & semua kuncinya lengkap
@@ -166,3 +168,82 @@ def participation(school, year=None, q=""):
             }
         )
     return {"academic_year": year, "years": years_of(school), "q": q, "rows": rows}
+
+
+def remedial_list(school, year=None, q=""):
+    """Daftar siswa yang WAJIB remedial (status remedial: di bawah KKM dan masih punya kesempatan) di
+    asesmen terbit, untuk ditempel di lab. Satu baris per siswa berisi mapel-mapel remedialnya.
+    `schedule` = jadwal remedial yang paling banyak dipakai (judul lembar), tiap mapel tetap membawa
+    jadwalnya sendiri."""
+    if school is None:
+        return {"academic_year": "", "years": [], "q": q, "schedule": None, "rows": []}
+    year = _year(school, year)
+    assessments = list(
+        Assessment.objects.filter(
+            is_published=True,
+            passing_score__isnull=False,
+            remedial_attempts__gt=0,
+            teaching_assignment__classroom__school=school,
+            teaching_assignment__classroom__academic_year=year,
+            title__icontains=q.strip(),
+        )
+        .select_related("teaching_assignment__subject", "teaching_assignment__classroom")
+        .prefetch_related("questions")
+        .order_by("teaching_assignment__classroom__name", "teaching_assignment__subject__name", "id")
+    )
+    is_examined = examined(school)
+    assessments = [a for a in assessments if is_examined(a.teaching_assignment)]
+    attempts = {}
+    for attempt in Attempt.objects.filter(assessment__in=assessments, student__is_active=True):
+        attempts.setdefault((attempt.assessment_id, attempt.student_id), []).append(attempt)
+    by_assessment = {}
+    for assessment_id, student_id in attempts:
+        by_assessment.setdefault(assessment_id, []).append(student_id)
+    students = {
+        s["id"]: s
+        for s in User.objects.filter(id__in={key[1] for key in attempts}).values(
+            "id", "full_name", "nis", "username", "classroom_id"
+        )
+    }
+    rows = {}
+    schedules = {}
+    for assessment in assessments:
+        ta = assessment.teaching_assignment
+        max_score = max_score_of(assessment)
+        for student_id in by_assessment.get(assessment.id, []):
+            student = students[student_id]
+            if student["classroom_id"] != ta.classroom_id:
+                continue  # sudah pindah kelas: tidak ditempel di daftar kelas lama
+            result = final_result(assessment, attempts[(assessment.id, student_id)], max_score)
+            if result["status"] != REMEDIAL:
+                continue
+            row = rows.setdefault(
+                student_id,
+                {
+                    "student": {k: student[k] for k in ("id", "full_name", "nis", "username")},
+                    "classroom": {
+                        "id": ta.classroom_id,
+                        "name": ta.classroom.name,
+                        "grade": ta.classroom.grade,
+                    },
+                    "items": [],
+                },
+            )
+            row["items"].append(
+                {
+                    "assessment": assessment.id,
+                    "subject": ta.subject.name,
+                    "score": result["final_score"],
+                    "passing_score": assessment.passing_score,
+                    "opens_at": assessment.remedial_opens_at,
+                    "due_at": assessment.last_due_at,
+                }
+            )
+            key = (assessment.remedial_opens_at, assessment.last_due_at)
+            schedules[key] = schedules.get(key, 0) + 1
+    ordered = sorted(rows.values(), key=lambda r: (r["classroom"]["name"], r["student"]["full_name"]))
+    schedule = None
+    if schedules:
+        opens_at, due_at = max(schedules, key=schedules.get)
+        schedule = {"opens_at": opens_at, "due_at": due_at}
+    return {"academic_year": year, "years": years_of(school), "q": q, "schedule": schedule, "rows": ordered}

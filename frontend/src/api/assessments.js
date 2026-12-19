@@ -24,6 +24,7 @@ export const assessmentsApi = {
   // Rekap panitia (admin): soal guru per kelas-mapel & siswa yang ikut/belum ikut. params = { q, year }.
   questionCollection: (params) => get('/assessments/question-collection/', params),
   participation: (params) => get('/assessments/participation/', params),
+  remedialList: (params) => get('/assessments/remedial-list/', params),
   // Kesiapan Ujian (panitia): kelas-mapel yang ujian pada params.date (YYYY-MM-DD), q, year.
   readiness: (params) => get('/assessments/readiness/', params),
   // Dokumen ujian (panitia): ruang per sesi pada params.date + siswa, kehadiran, pengawas.

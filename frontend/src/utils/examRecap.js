@@ -289,3 +289,41 @@ export function recapPrintUrl(kind, params, filters) {
   }
   return `/cetak/rekap-ujian?${query}`
 }
+
+// --- Daftar Siswa Remedial (lembar tempel di lab, GET /assessments/remedial-list/) ---
+
+/** Kelompokkan siswa remedial per kelas (urut nama kelas), hanya tingkat yang dicentang. */
+export function remedialByClass(rows, grades = []) {
+  const groups = new Map()
+  for (const row of rows) {
+    if (grades.length && !grades.includes(row.classroom.grade)) continue
+    const group = groups.get(row.classroom.id) ?? { classroom: row.classroom, students: [] }
+    group.students.push(row)
+    groups.set(row.classroom.id, group)
+  }
+  return [...groups.values()].sort((a, b) =>
+    a.classroom.name.localeCompare(b.classroom.name, 'id', { numeric: true }),
+  )
+}
+
+/** Teks jadwal remedial, mis. "Sabtu, 26 Desember 2026 pukul 07.30–13.30" (hari sama) atau dua tanggal. */
+export function remedialScheduleText(schedule) {
+  if (!schedule?.due_at) return ''
+  const day = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'Asia/Jakarta' })
+  const time = new Intl.DateTimeFormat('id-ID', { timeStyle: 'short', timeZone: 'Asia/Jakarta' })
+  const due = new Date(schedule.due_at)
+  if (!schedule.opens_at) return `sampai ${day.format(due)} pukul ${time.format(due)}`
+  const opens = new Date(schedule.opens_at)
+  if (day.format(opens) === day.format(due)) {
+    return `${day.format(opens)} pukul ${time.format(opens)}–${time.format(due)}`
+  }
+  return `${day.format(opens)} pukul ${time.format(opens)} sampai ${day.format(due)} pukul ${time.format(due)}`
+}
+
+/** Alamat halaman cetak Daftar Siswa Remedial (kata judul, tahun ajaran, tingkat yang dicentang). */
+export function remedialPrintUrl(params, filters) {
+  const query = new URLSearchParams({ q: params.q ?? '' })
+  if (params.year) query.set('year', params.year)
+  if (filters.grades?.length) query.set('grades', filters.grades.join(','))
+  return `/cetak/daftar-remedial?${query}`
+}

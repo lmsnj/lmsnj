@@ -125,3 +125,42 @@ class ExamRecapTests(APITestCase):
             self.client.force_authenticate(user)
             self.assertEqual(self.client.get(COLLECTION).status_code, status.HTTP_403_FORBIDDEN)
             self.assertEqual(self.client.get(PARTICIPATION).status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_remedial_list(self):
+        """Daftar Siswa Remedial: hanya siswa di bawah KKM yang masih punya kesempatan, satu baris per siswa."""
+        opens = timezone.now() + timedelta(days=5)
+        Assessment.objects.filter(pk__in=[self.sas_mtk.pk, self.sas_bin.pk]).update(
+            passing_score=75, remedial_attempts=1, remedial_opens_at=opens,
+            remedial_due_at=opens + timedelta(hours=6),
+        )  # fmt: skip
+        now = timezone.now()
+        Attempt.objects.create(
+            assessment=self.sas_mtk, student=self.ani, submitted_at=now, score=0
+        )  # remedial
+        Attempt.objects.create(
+            assessment=self.sas_mtk, student=self.bayu, submitted_at=now, score=1
+        )  # tuntas
+        Attempt.objects.create(assessment=self.sas_mtk, student=self.cici)  # belum dikumpulkan
+        self.sas_bin.questions.update(correct_choice=0)
+        Attempt.objects.create(
+            assessment=self.sas_bin, student=self.ani, submitted_at=now, score=0
+        )  # remedial
+        # Sudah remedial dan masih gagal (kesempatan habis) -> tidak tercantum.
+        Attempt.objects.create(assessment=self.sas_bin, student=self.bayu, submitted_at=now, score=0)
+        Attempt.objects.create(
+            assessment=self.sas_bin, student=self.bayu, number=2, submitted_at=now, score=0
+        )
+
+        self.client.force_authenticate(self.admin)
+        res = self.client.get("/api/assessments/remedial-list/", {"q": "SAS"})
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        rows = res.data["rows"]
+        self.assertEqual([r["student"]["full_name"] for r in rows], ["Ani"])
+        self.assertEqual([i["subject"] for i in rows[0]["items"]], ["Bahasa Indonesia", "Matematika"])
+        self.assertEqual(rows[0]["items"][0]["score"], 0.0)
+        self.assertEqual(res.data["schedule"]["opens_at"], opens)
+
+        self.client.force_authenticate(self.siti)
+        self.assertEqual(
+            self.client.get("/api/assessments/remedial-list/").status_code, status.HTTP_403_FORBIDDEN
+        )

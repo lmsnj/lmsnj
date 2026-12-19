@@ -804,6 +804,10 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   unduhan CSV dari browser (`utils/csv.js`). **Bagikan ke Grup WA** (`RecapShareModal`): teks WA (`collectionShareText`/
   `participationShareText`, bisa diedit, Salin / `wa.me/?text=` pilih grup) + Unduh PDF = halaman cetak ber-kop
   `/cetak/rekap-ujian?jenis=soal|peserta&q=&year=&grade=&subject=&status=` (`ExamRecapPrintPage`, kop dari Kop Surat Monitoring).
+  **Daftar Siswa Remedial** (`exam_recap.remedial_list`, `GET /api/assessments/remedial-list/` `q`, `year`; tombol "Cetak Daftar
+  Remedial" di Rekap Peserta Ujian -> `/cetak/daftar-remedial?q=&year=&grades=` = `RemedialListPrintPage`): siswa berstatus
+  remedial (di bawah KKM, masih ada kesempatan) per kelas + mapelnya + jadwal remedial terbanyak, satu kelas per halaman,
+  nilai disembunyikan bawaan (ditempel di lab), catatan bisa diubah. Fungsi murni `remedialByClass`, `remedialScheduleText`.
 - **Dokumen ujian** (`apps/assessments/exam_documents.py`, halaman `/cetak/dokumen-ujian?tanggal=&q=&jenis=hadir|berita|lab&sesi=`
   = `ExamDocumentsPrintPage`, tombol "Cetak Dokumen Ujian" di panel Kesiapan Ujian; panitia, baca saja; fungsi murni
   `utils/examDocuments.js`): satu halaman per ruang = asesmen kelas-mapel yang dibuka di tanggal itu (terbit; jika belum
