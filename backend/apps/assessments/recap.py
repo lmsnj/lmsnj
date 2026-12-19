@@ -18,7 +18,7 @@ from openpyxl.utils import get_column_letter
 
 from .export import HEADER_FILL, HEADER_FONT, STATUS_FILLS, status_label
 from .models import Assessment, Attempt, Question
-from .results import FAILED, NONE, PASSED, PENDING, REMEDIAL, final_result
+from .results import FAILED, NONE, PASSED, PENDING, REMEDIAL, final_result, percentage
 
 
 def _mean(values):
@@ -56,11 +56,32 @@ def _roster(classroom, attempts):
     return students + sorted(moved.values(), key=lambda s: s.full_name)
 
 
-def _cell(result, attempts):
+def _remedial_score(attempts, max_score):
+    """Nilai ASLI remedial terakhir yang dikumpulkan (skala 100), mis. 80 walau nilai akhir dicatat = KKM."""
+    remedials = [a for a in attempts if a.number > 1 and a.submitted_at and a.score is not None]
+    if not remedials:
+        return None
+    return percentage(max(remedials, key=lambda a: a.number).score, max_score)
+
+
+def remedial_text(cell):
+    """Teks sel rekap: "35 (R: 80)" jika ada remedial, selain itu nilai akhir saja (untuk Excel)."""
+    score = cell["score"]
+    if score is None or cell.get("remedial_score") is None:
+        return score
+    return f"{_number_text(score)} (R: {_number_text(cell['remedial_score'])})"
+
+
+def _number_text(value):
+    return f"{value:g}".replace(".", ",")
+
+
+def _cell(result, attempts, max_score):
     return {
         "status": result["status"],
         "score": result["final_score"],
         "first_score": result["first_score"],
+        "remedial_score": _remedial_score(attempts, max_score),
         "passed_by_remedial": result["passed_by_remedial"],
         "label": status_label(result, attempts[-1] if attempts else None),
     }
@@ -118,7 +139,7 @@ def classroom_recap(classroom):
         results = {}
         for a in assessments:
             mine = by_key.get((a.id, student.id), [])
-            cell = _cell(final_result(a, mine, a.max_score), mine)
+            cell = _cell(final_result(a, mine, a.max_score), mine, a.max_score)
             results[a.id] = cell
             cells_per_assessment[a.id].append(cell)
         averages = {
@@ -203,7 +224,9 @@ def group_recap(assessment):
         students = []
         for student in _roster(classroom, [x for x in attempts if x.assessment_id == a.id]):
             mine = by_key.get((a.id, student.id), [])
-            students.append({"student": _student(student), **_cell(final_result(a, mine, a.max_score), mine)})
+            students.append(
+                {"student": _student(student), **_cell(final_result(a, mine, a.max_score), mine, a.max_score)}
+            )
         all_cells.extend(students)
         classrooms.append(
             {
@@ -264,7 +287,7 @@ def classroom_recap_xlsx(recap):
         for index, (_, a) in enumerate(columns):
             cell = row["results"][a["id"]]
             values.append(
-                cell["score"]
+                remedial_text(cell)
                 if cell["score"] is not None
                 else cell["label"] if cell["status"] == PENDING else None
             )
@@ -303,14 +326,14 @@ def group_recap_xlsx(recap):
             rows.append(
                 (
                     [number, c["classroom"]["name"], s["student"]["nis"] or "", s["student"]["full_name"],
-                     s["label"], s["first_score"], s["score"]],
+                     s["label"], s["first_score"], s["remedial_score"], s["score"]],
                     {5: s["status"]},
                 )
             )  # fmt: skip
     _sheet(
         detail,
-        ["No", "Kelas", "NIS", "Nama", "Status", "Nilai Pengerjaan Utama", "Nilai Akhir"],
+        ["No", "Kelas", "NIS", "Nama", "Status", "Nilai Pengerjaan Utama", "Nilai Remedial", "Nilai Akhir"],
         rows,
-        [5, 16, 14, 30, 22, 20, 12],
+        [5, 16, 14, 30, 22, 20, 14, 12],
     )
     return _save(workbook)

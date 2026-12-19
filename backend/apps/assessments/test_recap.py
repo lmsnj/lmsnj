@@ -12,6 +12,7 @@ from apps.accounts.models import Role, User
 from apps.common.testing import default_school
 
 from .models import Assessment, Attempt, Question
+from .recap import remedial_text
 
 
 def make_user(username, role, **extra):
@@ -92,6 +93,21 @@ class AssessmentRecapTests(APITestCase):
         res = self.client.get(reverse("classroom-assessment-recap-export", args=[self.rpl.id]))
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIn("spreadsheetml", res["Content-Type"])
+
+    def test_remedial_score_kept(self):
+        """Lulus remedial: nilai akhir = KKM, nilai asli remedial tetap tampil (sel "75 (R: 90)")."""
+        Assessment.objects.filter(pk=self.pts_rpl.pk).update(remedial_attempts=1)
+        Attempt.objects.create(
+            assessment=self.pts_rpl, student=self.budi, number=2, submitted_at=timezone.now(), score=9
+        )
+        self.client.force_authenticate(self.admin)
+        res = self.client.get(reverse("classroom-assessment-recap", args=[self.rpl.id]))
+        cells = {r["student"]["full_name"]: r["results"][self.pts_rpl.id] for r in res.data["rows"]}
+        budi = cells["Budi"]
+        self.assertEqual((budi["status"], budi["score"], budi["remedial_score"]), ("passed", 75.0, 90.0))
+        self.assertIsNone(cells["Ani"]["remedial_score"])
+        self.assertEqual(remedial_text(budi), "75 (R: 90)")
+        self.assertEqual(remedial_text(cells["Ani"]), 80.0)
 
     def test_homeroom_teacher_only_own_class(self):
         self.client.force_authenticate(self.wali)

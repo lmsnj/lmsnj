@@ -16,6 +16,9 @@ export function recapCellClass(status) {
 export function recapCellText(cell, format) {
   if (!cell || cell.status === 'none') return '-'
   if (cell.status === 'pending') return 'Esai'
+  // Nilai akhir remedial dibatasi KKM; nilai asli remedial tetap ditampilkan, mis. "35 (R: 80)".
+  if (cell.remedial_score != null)
+    return `${format(cell.score)} (R: ${format(cell.remedial_score)})`
   return format(cell.score)
 }
 

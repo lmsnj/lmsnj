@@ -9,6 +9,10 @@ test('teks sel rekap', () => {
   assert.equal(recapCellText({ status: 'none', score: null }, format), '-')
   assert.equal(recapCellText({ status: 'pending', score: null }, format), 'Esai')
   assert.equal(recapCellText({ status: 'failed', score: 50 }, format), '50')
+  assert.equal(
+    recapCellText({ status: 'passed', score: 35, remedial_score: 80 }, format),
+    '35 (R: 80)',
+  )
 })
 
 test('warna sel mengikuti status', () => {

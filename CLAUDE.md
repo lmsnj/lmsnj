@@ -657,7 +657,9 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   sama dengan rekap guru. Akses: admin dan wali kelas (hanya kelasnya).
 - **Rekap asesmen** (`apps/assessments/recap.py`, `recap_views.py`; tab "Nilai Asesmen" & "Asesmen Semua Kelas" di
   `pages/ReportPage.jsx` -> `pages/AssessmentRecap.jsx`): baca saja, asesmen TERBIT. Per kelas = siswa x asesmen (per mapel)
-  + rata-rata per mapel; nilai sel = `final_result` (sama dengan layar guru), rata-rata hanya dari nilai yang ada. Akses
+  + rata-rata per mapel; nilai sel = `final_result` (sama dengan layar guru), rata-rata hanya dari nilai yang ada. Lulus remedial
+  tetap dicatat = KKM, tetapi sel menampilkan nilai asli remedial terakhir: "35 (R: 80)" (`remedial_score`, `recap.remedial_text`,
+  `utils/assessmentRecap.js::recapCellText`; Excel per kelas berisi teks itu, Excel lintas kelas punya kolom Nilai Remedial). Akses
   sama dengan Laporan Nilai (admin, wali kelas untuk kelasnya). "Asesmen Semua Kelas" (admin): asesmen kembar = mapel +
   judul (huruf besar/spasi diabaikan) + tahun ajaran sama, mis. hasil Salin ke Kelas Lain. Laporan Nilai tugas & syarat
   kartu ujian `min_average` TIDAK memakai nilai asesmen (menunggu Tahap 7).

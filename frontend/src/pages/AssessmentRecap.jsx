@@ -22,8 +22,8 @@ function Loading() {
 function Legend() {
   return (
     <p className="mb-3 text-xs text-slate-500">
-      Nilai akhir skala 100 (lulus remedial dicatat sesuai KKM, ditandai R).{' '}
-      <span className="font-semibold text-brand-700">Hijau</span> = tuntas,{' '}
+      Nilai akhir skala 100 (lulus remedial dicatat sesuai KKM; nilai asli remedial ditulis R, mis.
+      35 (R: 80)). <span className="font-semibold text-brand-700">Hijau</span> = tuntas,{' '}
       <span className="font-semibold text-amber-700">kuning</span> = remedial / esai belum dinilai,{' '}
       <span className="font-semibold text-red-600">merah</span> = belum tuntas, “-” = belum
       mengerjakan. Rata-rata hanya dari nilai yang sudah ada.
@@ -138,7 +138,6 @@ export function ClassAssessmentRecap({ classroomId }) {
                           className={`px-3 py-2 text-center ${recapCellClass(cell?.status)} ${index === 0 ? 'border-l border-slate-100' : ''}`}
                         >
                           {recapCellText(cell, formatScore)}
-                          {cell?.passed_by_remedial && <sup className="ml-0.5">R</sup>}
                         </td>
                       )
                     }),
@@ -253,7 +252,6 @@ function GroupDetail({ id }) {
                               title={row.label}
                             >
                               {recapCellText(row, formatScore)}
-                              {row.passed_by_remedial && <sup className="ml-0.5">R</sup>}
                             </span>
                           </li>
                         ))}
