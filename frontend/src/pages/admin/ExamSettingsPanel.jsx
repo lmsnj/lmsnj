@@ -110,6 +110,28 @@ export default function ExamSettingsPanel({ selectedIds, onSaved }) {
             />
           )}
         </div>
+        <div className="space-y-2">
+          <SelectField
+            label="Remedial dibuka"
+            name="remedialOpens"
+            value={form.remedialOpens}
+            onChange={handleChange}
+            options={[
+              KEEP,
+              { value: 'now', label: 'Langsung setelah nilai keluar' },
+              { value: 'date', label: 'Mulai tanggal & jam tertentu' },
+            ]}
+          />
+          {form.remedialOpens === 'date' && (
+            <TextField
+              label="Remedial dibuka mulai (hari remedial)"
+              type="datetime-local"
+              name="remedial_opens_at"
+              value={form.remedial_opens_at}
+              onChange={handleChange}
+            />
+          )}
+        </div>
         <SelectField
           label="Kumpul otomatis setelah keluar halaman"
           name="max_violations"

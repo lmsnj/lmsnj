@@ -112,6 +112,9 @@ def start_attempt(assessment, student, token="", remedial=False):
         result = final_result(assessment, attempts, max_score_of(assessment))
         if result["status"] != REMEDIAL:
             raise ValidationError({"detail": "Kesempatan remedial tidak tersedia untuk asesmen ini."})
+        if not assessment.remedial_is_open:
+            opens = timezone.localtime(assessment.remedial_opens_at).strftime("%d/%m/%Y pukul %H.%M")
+            raise ValidationError({"detail": f"Remedial baru bisa dikerjakan mulai {opens}."})
         number = latest.number + 1
     if assessment.exam_event_id:
         verify_card(assessment.exam_event, student, token)

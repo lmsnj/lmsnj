@@ -15,6 +15,7 @@ FIELDS = (
     "passing_score",
     "remedial_attempts",
     "remedial_due_at",
+    "remedial_opens_at",
     "show_answers",
     "max_violations",
     "require_fullscreen",

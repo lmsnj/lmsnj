@@ -112,6 +112,8 @@ export const EMPTY_SETTINGS_FORM = {
   remedial_attempts: '', // '' | '0'..'3'
   remedialDue: '', // '' | 'follow' (sama dengan tenggat utama) | 'date'
   remedial_due_at: '', // datetime-local jika remedialDue = 'date'
+  remedialOpens: '', // '' | 'now' (langsung setelah nilai keluar) | 'date' (hari remedial)
+  remedial_opens_at: '', // datetime-local jika remedialOpens = 'date'
   show_answers: '', // '' | 'yes' | 'no' (juga kolom Ya/Tidak lain)
   max_violations: '', // '' | '0' (tanpa kumpul otomatis) | angka
   require_fullscreen: '',
@@ -140,6 +142,9 @@ export function settingsPayload(form, toIso) {
   if (form.remedialDue === 'follow') settings.remedial_due_at = null
   if (form.remedialDue === 'date' && form.remedial_due_at)
     settings.remedial_due_at = toIso(form.remedial_due_at)
+  if (form.remedialOpens === 'now') settings.remedial_opens_at = null
+  if (form.remedialOpens === 'date' && form.remedial_opens_at)
+    settings.remedial_opens_at = toIso(form.remedial_opens_at)
   if (form.max_violations !== '') settings.max_violations = Number(form.max_violations)
   for (const [key] of SETTING_BOOLEANS) {
     if (form[key] !== '') settings[key] = form[key] === 'yes'
@@ -155,6 +160,10 @@ export function settingsSummary(a) {
   const parts = []
   if (a.passing_score != null) parts.push(`KKM ${a.passing_score}`)
   if (a.remedial_attempts) parts.push(`Remedial ${a.remedial_attempts}×`)
+  if (a.remedial_attempts && a.remedial_opens_at) {
+    const day = new Date(a.remedial_opens_at)
+    parts.push(`Remedial dibuka ${day.getDate()}/${day.getMonth() + 1}`)
+  }
   if (a.max_violations) parts.push(`Kumpul otomatis ${a.max_violations}× keluar`)
   if (a.require_fullscreen) parts.push('Layar penuh')
   if (a.shuffle_questions) parts.push('Acak soal')

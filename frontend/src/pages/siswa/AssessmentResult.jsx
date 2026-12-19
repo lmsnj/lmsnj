@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck, Hourglass, RotateCcw, Trophy } from 'lucide-r
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
 import Modal from '../../components/Modal'
-import { formatPercent, resultDisplay } from '../../utils/assessments'
+import { formatPercent, remedialWaiting, resultDisplay } from '../../utils/assessments'
 import { formatDate } from '../../utils/media'
 import { formatScore } from '../../utils/tasks'
 
@@ -57,7 +57,9 @@ function ResultDetails({ result, attempt, maxScore }) {
         <div className="col-span-2 rounded-lg bg-amber-50 p-2.5 text-amber-900">
           <dt className="text-xs">Kesempatan remedial</dt>
           <dd className="font-semibold">
-            {result.remedial_left} kali lagi, sampai {formatDate(result.remedial_due_at)}
+            {remedialWaiting(result)
+              ? `Dibuka ${formatDate(result.remedial_opens_at)} sampai ${formatDate(result.remedial_due_at)}`
+              : `${result.remedial_left} kali lagi, sampai ${formatDate(result.remedial_due_at)}`}
           </dd>
         </div>
       )}
@@ -69,7 +71,7 @@ function ResultDetails({ result, attempt, maxScore }) {
 export function ResultDialog({ open, result, attempt, maxScore, onClose, onRemedial }) {
   const display = resultDisplay(result)
   if (!display) return null
-  const canRemedial = result.status === 'remedial'
+  const canRemedial = result.status === 'remedial' && !remedialWaiting(result)
   return (
     <Modal
       open={open}
@@ -124,7 +126,7 @@ export function ResultSummary({ result, attempt, maxScore, onRemedial }) {
           {display.message && <p className="mt-1 text-sm text-slate-600">{display.message}</p>}
         </div>
         <ResultDetails result={result} attempt={attempt} maxScore={maxScore} />
-        {result.status === 'remedial' && (
+        {result.status === 'remedial' && !remedialWaiting(result) && (
           <Button onClick={onRemedial}>
             <RotateCcw className="size-4" aria-hidden="true" /> Kerjakan Remedial
           </Button>

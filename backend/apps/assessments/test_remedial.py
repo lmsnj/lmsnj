@@ -18,7 +18,9 @@ def attempt(number, score, submitted=True):
 
 def assessment(kkm=75, remedial=1, due_in=1):
     due_at = timezone.now() + timedelta(days=due_in)
-    return SimpleNamespace(passing_score=kkm, remedial_attempts=remedial, last_due_at=due_at)
+    return SimpleNamespace(
+        passing_score=kkm, remedial_attempts=remedial, last_due_at=due_at, remedial_opens_at=None
+    )
 
 
 class FinalResultTests(SimpleTestCase):
@@ -126,6 +128,41 @@ class RemedialFlowTests(AssessmentTestBase):
         res = self.act(self.student, "my-attempt", quiz, "get")
         self.assertFalse(res.data["answers_revealed"])
         self.assertEqual(res.data["result"]["status"], "remedial")
+
+    def test_remedial_waits_until_remedial_opens(self):
+        """Hari remedial terjadwal: siswa di bawah KKM belum boleh mulai remedial sebelum waktunya."""
+        quiz = self.make_quiz()
+        quiz.remedial_due_at = timezone.now() + timedelta(days=7)
+        quiz.remedial_opens_at = timezone.now() + timedelta(days=6)
+        quiz.save()
+        self.act(self.student, "start", quiz)
+        res = self.submit(quiz, 0)
+        result = res.data["result"]
+        self.assertEqual(result["status"], "remedial")
+        self.assertIsNotNone(result["remedial_opens_at"])
+        res = self.act(self.student, "start", quiz, data={"remedial": True})
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("Remedial baru bisa dikerjakan mulai", str(res.data))
+        # Melihat hasil (tanpa remedial=true) tetap boleh.
+        res = self.act(self.student, "start", quiz)
+        self.assertEqual(res.data["attempt"]["number"], 1)
+
+        quiz.remedial_opens_at = timezone.now() - timedelta(minutes=1)
+        quiz.save()
+        res = self.act(self.student, "start", quiz, data={"remedial": True})
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertEqual(res.data["attempt"]["number"], 2)
+
+    def test_remedial_opens_validation(self):
+        quiz = self.make_quiz()
+        self.client.force_authenticate(self.teacher)
+        late = (quiz.due_at + timedelta(days=1)).isoformat()
+        res = self.client.patch(f"/api/assessments/{quiz.id}/", {"remedial_opens_at": late}, format="json")
+        self.assertIn("remedial_opens_at", res.data)  # tanpa tenggat remedial = tenggat utama
+        data = {"remedial_due_at": (quiz.due_at + timedelta(days=3)).isoformat(), "remedial_opens_at": late}
+        res = self.client.patch(f"/api/assessments/{quiz.id}/", data, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertIsNotNone(res.data["remedial_opens_at"])
 
     def test_validation(self):
         self.client.force_authenticate(self.teacher)

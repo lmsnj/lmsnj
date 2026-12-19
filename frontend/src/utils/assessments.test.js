@@ -5,6 +5,7 @@ import {
   formatPercent,
   hasMath,
   insertSnippet,
+  remedialWaiting,
   resultDisplay,
   resultsFilename,
   studentAssessmentStatus,
@@ -88,4 +89,20 @@ test('insertSnippet menyisipkan rumus di posisi kursor dengan spasi pemisah', ()
   assert.deepEqual(insertSnippet('Jadi=', 5, 5, '$x$'), { text: 'Jadi= $x$', caret: 9 })
   assert.deepEqual(insertSnippet('a b', 1, 1, '$x$'), { text: 'a $x$ b', caret: 5 })
   assert.deepEqual(insertSnippet('a XX b', 2, 4, '$y$'), { text: 'a $y$ b', caret: 5 })
+})
+
+test('remedialWaiting: remedial berjadwal belum dibuka', () => {
+  const now = Date.parse('2026-12-20T08:00:00+07:00')
+  const later = result('remedial', {
+    remedial_left: 1,
+    remedial_opens_at: '2026-12-26T07:00:00+07:00',
+  })
+  assert.equal(remedialWaiting(later, now), true)
+  assert.equal(remedialWaiting(later, Date.parse('2026-12-26T07:00:00+07:00')), false)
+  assert.equal(remedialWaiting(result('remedial', { remedial_opens_at: null }), now), false)
+  assert.equal(
+    remedialWaiting(result('failed', { remedial_opens_at: later.remedial_opens_at }), now),
+    false,
+  )
+  assert.match(resultDisplay(later).title, /jadwal/)
 })

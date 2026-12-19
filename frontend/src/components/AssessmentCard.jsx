@@ -9,7 +9,7 @@ import {
   Timer,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { studentAssessmentStatus } from '../utils/assessments'
+import { remedialWaiting, studentAssessmentStatus } from '../utils/assessments'
 import { formatDate } from '../utils/media'
 import { dueLabel } from '../utils/tasks'
 import Badge from './Badge'
@@ -19,7 +19,8 @@ import ProgressBar from './ProgressBar'
 function studentAction(assessment) {
   const attempt = assessment.my_attempt
   if (attempt?.status === 'in_progress') return 'Lanjutkan'
-  if (assessment.my_result?.status === 'remedial') return 'Remedial'
+  if (assessment.my_result?.status === 'remedial' && !remedialWaiting(assessment.my_result))
+    return 'Remedial'
   if (attempt) return 'Lihat Hasil'
   return assessment.is_past_due || assessment.is_open === false ? 'Lihat Detail' : 'Kerjakan'
 }

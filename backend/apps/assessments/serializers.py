@@ -342,6 +342,7 @@ class AssessmentSerializer(serializers.ModelSerializer):
             "passing_score",
             "remedial_attempts",
             "remedial_due_at",
+            "remedial_opens_at",
             "exam_event",
             "exam_event_name",
             "proctors",
@@ -476,6 +477,13 @@ class AssessmentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"remedial_due_at": "Tenggat remedial harus setelah tenggat utama."}
             )
+        remedial_opens = value("remedial_opens_at")
+        if remedial_opens and value("due_at"):
+            last_due = value("remedial_due_at") or value("due_at")
+            if remedial_opens >= last_due:
+                raise serializers.ValidationError(
+                    {"remedial_opens_at": "Jam remedial dibuka harus sebelum tenggat remedial."}
+                )
         if "exam_event" in attrs:
             self.check_exam_event(attrs["exam_event"], attrs.get("teaching_assignment"))
         current = self.instance.is_published if self.instance else False

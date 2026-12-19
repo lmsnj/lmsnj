@@ -55,6 +55,9 @@ class Assessment(models.Model):
     )
     # Kosong = remedial harus selesai sebelum tenggat utama.
     remedial_due_at = models.DateTimeField("tenggat remedial", null=True, blank=True)
+    # Kosong = remedial boleh langsung setelah nilai keluar. Diisi = remedial punya jadwal sendiri
+    # (mis. hari remedial sekolah), siswa di bawah KKM baru bisa memulai remedial sejak waktu ini.
+    remedial_opens_at = models.DateTimeField("remedial dibuka mulai", null=True, blank=True)
     # Diisi = siswa wajib memenuhi syarat kartu ujian acara ini dan memasukkan token kartunya saat mulai.
     exam_event = models.ForeignKey(
         "exams.ExamEvent",
@@ -101,6 +104,10 @@ class Assessment(models.Model):
     def is_open(self):
         """Sudah melewati jam buka (dihitung di server, bukan jam HP siswa)."""
         return self.opens_at is None or timezone.now() >= self.opens_at
+
+    @property
+    def remedial_is_open(self):
+        return self.remedial_opens_at is None or timezone.now() >= self.remedial_opens_at
 
     @property
     def last_due_at(self):

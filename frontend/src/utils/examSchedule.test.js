@@ -203,3 +203,21 @@ test('settingsSummary', () => {
     'KKM 75 · Remedial 2× · Acak soal · 1 pengawas',
   )
 })
+
+test('settingsPayload: remedial dibuka (hari remedial)', () => {
+  const toIso = (v) => `${v}Z`
+  assert.deepEqual(
+    settingsPayload(
+      { ...EMPTY_SETTINGS_FORM, remedialOpens: 'date', remedial_opens_at: '2026-12-26T07:00' },
+      toIso,
+    ),
+    { remedial_opens_at: '2026-12-26T07:00Z' },
+  )
+  assert.deepEqual(settingsPayload({ ...EMPTY_SETTINGS_FORM, remedialOpens: 'now' }, toIso), {
+    remedial_opens_at: null,
+  })
+  assert.match(
+    settingsSummary({ remedial_attempts: 1, remedial_opens_at: '2026-12-26T07:00:00' }),
+    /Remedial dibuka 26\/12/,
+  )
+})

@@ -90,6 +90,11 @@ def panitia_schedule(target, title):
     return None
 
 
+def _remedial_opens_for(remedial_opens_at, remedial_due_at, due_at):
+    last_due = remedial_due_at if remedial_due_at and remedial_due_at > due_at else due_at
+    return remedial_opens_at if remedial_opens_at and remedial_opens_at < last_due else None
+
+
 def copy_assessment(assessment, targets, user, due_at=None):
     """Salin `assessment` (pengaturan + soal + gambar/video) ke setiap kelas-mapel di `targets`.
 
@@ -100,6 +105,7 @@ def copy_assessment(assessment, targets, user, due_at=None):
     due_at = due_at or assessment.due_at
     shift = due_at - assessment.due_at
     remedial_due_at = assessment.remedial_due_at + shift if assessment.remedial_due_at else None
+    remedial_opens_at = assessment.remedial_opens_at + shift if assessment.remedial_opens_at else None
     opens_at = assessment.opens_at + shift if assessment.opens_at else None
     questions = list(assessment.questions.prefetch_related("images"))
     saved_files = []
@@ -109,7 +115,12 @@ def copy_assessment(assessment, targets, user, due_at=None):
             for target in targets:
                 event = assessment.exam_event
                 fields = {field: getattr(assessment, field) for field in ASSESSMENT_FIELDS}
-                schedule = {"due_at": due_at, "opens_at": opens_at, "remedial_due_at": remedial_due_at}
+                schedule = {
+                    "due_at": due_at,
+                    "opens_at": opens_at,
+                    "remedial_due_at": remedial_due_at,
+                    "remedial_opens_at": remedial_opens_at,
+                }
                 panitia = panitia_schedule(target, assessment.title)
                 if panitia:
                     fields["duration_minutes"] = panitia.duration_minutes
@@ -119,6 +130,11 @@ def copy_assessment(assessment, targets, user, due_at=None):
                         # Tenggat remedial tidak boleh sebelum tenggat utama yang baru.
                         "remedial_due_at": (
                             remedial_due_at if remedial_due_at and remedial_due_at > panitia.due_at else None
+                        ),
+                        # Hari remedial biasanya tanggal tetap untuk semua kelas: ikut asesmen asal
+                        # selama masih sebelum tenggat remedial salinan.
+                        "remedial_opens_at": _remedial_opens_for(
+                            assessment.remedial_opens_at, remedial_due_at, panitia.due_at
                         ),
                         "scheduled_by": panitia.scheduled_by,
                     }

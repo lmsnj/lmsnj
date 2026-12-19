@@ -39,6 +39,14 @@ export function resultDisplay(result) {
           : `Nilai Anda sudah mencapai KKM ${kkm}.`,
       }
     case 'remedial':
+      if (remedialWaiting(result)) {
+        return {
+          label: 'Remedial',
+          color: 'amber',
+          title: 'Belum tuntas, ikuti remedial sesuai jadwal',
+          message: `Nilai Anda di bawah KKM ${kkm}. Remedial baru bisa dikerjakan pada jadwal remedial.`,
+        }
+      }
       return {
         label: 'Remedial',
         color: 'amber',
@@ -58,6 +66,15 @@ export function resultDisplay(result) {
     default:
       return { label: 'Sudah dinilai', color: 'green', title: 'Nilai Anda', message: '' }
   }
+}
+
+/**
+ * Remedial berjadwal (`remedial_opens_at` dari server) yang belum dibuka: tombol remedial dinonaktifkan.
+ * Server tetap yang menolak; ini hanya agar siswa tidak menekan tombol yang pasti ditolak.
+ */
+export function remedialWaiting(result, now = Date.now()) {
+  if (result?.status !== 'remedial' || !result.remedial_opens_at) return false
+  return new Date(result.remedial_opens_at).getTime() > now
 }
 
 // Status lembar asesmen dari sudut pandang siswa (my_attempt & my_result dari API).

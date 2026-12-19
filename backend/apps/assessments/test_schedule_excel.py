@@ -171,6 +171,30 @@ class ScheduleExcelTests(ProctoringBase):
         with self.assertRaises(ValueError):
             parse_time("25:00", "Jam")
 
+    def test_remedial_opens_column(self):
+        """Hari remedial lewat Excel: Tanggal & Jam Remedial Dibuka (harus sebelum tenggat remedial)."""
+        workbook = self.template()
+        sheet = workbook["Jadwal"]
+        self.assertEqual(sheet.cell(row=self.row_of(sheet, self.assessment), column=COL["remedial_open_date"]).value,
+                         "Langsung setelah nilai keluar")  # fmt: skip
+        due = timezone.localtime(self.assessment.due_at) + timedelta(days=5)
+        opens = due - timedelta(days=1)
+        self.fill(
+            sheet,
+            self.assessment,
+            kkm=75,
+            remedial=1,
+            remedial_date=date_label(due.date()),
+            remedial_time="23:59",
+            remedial_open_date=date_label(opens.date()),
+            remedial_open_time="07:00",
+        )
+        response = self.upload(workbook, dry_run=False)
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assessment.refresh_from_db()
+        local = timezone.localtime(self.assessment.remedial_opens_at)
+        self.assertEqual((local.date(), local.strftime("%H:%M")), (opens.date(), "07:00"))
+
 
 class BulkSettingsTests(ProctoringBase):
     def post(self, settings, user=None):

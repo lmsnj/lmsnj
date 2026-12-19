@@ -35,6 +35,9 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
     passing_score: assessment?.passing_score ?? '',
     remedial_attempts: assessment?.remedial_attempts ?? 0,
     remedial_due_at: assessment?.remedial_due_at ? toDatetimeLocal(assessment.remedial_due_at) : '',
+    remedial_opens_at: assessment?.remedial_opens_at
+      ? toDatetimeLocal(assessment.remedial_opens_at)
+      : '',
   })
   const events = useFetch(examsApi.list, ALL)
   const locked = Boolean(assessment?.schedule_locked)
@@ -56,6 +59,10 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
       remedial_due_at:
         Number(form.remedial_attempts) && form.remedial_due_at
           ? fromDatetimeLocal(form.remedial_due_at)
+          : null,
+      remedial_opens_at:
+        Number(form.remedial_attempts) && form.remedial_opens_at
+          ? fromDatetimeLocal(form.remedial_opens_at)
           : null,
     }
     if (isEdit) delete data.teaching_assignment
@@ -204,6 +211,17 @@ export default function AssessmentFormModal({ assessment, assignmentId, onClose,
             onChange={handleChange}
             error={errors.remedial_due_at}
             hint="Kosong = remedial harus selesai sebelum tenggat utama. Kunci jawaban baru dibuka setelah tenggat remedial."
+          />
+        )}
+        {Number(form.remedial_attempts) > 0 && (
+          <TextField
+            label="Remedial dibuka mulai (opsional)"
+            name="remedial_opens_at"
+            type="datetime-local"
+            value={form.remedial_opens_at}
+            onChange={handleChange}
+            error={errors.remedial_opens_at}
+            hint="Untuk hari remedial terjadwal. Kosong = siswa di bawah KKM bisa langsung remedial setelah nilai keluar."
           />
         )}
         <p className="text-xs text-slate-500">

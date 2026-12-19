@@ -49,6 +49,7 @@ def final_result(assessment, attempts, max_score, now=None):
         "remedial_used": max(len(submitted) - 1, 0),
         "remedial_left": 0,
         "remedial_due_at": None,
+        "remedial_opens_at": None,
         "passed_by_remedial": False,
     }
     if not submitted:
@@ -74,5 +75,7 @@ def final_result(assessment, attempts, max_score, now=None):
             "final_score": best,
             "remedial_left": left,
             "remedial_due_at": assessment.last_due_at,
+            # Remedial berjadwal sendiri: tombol remedial siswa baru aktif sejak waktu ini.
+            "remedial_opens_at": assessment.remedial_opens_at,
         }
     return {**result, "status": FAILED, "final_score": best}

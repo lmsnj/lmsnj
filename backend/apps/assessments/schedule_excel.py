@@ -38,6 +38,7 @@ NO_LIMIT = "Tanpa batas"
 NO_KKM = "Tanpa KKM"
 NO_AUTO_SUBMIT = "Tidak"
 FOLLOW_DUE = "Sama dengan tenggat utama"
+REMEDIAL_NOW = "Langsung setelah nilai keluar"
 NO_EVENT = "Tanpa kartu ujian"
 CLEAR = "-"
 NO_PROCTOR = "Tanpa pengawas"
@@ -78,6 +79,8 @@ COLUMNS = [
     Column("remedial", "Kesempatan Remedial", width=12),
     Column("remedial_date", "Tanggal Tenggat Remedial", width=24, text=True),
     Column("remedial_time", "Jam Tenggat Remedial", width=12, text=True),
+    Column("remedial_open_date", "Tanggal Remedial Dibuka", width=24, text=True),
+    Column("remedial_open_time", "Jam Remedial Dibuka", width=12, text=True),
     Column("show_answers", "Tampilkan Kunci Setelah Tenggat", width=15),
     Column("max_violations", "Kumpul Otomatis Setelah Keluar (kali)", width=16),
     Column("fullscreen", "Wajib Layar Penuh", width=12),
@@ -100,6 +103,8 @@ INFO_INPUT_KEYS = (
     "remedial",
     "remedial_date",
     "remedial_time",
+    "remedial_open_date",
+    "remedial_open_time",
     "show_answers",
     "max_violations",
     "fullscreen",
@@ -128,6 +133,7 @@ FIELD_LABELS = {
     "passing_score": "KKM",
     "remedial_attempts": "Kesempatan Remedial",
     "remedial_due_at": "Tenggat Remedial",
+    "remedial_opens_at": "Remedial Dibuka",
     "show_answers": "Tampilkan Kunci",
     "max_violations": "Kumpul Otomatis",
     "require_fullscreen": "Wajib Layar Penuh",
@@ -182,6 +188,8 @@ def template_columns(lookups):
         "remedial": [0, 1, 2, 3],
         "remedial_date": [FOLLOW_DUE] + dates,
         "remedial_time": REMEDIAL_TIME_CHOICES,
+        "remedial_open_date": [REMEDIAL_NOW] + dates,
+        "remedial_open_time": TIME_CHOICES,
         "max_violations": VIOLATION_CHOICES,
         "exam_event": [NO_EVENT] + [event_label(e) for e in lookups.events],
         **{key: [NO_PROCTOR] + [teacher_label(t) for t in lookups.teachers] for key in PROCTOR_KEYS},
@@ -228,6 +236,7 @@ def _yes_no(value):
 def current_values(a):
     """Isian template untuk satu asesmen = keadaan sekarang (diunggah ulang tanpa diubah = tidak berubah)."""
     opens, due, remedial_due = _local(a.opens_at), _local(a.due_at), _local(a.remedial_due_at)
+    remedial_opens = _local(a.remedial_opens_at)
     values = {
         "id": a.id,
         "classroom": a.teaching_assignment.classroom.name,
@@ -243,6 +252,8 @@ def current_values(a):
         "remedial": a.remedial_attempts,
         "remedial_date": date_label(remedial_due.date()) if remedial_due else FOLLOW_DUE,
         "remedial_time": f"{remedial_due:%H:%M}" if remedial_due else None,
+        "remedial_open_date": date_label(remedial_opens.date()) if remedial_opens else REMEDIAL_NOW,
+        "remedial_open_time": f"{remedial_opens:%H:%M}" if remedial_opens else None,
         "max_violations": a.max_violations or NO_AUTO_SUBMIT,
         "exam_event": event_label(a.exam_event) if a.exam_event else NO_EVENT,
     }
@@ -277,6 +288,8 @@ GUIDE = [
     "KKM: nilai ketuntasan (skala 100) atau 'Tanpa KKM'. Remedial butuh KKM.",
     "Kesempatan Remedial: 0-3 kali untuk siswa di bawah KKM.",
     "Tanggal & Jam Tenggat Remedial: batas remedial (setelah tenggat utama), atau 'Sama dengan tenggat utama'.",
+    "Tanggal & Jam Remedial Dibuka: siswa di bawah KKM baru bisa remedial sejak waktu ini (mis. hari remedial),"
+    " atau 'Langsung setelah nilai keluar'.",
     "Tampilkan Kunci Setelah Tenggat: Ya = siswa melihat kunci jawaban setelah tenggat (remedial) lewat.",
     "Kumpul Otomatis Setelah Keluar: jawaban otomatis dikumpulkan setelah siswa keluar halaman ujian sebanyak",
     "   itu (pindah tab/aplikasi), atau 'Tidak' = hanya dicatat.",
@@ -421,6 +434,15 @@ def _remedial_due(data):
     return _aware(day, parse_time(data["remedial_time"], "Jam Tenggat Remedial"))
 
 
+def _remedial_opens(data):
+    if normalize(data["remedial_open_date"]) in (normalize(REMEDIAL_NOW), CLEAR):
+        return None
+    if not data["remedial_open_time"]:
+        raise ValueError("Isi Jam Remedial Dibuka (atau pilih 'Langsung setelah nilai keluar').")
+    day = parse_date(data["remedial_open_date"])
+    return _aware(day, parse_time(data["remedial_open_time"], "Jam Remedial Dibuka"))
+
+
 class RowReader:
     """Isian satu baris -> attrs yang BERUBAH (untuk serializer), teks perubahan, dan error."""
 
@@ -529,6 +551,20 @@ class RowReader:
             )
         elif self.data["remedial_time"]:
             self.errors.append("Isi Tanggal Tenggat Remedial bersama jamnya.")
+        if self.data["remedial_open_date"]:
+            self.field(
+                "remedial_open_date",
+                "remedial_opens_at",
+                lambda t: _remedial_opens(self.data),
+                lambda v: (
+                    f"Remedial dibuka: {_local(v):%d/%m/%Y %H.%M}"
+                    if v
+                    else "Remedial langsung setelah nilai keluar"
+                ),
+                to_data=lambda v: v.isoformat() if v else None,
+            )
+        elif self.data["remedial_open_time"]:
+            self.errors.append("Isi Tanggal Remedial Dibuka bersama jamnya.")
         self.field(
             "exam_event",
             "exam_event",

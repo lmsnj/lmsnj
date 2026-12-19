@@ -820,7 +820,9 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   sistem" (bulk-settings `proctors`, agar pengganti bisa membuka panel pengawas). Nama ruang/lab per kelas diketik di
   lembar (localStorage). "Isi kehadiran dari data ujian" (sesi yang sudah dimulai): punya pengerjaan = hadir.
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
-  100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama).
+  100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama), `remedial_opens_at` (hari remedial: kosong = langsung setelah nilai
+  keluar; diisi = `start` remedial ditolak sebelum waktu itu, tombol remedial siswa nonaktif lewat
+  `utils/assessments.js::remedialWaiting`; ada di form, Pengaturan sekaligus, dan Excel Jadwal Ujian).
   `Attempt.number` 1 = utama, 2 dst. = remedial (unik per asesmen-siswa-nomor; selalu pakai percobaan
   TERBARU). Status: pending (esai belum dinilai) / passed / remedial / failed / graded (tanpa KKM).
   Lulus remedial = nilai akhir KKM (nilai asli tetap terlihat). Remedial dimulai lewat `start` dengan
