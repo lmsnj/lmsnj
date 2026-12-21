@@ -1,11 +1,16 @@
 import {
   AlarmClockPlus,
+  CheckCircle2,
   EllipsisVertical,
+  Hourglass,
+  LogOut,
   MonitorSmartphone,
+  PencilLine,
   RotateCcw,
   Search,
   Timer,
   Undo2,
+  Users,
   Wifi,
   WifiOff,
 } from 'lucide-react'
@@ -17,7 +22,6 @@ import Button from '../../components/Button'
 import Dropdown, { DropdownItem } from '../../components/Dropdown'
 import EmptyState from '../../components/EmptyState'
 import FormModal from '../../components/FormModal'
-import PageHeader from '../../components/PageHeader'
 import ProgressBar from '../../components/ProgressBar'
 import Spinner from '../../components/Spinner'
 import TextField, { inputClass } from '../../components/TextField'
@@ -28,9 +32,12 @@ import {
   lastSeenText,
   proctorState,
   PROCTOR_FILTERS,
+  PROCTOR_SORTS,
   remainingText,
+  sortRows,
 } from '../../utils/proctoring'
 import { formatDate } from '../../utils/media'
+import { subjectStyle } from '../../utils/subjectStyles'
 
 // Dibaca ulang tiap 10 detik (ringan untuk server 1 CPU, cukup cepat untuk pengawas).
 const REFRESH_MS = 10000
@@ -122,7 +129,9 @@ function StudentTile({ row, now, lockDevice, onAction }) {
   const state = proctorState(attempt, now)
   const remaining = attempt?.status === 'in_progress' ? remainingText(attempt.deadline, now) : null
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+    <div
+      className={`flex flex-col gap-2 rounded-xl border-l-4 bg-white p-3 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md ${EDGES[state.color]}`}
+    >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold text-slate-900" title={student.full_name}>
@@ -227,15 +236,83 @@ function StudentTile({ row, now, lockDevice, onAction }) {
 }
 
 // Judul asesmen untuk halaman Pengawasan Ujian (di halaman editor judul sudah ada di atas tab).
-function ProctorHeader({ info }) {
+function ProctorHeader({ info, submitted, total }) {
+  const { icon: Icon, tile } = subjectStyle(info.subject_name)
   return (
-    <PageHeader
-      title={info.title}
-      description={`${info.subject_name} · ${info.classroom_name} · tenggat ${formatDate(info.due_at)}${
-        info.duration_minutes ? ` · ${info.duration_minutes} menit` : ''
-      }${info.lock_device ? ' · kunci satu perangkat' : ''}`}
-    />
+    <header className="mb-4 rounded-2xl bg-brand-700 p-5 text-white shadow-sm">
+      <div className="flex items-start gap-4">
+        <span
+          className={`flex size-14 shrink-0 items-center justify-center rounded-2xl ring-4 ring-white/20 ${tile}`}
+        >
+          <Icon className="size-7" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl leading-tight font-bold">{info.classroom_name}</h1>
+          <p className="font-medium text-brand-50">{info.subject_name}</p>
+          <p className="mt-1 text-sm text-brand-100">
+            {info.title} · tenggat {formatDate(info.due_at)}
+            {info.duration_minutes ? ` · ${info.duration_minutes} menit` : ''}
+            {info.lock_device ? ' · kunci satu perangkat' : ''}
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 flex items-center gap-3">
+        <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+          <span
+            className="block h-full rounded-full bg-amber-400 transition-all duration-700"
+            style={{ width: `${total ? (submitted / total) * 100 : 0}%` }}
+          />
+        </span>
+        <span className="shrink-0 text-sm font-semibold tabular-nums">
+          {submitted}/{total} selesai
+        </span>
+      </div>
+    </header>
   )
+}
+
+const FILTER_STYLES = {
+  all: { icon: Users, tile: 'bg-slate-700' },
+  not_started: { icon: Hourglass, tile: 'bg-slate-400' },
+  working: { icon: PencilLine, tile: 'bg-blue-600' },
+  inactive: { icon: WifiOff, tile: 'bg-amber-500' },
+  submitted: { icon: CheckCircle2, tile: 'bg-brand-600' },
+  violations: { icon: LogOut, tile: 'bg-red-600' },
+}
+
+// Kartu angka yang sekaligus tombol penyaring (klik lagi = semua siswa).
+function FilterTile({ item, count, selected, onClick }) {
+  const { icon: Icon, tile } = FILTER_STYLES[item.id]
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`flex flex-col items-center gap-1.5 rounded-xl bg-white p-2.5 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:gap-3 sm:p-3 sm:text-left ${
+        selected ? 'ring-2 ring-brand-600' : 'ring-1 ring-slate-200'
+      }`}
+    >
+      <span
+        className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-white ${tile}`}
+      >
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-xl leading-none font-bold text-slate-900 tabular-nums">
+          {count}
+        </span>
+        <span className="mt-1 block text-xs leading-tight text-slate-600">{item.label}</span>
+      </span>
+    </button>
+  )
+}
+
+const EDGES = {
+  gray: 'border-l-slate-300',
+  blue: 'border-l-blue-500',
+  green: 'border-l-brand-500',
+  amber: 'border-l-amber-500',
+  red: 'border-l-red-500',
 }
 
 /**
@@ -249,6 +326,7 @@ export default function ProctorTab({ assessment, withHeader = false }) {
   const [now, setNow] = useState(() => Date.now())
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
+  const [sort, setSort] = useState('name')
   const [dialog, setDialog] = useState(null) // { action, students }
   const [notice, setNotice] = useState('')
   const offsetRef = useRef(0) // selisih jam server - jam komputer ini
@@ -290,14 +368,16 @@ export default function ProctorTab({ assessment, withHeader = false }) {
 
   const rows = data.rows
   const counts = countStates(rows, now)
-  const shown = filterRows(rows, filter, search, now)
+  const shown = sortRows(filterRows(rows, filter, search, now), sort, now)
   const working = rows
     .filter((row) => row.attempt?.status === 'in_progress')
     .map((row) => row.student)
 
   return (
     <>
-      {withHeader && <ProctorHeader info={data.assessment} />}
+      {withHeader && (
+        <ProctorHeader info={data.assessment} submitted={counts.submitted} total={rows.length} />
+      )}
       {!data.assessment.is_published && (
         <Alert type="info" className="mb-3">
           Asesmen masih draf: siswa belum bisa mengerjakan.
@@ -309,21 +389,15 @@ export default function ProctorTab({ assessment, withHeader = false }) {
       <Alert type="success" className="mb-3">
         {notice}
       </Alert>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="mb-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
         {PROCTOR_FILTERS.map((item) => (
-          <button
+          <FilterTile
             key={item.id}
-            type="button"
-            onClick={() => setFilter(item.id)}
-            aria-pressed={filter === item.id}
-            className={`rounded-full px-3 py-1 text-sm font-medium ring-1 ${
-              filter === item.id
-                ? 'bg-brand-600 text-white ring-brand-600'
-                : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50'
-            }`}
-          >
-            {item.label} <span className="tabular-nums opacity-80">{counts[item.id]}</span>
-          </button>
+            item={item}
+            count={counts[item.id]}
+            selected={filter === item.id}
+            onClick={() => setFilter(filter === item.id ? 'all' : item.id)}
+          />
         ))}
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -341,6 +415,20 @@ export default function ProctorTab({ assessment, withHeader = false }) {
             className={`${inputClass} pl-9 ring-slate-300`}
           />
         </label>
+        <span className="w-full sm:w-56">
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            aria-label="Urutkan siswa"
+            className={`${inputClass} ring-slate-300`}
+          >
+            {PROCTOR_SORTS.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </span>
         <Button
           variant="secondary"
           disabled={!working.length}

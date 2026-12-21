@@ -17,7 +17,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.academics.selectors import team_assignments_for
-from apps.accounts.models import Role
+from apps.accounts.models import Role, User
 from apps.exams.committee import is_committee
 
 from .models import Assessment, ProctorAction
@@ -55,33 +55,64 @@ def assessment_info(assessment, user=None):
     }
 
 
+def _window_row(assessment, phase, opens_at, due_at, counts, extra):
+    started, submitted = counts
+    return {
+        **assessment_info(assessment),
+        **extra,
+        "phase": phase,
+        "opens_at": opens_at,
+        "due_at": due_at,
+        "started": started,
+        "submitted": submitted,
+    }
+
+
 def proctoring_list(user, school, days=3):
-    """Menu Pengawasan Ujian: asesmen terbit yang tenggatnya belum lewat lebih dari `days` hari."""
+    """Menu Pengawasan Ujian: asesmen terbit yang belum lewat lebih dari `days` hari. Satu baris per waktu
+    ujian: "main" (ujian utama) dan "remedial" (jika remedial punya jam dibuka sendiri), agar pengawas
+    menemukan ujian remedial di harinya."""
     since = timezone.now() - timedelta(days=days)
+    has_remedial = Q(remedial_attempts__gt=0, remedial_due_at__gte=since)
+    main, remedial = Q(attempts__number=1), Q(attempts__number__gt=1)
+    done = Q(attempts__submitted_at__isnull=False)
     queryset = (
         proctorable(user, school)
-        .filter(is_published=True, due_at__gte=since)
+        .filter(Q(due_at__gte=since) | has_remedial, is_published=True)
         .select_related("teaching_assignment__subject", "teaching_assignment__classroom")
+        .prefetch_related("proctors")
         .annotate(
-            started=Count("attempts", filter=Q(attempts__number=1), distinct=True),
-            submitted=Count(
-                "attempts", filter=Q(attempts__number=1, attempts__submitted_at__isnull=False), distinct=True
-            ),
+            started=Count("attempts", filter=main, distinct=True),
+            submitted=Count("attempts", filter=main & done, distinct=True),
+            # Dihitung per siswa: satu siswa bisa beberapa kali remedial.
+            remedial_started=Count("attempts__student", filter=remedial, distinct=True),
+            remedial_submitted=Count("attempts__student", filter=remedial & done, distinct=True),
         )
         .order_by("due_at", "id")
     )
     chosen = set(user.proctored_assessments.values_list("pk", flat=True))
+    student_counts = dict(
+        User.objects.filter(role=Role.STUDENT, is_active=True, classroom__school=school)
+        .order_by()
+        .values_list("classroom_id")
+        .annotate(total=Count("id"))
+    )
     rows = []
-    for assessment in queryset:
-        info = assessment_info(assessment)
-        info.update(
-            student_count=assessment.teaching_assignment.classroom.students.filter(is_active=True).count(),
-            started=assessment.started,
-            submitted=assessment.submitted,
-            is_proctor=assessment.id in chosen,
-            proctor_names=[u.full_name for u in assessment.proctors.all()],
-        )
-        rows.append(info)
+    for a in queryset:
+        classroom = a.teaching_assignment.classroom
+        extra = {
+            "grade": classroom.grade,
+            "student_count": student_counts.get(classroom.id, 0),
+            "is_proctor": a.id in chosen,
+            "proctor_names": [u.full_name for u in a.proctors.all()],
+        }
+        own_window = bool(a.remedial_attempts and a.remedial_opens_at)
+        if a.due_at >= since or not own_window:
+            rows.append(_window_row(a, "main", a.opens_at, a.due_at, (a.started, a.submitted), extra))
+        remedial_due = a.remedial_due_at or a.due_at
+        if own_window and remedial_due >= since:
+            counts = (a.remedial_started, a.remedial_submitted)
+            rows.append(_window_row(a, "remedial", a.remedial_opens_at, remedial_due, counts, extra))
     return rows
 
 

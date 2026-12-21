@@ -754,7 +754,8 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   guru aktif sekolah itu): `proctoring.proctorable` = asesmen tim + yang menunjuk guru itu (admin: semua). Hanya action
   `monitor`/`proctor` memakai queryset ini (`get_queryset`), jadi pengawas tidak bisa membuka detail/soal/hasil/mengubah
   asesmen. Menu "Pengawasan Ujian" guru & admin (`/guru|admin/pengawasan[/:id]`, `pages/ProctoringPage.jsx`): daftar
-  `GET /api/assessments/proctoring/` (terbit, tenggat ≥ 3 hari lalu) lalu `ProctorTab withHeader` (info dari `monitor.assessment`).
+  `GET /api/assessments/proctoring/` (terbit, tenggat ≥ 3 hari lalu; satu baris per waktu ujian: `phase` main / remedial
+  berjadwal, + `opens_at`, `grade`; penyaring hari/sesi/tingkat/mapel/status/cari di `utils/proctoringList.js`) lalu `ProctorTab withHeader` (info dari `monitor.assessment`).
   `proctors` tidak dikirim ke siswa dan tidak ikut Salin ke Kelas Lain.
 - **Jam dibuka asesmen** (`Assessment.opens_at`, kosong = langsung bisa dikerjakan saat terbit): siswa baru bisa MULAI
   sejak waktu itu (`services.start_attempt`; remedial/lanjut tidak terpengaruh), `is_open` dihitung server. Diisi guru di

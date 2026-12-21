@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { countStates, filterRows, lastSeenText, proctorState, remainingText } from './proctoring.js'
+import {
+  countStates,
+  filterRows,
+  lastSeenText,
+  proctorState,
+  remainingText,
+  sortRows,
+} from './proctoring.js'
 
 const NOW = Date.parse('2026-12-12T08:00:00Z')
 const later = (min) => new Date(NOW + min * 60000).toISOString()
@@ -27,6 +34,7 @@ test('countStates & filterRows', () => {
     working: 1,
     inactive: 1,
     submitted: 0,
+    violations: 0,
   })
   assert.deepEqual(
     filterRows(rows, 'inactive', '', NOW).map((r) => r.student.full_name),
@@ -36,6 +44,22 @@ test('countStates & filterRows', () => {
     filterRows(rows, 'all', '102', NOW).map((r) => r.student.full_name),
     ['Bayu'],
   )
+})
+
+test('penyaring keluar halaman & urutan', () => {
+  const make = (name, attempt) => ({ student: { full_name: name }, attempt })
+  const rows = [
+    make('Dedi', { ...working, answered: 9, violation_count: 2 }),
+    make('Ani', { status: 'submitted', answered: 3 }),
+    make('Bayu', { ...working, online: false, answered: 5 }),
+    make('Cici', null),
+  ]
+  const names = (list) => list.map((r) => r.student.full_name)
+  assert.equal(countStates(rows, NOW).violations, 1)
+  assert.deepEqual(names(filterRows(rows, 'violations', '', NOW)), ['Dedi'])
+  assert.deepEqual(names(sortRows(rows, 'name', NOW)), ['Ani', 'Bayu', 'Cici', 'Dedi'])
+  assert.deepEqual(names(sortRows(rows, 'attention', NOW)), ['Bayu', 'Dedi', 'Cici', 'Ani'])
+  assert.deepEqual(names(sortRows(rows, 'progress', NOW)), ['Cici', 'Bayu', 'Dedi', 'Ani'])
 })
 
 test('remainingText & lastSeenText', () => {

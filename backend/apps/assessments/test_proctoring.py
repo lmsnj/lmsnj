@@ -320,3 +320,25 @@ class ChosenProctorTests(ProctoringBase):
         self.assertEqual((res.data[0]["is_proctor"], res.data[0]["student_count"]), (False, 3))
         self.client.force_authenticate(self.admin)
         self.assertEqual(len(self.client.get(reverse("assessment-proctoring")).data), 1)
+
+    def test_list_has_schedule_and_remedial_window(self):
+        now = timezone.now()
+        url = reverse("assessment-proctoring")
+        self.assessment.opens_at = now - timedelta(days=5, hours=2)
+        self.assessment.due_at = now - timedelta(days=5)
+        self.assessment.remedial_attempts = 1
+        self.assessment.remedial_opens_at = now + timedelta(hours=1)
+        self.assessment.remedial_due_at = now + timedelta(hours=5)
+        self.assessment.save()
+        for number in (1, 2, 3):
+            Attempt.objects.create(assessment=self.assessment, student=self.ani, number=number)
+        self.client.force_authenticate(self.teacher)
+        rows = self.client.get(url).data
+        self.assertEqual([r["phase"] for r in rows], ["remedial"])  # ujian utamanya sudah lama lewat
+        self.assertEqual(rows[0]["opens_at"], self.assessment.remedial_opens_at)
+        self.assertEqual((rows[0]["grade"], rows[0]["student_count"], rows[0]["started"]), ("X", 3, 1))
+
+        self.assessment.due_at = now + timedelta(hours=1)
+        self.assessment.save()
+        rows = self.client.get(url).data
+        self.assertEqual([(r["phase"], r["started"]) for r in rows], [("main", 1), ("remedial", 1)])

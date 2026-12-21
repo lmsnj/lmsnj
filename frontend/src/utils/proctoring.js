@@ -21,21 +21,64 @@ export const PROCTOR_FILTERS = [
   { id: 'working', label: 'Mengerjakan' },
   { id: 'inactive', label: 'Perlu dicek' },
   { id: 'submitted', label: 'Selesai' },
+  { id: 'violations', label: 'Keluar halaman' },
 ]
 
 export function countStates(rows, now) {
-  const counts = { all: rows.length, not_started: 0, working: 0, inactive: 0, submitted: 0 }
-  for (const row of rows) counts[proctorState(row.attempt, now).id] += 1
+  const counts = {
+    all: rows.length,
+    not_started: 0,
+    working: 0,
+    inactive: 0,
+    submitted: 0,
+    violations: 0, // siswa yang sama juga terhitung di keadaannya
+  }
+  for (const row of rows) {
+    counts[proctorState(row.attempt, now).id] += 1
+    if (row.attempt?.violation_count > 0) counts.violations += 1
+  }
   return counts
 }
 
 export function filterRows(rows, filter, search, now) {
   const term = search.trim().toLowerCase()
   return rows.filter((row) => {
-    if (filter !== 'all' && proctorState(row.attempt, now).id !== filter) return false
+    if (filter === 'violations') {
+      if (!row.attempt?.violation_count) return false
+    } else if (filter !== 'all' && proctorState(row.attempt, now).id !== filter) return false
     if (!term) return true
     const s = row.student
     return [s.full_name, s.nis, s.username].some((v) => v?.toLowerCase().includes(term))
+  })
+}
+
+export const PROCTOR_SORTS = [
+  { value: 'name', label: 'Nama A-Z' },
+  { value: 'attention', label: 'Perlu perhatian dulu' },
+  { value: 'progress', label: 'Paling sedikit dijawab' },
+]
+
+// Makin besar makin perlu didatangi pengawas.
+function attentionScore({ attempt }, now) {
+  const state = proctorState(attempt, now).id
+  if (state === 'submitted') return attempt.auto_submitted ? 50 : -1
+  if (state === 'not_started') return 10
+  const violations = Math.min(attempt.violation_count || 0, 9)
+  return (attempt.other_device_at ? 200 : 0) + (state === 'inactive' ? 100 : 0) + violations * 5 + 1
+}
+
+export function sortRows(rows, sort, now) {
+  const byName = (a, b) => a.student.full_name.localeCompare(b.student.full_name, 'id')
+  // Yang sudah selesai tidak perlu didorong lagi, jadi di akhir.
+  const progress = ({ attempt }) =>
+    attempt?.status === 'submitted' ? Infinity : (attempt?.answered ?? 0)
+  return [...rows].sort((a, b) => {
+    if (sort === 'attention') return attentionScore(b, now) - attentionScore(a, now) || byName(a, b)
+    if (sort === 'progress') {
+      const [pa, pb] = [progress(a), progress(b)]
+      return pa === pb ? byName(a, b) : pa - pb
+    }
+    return byName(a, b)
   })
 }
 
