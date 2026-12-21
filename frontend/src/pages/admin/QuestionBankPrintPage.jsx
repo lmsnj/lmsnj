@@ -23,7 +23,8 @@ const load = async (id) => {
 
 /**
  * Cetak / PDF satu paket Bank Soal (ber-kop): soal, kunci, dan analisis butir. Di luar DashboardLayout
- * agar menu tidak ikut tercetak. ?tampil=hard|medium|easy|review, ?urut=hardest, ?kunci=0.
+ * agar menu tidak ikut tercetak. ?tampil=hard|medium|easy|review, ?urut=hardest, ?kunci=0 (untuk siswa:
+ * hanya soal & pilihan, tanpa kunci maupun analisis).
  */
 export default function QuestionBankPrintPage() {
   const { id } = useParams()
@@ -79,7 +80,7 @@ export default function QuestionBankPrintPage() {
           <article className="mx-auto w-full max-w-[190mm] bg-white p-6 text-sm text-slate-900 shadow-md print:max-w-none print:p-0 print:shadow-none">
             <LetterheadHeader head={data.head} />
             <h2 className="mt-4 text-center text-base font-bold uppercase">
-              Analisis Butir Soal {detail.subject.name}
+              {showKey ? 'Analisis Butir Soal' : 'Soal'} {detail.subject.name}
             </h2>
             <p className="text-center text-xs">
               {detail.title} · Tahun Ajaran {detail.academic_year}
@@ -88,31 +89,40 @@ export default function QuestionBankPrintPage() {
               <tbody>
                 <InfoRow label="Kelas" value={detail.classrooms.map((c) => c.name).join(', ')} />
                 <InfoRow label="Guru" value={detail.teachers.join(', ')} />
-                <InfoRow
-                  label="Siswa dianalisis"
-                  value={`${detail.respondents} siswa (pengerjaan pertama), rata-rata nilai ${
-                    detail.average ?? '-'
-                  }`}
-                />
-                <InfoRow
-                  label="Ringkasan"
-                  value={`${detail.question_count} soal: ${detail.difficulty.hard} sulit, ${detail.difficulty.medium} sedang, ${detail.difficulty.easy} mudah`}
-                />
-                <InfoRow
-                  label="Ditampilkan"
-                  value={`${viewLabel} (${questions.length} soal)${
-                    sort === 'hardest' ? ', paling sulit dulu' : ''
-                  }`}
-                />
+                {showKey && (
+                  <>
+                    <InfoRow
+                      label="Siswa dianalisis"
+                      value={`${detail.respondents} siswa (pengerjaan pertama), rata-rata nilai ${
+                        detail.average ?? '-'
+                      }`}
+                    />
+                    <InfoRow
+                      label="Ringkasan"
+                      value={`${detail.question_count} soal: ${detail.difficulty.hard} sulit, ${detail.difficulty.medium} sedang, ${detail.difficulty.easy} mudah`}
+                    />
+                    <InfoRow
+                      label="Ditampilkan"
+                      value={`${viewLabel} (${questions.length} soal)${
+                        sort === 'hardest' ? ', paling sulit dulu' : ''
+                      }`}
+                    />
+                  </>
+                )}
               </tbody>
             </table>
-            <PackageQuality detail={detail} />
-            <p className="mb-2 text-[11px] text-slate-600">
-              P = tingkat kesukaran (0-100, makin kecil makin sulit; sulit &lt;{' '}
-              {detail.thresholds.hard}, mudah &gt; {detail.thresholds.easy}). Daya beda = selisih P
-              siswa nilai tertinggi dan terendah (&lt; {detail.thresholds.discrimination} = perlu
-              ditinjau); r = point-biserial (-1..1); ↑/↓ = pemilih kelompok atas/bawah.
-            </p>
+            {showKey && (
+              <>
+                <PackageQuality detail={detail} />
+                <p className="mb-2 text-[11px] text-slate-600">
+                  P = tingkat kesukaran (0-100, makin kecil makin sulit; sulit &lt;{' '}
+                  {detail.thresholds.hard}, mudah &gt; {detail.thresholds.easy}). Daya beda =
+                  selisih P siswa nilai tertinggi dan terendah (&lt;{' '}
+                  {detail.thresholds.discrimination} = perlu ditinjau); r = point-biserial (-1..1);
+                  ↑/↓ = pemilih kelompok atas/bawah.
+                </p>
+              </>
+            )}
             {questions.map((question) => (
               <BankQuestionCard key={question.id} question={question} showKey={showKey} print />
             ))}

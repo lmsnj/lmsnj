@@ -15,14 +15,13 @@ import RichText from '../RichText'
 /**
  * Satu soal Bank Soal: isi soal (dengan gambar), kunci, dan analisis butir — tingkat kesukaran, daya
  * beda, dan sebaran jawaban per pilihan. Dipakai halaman rincian paket dan halaman cetak (`print`).
+ * `showKey=false` (untuk siswa) juga menyembunyikan analisis, karena kunci bisa ditebak dari sebarannya.
  */
 export default function BankQuestionCard({ question, showKey = true, print = false }) {
   const stats = question.analysis
-  const level = LEVELS[stats.level]
-  const counts = stats.choice_counts
+  const counts = showKey ? stats.choice_counts : null
   const hasChoices = ['choice', 'multiple', 'category'].includes(question.kind)
-  const distractor = topDistractor(question)
-  const verdict = VERDICTS[stats.verdict]
+  const distractor = showKey ? topDistractor(question) : null
 
   return (
     <article
@@ -36,34 +35,7 @@ export default function BankQuestionCard({ question, showKey = true, print = fal
         <span className="font-semibold text-slate-900">Soal {question.number}</span>
         <Badge>{question.kind_label}</Badge>
         <span className="text-slate-500">{question.points} poin</span>
-        {level ? (
-          <Badge color={level.color}>
-            {level.label} · P {stats.p}
-          </Badge>
-        ) : (
-          <Badge>Belum dikerjakan</Badge>
-        )}
-        {stats.discrimination !== null && (
-          <span
-            className={stats.low_discrimination ? 'font-semibold text-red-700' : 'text-slate-500'}
-          >
-            Daya beda {stats.discrimination}
-          </span>
-        )}
-        {stats.r !== null && (
-          <span
-            className={stats.low_discrimination ? 'font-semibold text-red-700' : 'text-slate-500'}
-            title="Point-biserial: korelasi soal dengan skor total (-1..1)"
-          >
-            r {stats.r}
-          </span>
-        )}
-        {verdict && <Badge color={verdict.color}>{verdict.label}</Badge>}
-        {stats.graded > 0 && (
-          <span className="text-slate-500">
-            Benar {stats.correct}/{stats.graded} siswa
-          </span>
-        )}
+        {showKey && <AnalysisBadges stats={stats} />}
       </div>
 
       <QuestionBody question={question} />
@@ -114,7 +86,7 @@ export default function BankQuestionCard({ question, showKey = true, print = fal
         </div>
       )}
 
-      {(distractor || stats.blank > 0) && (
+      {showKey && (distractor || stats.blank > 0) && (
         <p className="mt-2 text-xs text-slate-600">
           {distractor && (
             <>
@@ -125,7 +97,7 @@ export default function BankQuestionCard({ question, showKey = true, print = fal
           {stats.blank > 0 && <>Tidak dijawab: {stats.blank} siswa.</>}
         </p>
       )}
-      {stats.findings?.length > 0 && (
+      {showKey && stats.findings?.length > 0 && (
         <ul className="mt-3 space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
           {stats.findings.map((finding) => (
             <li key={finding.code} className="flex gap-1.5">
@@ -147,7 +119,7 @@ export default function BankQuestionCard({ question, showKey = true, print = fal
           ))}
         </ul>
       )}
-      {stats.by_class?.length > 1 && (
+      {showKey && stats.by_class?.length > 1 && (
         <p className="mt-2 flex flex-wrap gap-1.5 text-xs text-slate-600">
           <span>Kesukaran per kelas:</span>
           {stats.by_class.map((c) => (
@@ -163,6 +135,44 @@ export default function BankQuestionCard({ question, showKey = true, print = fal
         </p>
       )}
     </article>
+  )
+}
+
+/** Lencana kesukaran, daya beda, r, rekomendasi, dan jumlah siswa yang benar. */
+function AnalysisBadges({ stats }) {
+  const level = LEVELS[stats.level]
+  const verdict = VERDICTS[stats.verdict]
+  return (
+    <>
+      {level ? (
+        <Badge color={level.color}>
+          {level.label} · P {stats.p}
+        </Badge>
+      ) : (
+        <Badge>Belum dikerjakan</Badge>
+      )}
+      {stats.discrimination !== null && (
+        <span
+          className={stats.low_discrimination ? 'font-semibold text-red-700' : 'text-slate-500'}
+        >
+          Daya beda {stats.discrimination}
+        </span>
+      )}
+      {stats.r !== null && (
+        <span
+          className={stats.low_discrimination ? 'font-semibold text-red-700' : 'text-slate-500'}
+          title="Point-biserial: korelasi soal dengan skor total (-1..1)"
+        >
+          r {stats.r}
+        </span>
+      )}
+      {verdict && <Badge color={verdict.color}>{verdict.label}</Badge>}
+      {stats.graded > 0 && (
+        <span className="text-slate-500">
+          Benar {stats.correct}/{stats.graded} siswa
+        </span>
+      )}
+    </>
   )
 }
 

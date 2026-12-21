@@ -154,7 +154,10 @@ function PackageCard({ pkg, to, onError }) {
         >
           <Eye className="size-4" aria-hidden="true" /> Lihat Soal & Analisis
         </Link>
-        <DownloadMenu pkg={pkg} onError={onError} align="left" />
+        {/* Rata kanan agar menu unduhan tidak keluar dari tepi layar (kartu kanan & HP). */}
+        <div className="ml-auto">
+          <DownloadMenu pkg={pkg} onError={onError} />
+        </div>
       </div>
     </article>
   )

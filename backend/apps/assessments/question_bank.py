@@ -19,6 +19,7 @@ import json
 from decimal import Decimal
 from math import sqrt
 
+from django.db.models import Count, Sum
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
@@ -140,15 +141,15 @@ def first_attempts(assessments):
 
 
 def _question_sums(assessments):
-    """{question_id: [jumlah poin, jumlah jawaban yang sudah bernilai]} dalam satu query."""
-    sums = {}
-    for question_id, points in Answer.objects.filter(
-        attempt__in=first_attempts(assessments), points__isnull=False
-    ).values_list("question_id", "points"):
-        item = sums.setdefault(question_id, [Decimal(0), 0])
-        item[0] += points
-        item[1] += 1
-    return sums
+    """{question_id: (jumlah poin, jumlah jawaban yang sudah bernilai)}. Dijumlahkan di database karena
+    satu masa ujian bisa berisi ratusan ribu jawaban."""
+    rows = (
+        Answer.objects.filter(attempt__in=first_attempts(assessments), points__isnull=False)
+        .order_by()
+        .values("question_id")
+        .annotate(total=Sum("points"), answered=Count("id"))
+    )
+    return {row["question_id"]: (row["total"], row["answered"]) for row in rows}
 
 
 def _percent(value):

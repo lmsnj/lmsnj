@@ -126,7 +126,7 @@ export default function QuestionBankDetailPage() {
                 onChange={(event) => setShowKey(event.target.checked)}
                 className="size-4 rounded border-slate-300 text-brand-600"
               />
-              Tampilkan kunci jawaban
+              Tampilkan kunci & analisis tiap soal
             </label>
             <p className="text-xs text-slate-500 sm:col-span-3">
               P = kesukaran (0-100, makin kecil makin sulit). Daya beda = selisih P 27% siswa nilai
