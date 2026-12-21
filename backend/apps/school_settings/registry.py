@@ -298,6 +298,32 @@ SETTINGS = [
         "ditandai 'perlu ditinjau' karena tidak membedakan siswa yang paham dan yang belum (mis. kunci salah "
         "atau kalimat soal membingungkan).",
     ),
+    Setting(
+        "ujian.batas_pengecoh",
+        "ujian",
+        "Bank Soal: batas pengecoh berfungsi",
+        "int",
+        5,
+        scopes=(S, M, K),
+        min=0,
+        max=50,
+        unit="%",
+        help="Pengecoh (pilihan salah) yang dipilih kurang dari persentase siswa ini dianggap tidak berfungsi dan "
+        "disarankan diganti dengan pengecoh yang lebih masuk akal.",
+    ),
+    Setting(
+        "ujian.batas_reliabilitas",
+        "ujian",
+        "Bank Soal: batas reliabilitas baik",
+        "int",
+        70,
+        scopes=(S, M, K),
+        min=0,
+        max=100,
+        unit="%",
+        help="Reliabilitas paket (Cronbach alpha / KR-20, ditulis x 100) minimal agar paket soal disebut baik. "
+        "Umumnya 70 untuk ulangan kelas; ujian penentu kelulusan biasanya memakai 80.",
+    ),
     # --- Kategori mapel & mode kelas (Tahap 2) ---
     Setting(
         "kelas.mode_default",

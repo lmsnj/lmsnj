@@ -7,6 +7,7 @@ import Button from '../../components/Button'
 import LetterheadHeader from '../../components/monitoring/LetterheadHeader'
 import Spinner from '../../components/Spinner'
 import BankQuestionCard from '../../components/questionBank/BankQuestionCard'
+import PackageQuality from '../../components/questionBank/PackageQuality'
 import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
 import { isAdminRole } from '../../utils/constants'
@@ -95,11 +96,7 @@ export default function QuestionBankPrintPage() {
                 />
                 <InfoRow
                   label="Ringkasan"
-                  value={`${detail.question_count} soal: ${detail.difficulty.hard} sulit, ${detail.difficulty.medium} sedang, ${detail.difficulty.easy} mudah${
-                    detail.difficulty.low_discrimination
-                      ? `, ${detail.difficulty.low_discrimination} perlu ditinjau`
-                      : ''
-                  }`}
+                  value={`${detail.question_count} soal: ${detail.difficulty.hard} sulit, ${detail.difficulty.medium} sedang, ${detail.difficulty.easy} mudah`}
                 />
                 <InfoRow
                   label="Ditampilkan"
@@ -109,11 +106,12 @@ export default function QuestionBankPrintPage() {
                 />
               </tbody>
             </table>
+            <PackageQuality detail={detail} />
             <p className="mb-2 text-[11px] text-slate-600">
               P = tingkat kesukaran (0-100, makin kecil makin sulit; sulit &lt;{' '}
               {detail.thresholds.hard}, mudah &gt; {detail.thresholds.easy}). Daya beda = selisih P
               siswa nilai tertinggi dan terendah (&lt; {detail.thresholds.discrimination} = perlu
-              ditinjau).
+              ditinjau); r = point-biserial (-1..1); ↑/↓ = pemilih kelompok atas/bawah.
             </p>
             {questions.map((question) => (
               <BankQuestionCard key={question.id} question={question} showKey={showKey} print />

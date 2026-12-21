@@ -1,4 +1,4 @@
-import { ArrowLeft, Flame, Printer, ShieldAlert, Smile, Target, Users } from 'lucide-react'
+import { ArrowLeft, Flame, Printer, Smile, Target, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { assessmentsApi } from '../../api/assessments'
@@ -9,6 +9,7 @@ import SelectField from '../../components/SelectField'
 import Spinner from '../../components/Spinner'
 import BankQuestionCard from '../../components/questionBank/BankQuestionCard'
 import DownloadMenu from '../../components/questionBank/DownloadMenu'
+import PackageQuality from '../../components/questionBank/PackageQuality'
 import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
 import { isAdminRole } from '../../utils/constants'
@@ -99,16 +100,8 @@ export default function QuestionBankDetailPage() {
               label="Sedang / mudah"
               value={`${data.difficulty.medium} / ${data.difficulty.easy}`}
             />
-            {data.difficulty.low_discrimination > 0 && (
-              <StatCard
-                icon={ShieldAlert}
-                tone="amber"
-                label="Perlu ditinjau"
-                value={data.difficulty.low_discrimination}
-                hint={`Daya beda di bawah ${data.thresholds.discrimination}: cek kunci & kalimat soal`}
-              />
-            )}
           </StatGrid>
+          <PackageQuality detail={data} onView={setView} />
 
           <section className="mb-4 grid gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-3">
             <SelectField
@@ -136,10 +129,12 @@ export default function QuestionBankDetailPage() {
               Tampilkan kunci jawaban
             </label>
             <p className="text-xs text-slate-500 sm:col-span-3">
-              Kesukaran (P) = rata-rata poin yang didapat siswa dibanding poin soal (0-100; makin
-              kecil makin sulit). Daya beda = selisih P siswa nilai tertinggi dan terendah; soal
-              yang tidak membedakan keduanya ditandai &ldquo;Perlu ditinjau&rdquo;. Batasnya diatur
-              di Pengaturan Pembelajaran → Jadwal Ujian.
+              P = kesukaran (0-100, makin kecil makin sulit). Daya beda = selisih P 27% siswa nilai
+              tertinggi dan terendah; r = point-biserial (korelasi soal dengan skor total, memakai
+              semua siswa; negatif = siswa pintar justru salah). ↑/↓ di samping pilihan = pemilih
+              dari kelompok atas/bawah: pengecoh yang lebih banyak dipilih kelompok atas daripada
+              kunci menandakan kunci mungkin salah. Batas-batasnya diatur di Pengaturan Pembelajaran
+              → Jadwal Ujian.
             </p>
           </section>
 

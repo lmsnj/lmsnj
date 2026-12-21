@@ -208,8 +208,11 @@ class QuestionBankTests(APITestCase):
     def test_discrimination_needs_enough_students(self):
         limits = question_bank.thresholds(self.school)
         Attempt.objects.filter(student__in=self.students[:5]).delete()
-        analysis = question_bank.analyze(question_bank.package_of(self.sas_rpl), limits)
+        analysis, summary = question_bank.analyze(question_bank.package_of(self.sas_rpl), limits)
         self.assertIsNone(analysis[0]["discrimination"])  # tinggal 7 siswa
+        self.assertIsNone(analysis[0]["r"])
+        self.assertIsNone(analysis[0]["verdict"])  # data terlalu sedikit untuk rekomendasi
+        self.assertIsNone(summary["alpha"])
 
     def test_other_school_not_visible(self):
         from apps.schools.models import School
@@ -359,3 +362,68 @@ class QuestionBankTests(APITestCase):
         text = "\n".join(p.text for p in Document(io.BytesIO(student)).paragraphs)
         self.assertNotIn("[[", text)
         self.assertIn("Kanan: miring; paragraf; tebal", text)
+
+    def test_quality_analysis(self):
+        self.client.force_authenticate(self.admin)
+        res = self.client.get(f"{BANK}{self.sas_rpl.id}/")
+        summary = res.data["reliability"]
+        self.assertEqual(summary["complete"], 12)
+        self.assertIsNotNone(summary["alpha"])
+        self.assertIsNotNone(summary["sem"])
+        self.assertEqual([c["classroom"] for c in summary["by_class"]], ["X RPL 1", "X TKJ 1"])
+        q1, q2, q3 = res.data["questions"]
+        # Siswa pintar menjawab benar soal 1: korelasi positif kuat.
+        self.assertGreater(q1["analysis"]["r"], 0.5)
+        # Pilihan B tidak dipilih siapa pun -> pengecoh tidak berfungsi -> Perbaiki.
+        codes = [f["code"] for f in q1["analysis"]["findings"]]
+        self.assertIn("dead_distractor", codes)
+        self.assertEqual(q1["analysis"]["verdict"], "revise")
+        options = q1["analysis"]["options"]
+        self.assertEqual([o["upper"] for o in options], [3, 0, 0])
+        self.assertEqual(options[2]["count"], 7)
+        self.assertEqual(
+            q1["analysis"]["by_class"],
+            [{"classroom": "X RPL 1", "p": 50.0, "n": 6}, {"classroom": "X TKJ 1", "p": 0.0, "n": 6}],
+        )
+        self.assertEqual(res.data["difficulty"]["verdict_revise"] + res.data["difficulty"]["verdict_keep"]
+                         + res.data["difficulty"]["verdict_replace"], 3)  # fmt: skip
+
+
+class ItemAnalysisTests(APITestCase):
+    def test_cronbach_alpha(self):
+        from .item_analysis import reliability
+
+        stats = reliability([[1, 1, 1], [1, 1, 0], [1, 0, 0], [0, 0, 0]])
+        self.assertAlmostEqual(stats["alpha"], 0.75)
+        self.assertAlmostEqual(stats["mean"], 1.5)
+        self.assertEqual(len(stats["alpha_if_deleted"]), 3)
+
+    def test_point_biserial(self):
+        from .item_analysis import point_biserial
+
+        r = point_biserial([[1, 1, 1], [1, 1, 0], [1, 0, 0], [0, 0, 0]])
+        self.assertTrue(all(value > 0 for value in r))
+        # Soal yang dijawab benar hanya oleh siswa terlemah -> negatif.
+        r = point_biserial([[0, 1, 1], [0, 1, 1], [0, 1, 0], [1, 0, 0]])
+        self.assertLess(r[0], 0)
+        self.assertIsNone(point_biserial([[1, 1], [1, 0]])[0])  # semua sama: tidak terdefinisi
+
+    def test_diagnose(self):
+        from .item_analysis import KEEP, REPLACE, diagnose
+
+        limits = {"discrimination": 20, "distractor": 5}
+        option = lambda index, correct, upper, share=30: {  # noqa: E731
+            "index": index, "correct": correct, "upper": upper, "share": share,
+        }  # fmt: skip
+        base = {"enough": True, "respondents": 30, "blank": 0, "r": 0.4, "discrimination": 40}
+        good = {**base, "options": [option(0, True, 6), option(1, False, 1), option(2, False, 1)]}
+        self.assertEqual(diagnose(good, limits, 0.8), (KEEP, []))
+        suspect = {**base, "options": [option(0, True, 1), option(1, False, 6), option(2, False, 1)]}
+        verdict, findings = diagnose(suspect, limits, 0.8)
+        self.assertEqual(verdict, REPLACE)
+        self.assertIn("pilihan B", findings[0]["text"])
+        negative = {**base, "r": -0.2, "options": None}
+        self.assertEqual(diagnose(negative, limits)[0], REPLACE)
+        dropping = {**base, "options": None, "alpha_if_deleted": 0.85}
+        self.assertEqual(diagnose(dropping, limits, 0.8)[1][0]["code"], "lowers_reliability")
+        self.assertEqual(diagnose({**base, "enough": False}, limits), (None, []))

@@ -97,7 +97,8 @@ test('filterQuestions dan sortQuestions', () => {
     q(1, 80, 'easy'),
     q(2, 20, 'hard'),
     q(3, null, null),
-    q(4, 50, 'medium', { analysis: { p: 50, level: 'medium', low_discrimination: true } }),
+    q(4, 50, 'medium', { analysis: { p: 50, level: 'medium', verdict: 'replace' } }),
+    q(5, 60, 'medium', { analysis: { p: 60, level: 'medium', verdict: 'revise' } }),
   ]
   assert.deepEqual(
     filterQuestions(questions, 'hard').map((x) => x.number),
@@ -105,16 +106,20 @@ test('filterQuestions dan sortQuestions', () => {
   )
   assert.deepEqual(
     filterQuestions(questions, 'review').map((x) => x.number),
+    [4, 5],
+  )
+  assert.deepEqual(
+    filterQuestions(questions, 'replace').map((x) => x.number),
     [4],
   )
-  assert.equal(filterQuestions(questions, 'all').length, 4)
+  assert.equal(filterQuestions(questions, 'all').length, 5)
   assert.deepEqual(
     sortQuestions(questions, 'hardest').map((x) => x.number),
-    [2, 4, 1, 3],
+    [2, 4, 5, 1, 3],
   )
   assert.deepEqual(
     sortQuestions(questions, 'number').map((x) => x.number),
-    [1, 2, 3, 4],
+    [1, 2, 3, 4, 5],
   )
 })
 

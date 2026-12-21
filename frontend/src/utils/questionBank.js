@@ -7,6 +7,13 @@ export const LEVELS = {
   easy: { label: 'Mudah', color: 'green', bar: 'bg-brand-500' },
 }
 
+// Rekomendasi per soal (apps/assessments/item_analysis.py VERDICT_LABELS).
+export const VERDICTS = {
+  keep: { label: 'Pakai lagi', color: 'green' },
+  revise: { label: 'Perbaiki', color: 'amber' },
+  replace: { label: 'Ganti / cek kunci', color: 'red' },
+}
+
 // Pilihan penyaring daftar paket (dikirim sebagai `statuses` ke ExamRecapFilters).
 export const PACKAGE_STATUSES = [
   { value: '', label: 'Semua paket' },
@@ -21,7 +28,8 @@ export const QUESTION_VIEWS = [
   { value: 'hard', label: 'Sulit' },
   { value: 'medium', label: 'Sedang' },
   { value: 'easy', label: 'Mudah' },
-  { value: 'review', label: 'Perlu ditinjau' },
+  { value: 'review', label: 'Perlu diperbaiki / diganti' },
+  { value: 'replace', label: 'Ganti / cek kunci' },
 ]
 
 const LETTERS = 'ABCDEFGHIJ'
@@ -61,10 +69,13 @@ export function packageTotals(packages) {
   return totals
 }
 
-/** Soal yang tampil: `view` = all | hard | medium | easy | review (daya beda rendah). */
+/** Soal yang tampil: `view` = all | hard | medium | easy | review (perbaiki/ganti) | replace. */
 export function filterQuestions(questions, view) {
   if (!view || view === 'all') return questions
-  if (view === 'review') return questions.filter((q) => q.analysis.low_discrimination)
+  if (view === 'review') {
+    return questions.filter((q) => ['revise', 'replace'].includes(q.analysis.verdict))
+  }
+  if (view === 'replace') return questions.filter((q) => q.analysis.verdict === 'replace')
   return questions.filter((q) => q.analysis.level === view)
 }
 

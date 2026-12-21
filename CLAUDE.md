@@ -821,7 +821,13 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   lagi, ada test; gambar & video interaktif tidak ikut) + Analisis + Info. Unduh Word (`question_bank_word.py`, menu `components/questionBank/DownloadMenu.jsx`):
   format template impor Word (nomor, [jenis], A. B., Kunci/Poin/Grup/Label/Arah, gambar disisipkan sebagai PNG, rumus tetap
   $...$) + tabel analisis di atas MULAI SOAL -> bisa diimpor lagi (ada test); `?kunci=0` = versi siswa tanpa kunci (isian =
-  titik-titik, jodohkan kiri/kanan terpisah). Panitia boleh membuka gambar soal semua asesmen
+  titik-titik, jodohkan kiri/kanan terpisah).
+  Mutu soal (`item_analysis.py`, fungsi murni + test): reliabilitas Cronbach alpha / KR-20 (+ SEM skala 100, alpha jika soal
+  dibuang; baik >= `ujian.batas_reliabilitas` 70), point-biserial terkoreksi `r` (semua siswa lengkap nilainya, min. 10),
+  pengecoh per pilihan (pemilih total/kelompok atas/bawah; < `ujian.batas_pengecoh` 5% = tidak berfungsi), temuan otomatis
+  (`diagnose`: kunci mungkin salah = pengecoh dipilih kelompok atas lebih banyak dari kunci, daya beda negatif/rendah, banyak
+  kosong >= 20%, alpha naik jika dibuang) -> rekomendasi keep/revise/replace (Pakai lagi / Perbaiki / Ganti), kesukaran per
+  kelas & rata-rata per kelas (`PackageQuality`). Ikut di Excel (lembar Analisis/Info) dan Word (tabel analisis). Panitia boleh membuka gambar soal semua asesmen
   sekolah (`AssessmentImageView`).
 - **Dokumen ujian** (`apps/assessments/exam_documents.py`, halaman `/cetak/dokumen-ujian?tanggal=&q=&jenis=hadir|berita|lab&sesi=`
   = `ExamDocumentsPrintPage`, tombol "Cetak Dokumen Ujian" di panel Kesiapan Ujian; panitia, baca saja; fungsi murni

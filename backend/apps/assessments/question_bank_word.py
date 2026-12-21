@@ -18,6 +18,7 @@ from docx.shared import Pt
 from PIL import Image
 
 from . import interactive
+from .item_analysis import VERDICT_LABELS
 from .models import ImageSlot, QuestionKind, TextDirection
 from .question_bank import LEVEL_LABELS, import_fields
 from .question_word_template import GREEN, GREY, START_LINE, Builder
@@ -156,7 +157,16 @@ def package_docx(detail, questions, show_key=True):
             size=10,
             space=4,
         )
-        rows = [("No", "Tingkat", "P", "Daya beda", "Benar", "Catatan")]
+        summary = detail["reliability"]
+        if summary["alpha"] is not None:
+            b.para(
+                f"Reliabilitas paket (Cronbach alpha / KR-20): {summary['alpha']} ({summary['reliability_level']}), "
+                f"SEM {summary['sem']} poin skala 100. Rekomendasi: {summary['verdicts']['keep']} pakai lagi, "
+                f"{summary['verdicts']['revise']} perbaiki, {summary['verdicts']['replace']} ganti / cek kunci.",
+                size=10,
+                space=4,
+            )
+        rows = [("No", "Tingkat", "P", "Daya beda", "r", "Rekomendasi")]
         for item in detail["questions"]:
             stats = item["analysis"]
             rows.append(
@@ -165,11 +175,11 @@ def package_docx(detail, questions, show_key=True):
                     LEVEL_LABELS.get(stats["level"], "-"),
                     "-" if stats["p"] is None else str(stats["p"]),
                     "-" if stats["discrimination"] is None else str(stats["discrimination"]),
-                    f"{stats['correct']}/{stats['graded']}" if stats["graded"] else "-",
-                    "Perlu ditinjau" if stats["low_discrimination"] else "",
+                    "-" if stats["r"] is None else str(stats["r"]),
+                    VERDICT_LABELS.get(stats["verdict"], "-"),
                 )
             )
-        b.table(rows, widths=[1.2, 2.2, 1.6, 2.2, 2, 3.5], header_color=GREEN)
+        b.table(rows, widths=[1.2, 2.2, 1.6, 2.2, 1.6, 3.9], header_color=GREEN)
         b.para("", space=6)
         b.para(START_LINE, bold=True, color=GREEN, space=10)
     else:

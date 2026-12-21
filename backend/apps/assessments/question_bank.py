@@ -17,6 +17,7 @@ tidak terlihat lebih mudah karena siswa mengulang):
 import io
 import json
 from decimal import Decimal
+from math import sqrt
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -26,6 +27,16 @@ from apps.school_settings.services import SettingReader
 
 from .exam_recap import _year, years_of
 from .images import images_data
+from .item_analysis import (
+    KEEP,
+    REPLACE,
+    REVISE,
+    VERDICT_LABELS,
+    diagnose,
+    point_biserial,
+    reliability,
+    reliability_level,
+)
 from .models import INTERACTIVE_KINDS, Answer, Assessment, Attempt, QuestionKind, ScoringMode, TextDirection
 from .question_import import COLUMNS, LETTERS, SHEET
 
@@ -58,6 +69,8 @@ def thresholds(school, subject_id=None):
         "hard": min(hard, easy),
         "easy": max(hard, easy),
         "discrimination": reader.get("ujian.batas_daya_beda", subject=subject_id),
+        "distractor": reader.get("ujian.batas_pengecoh", subject=subject_id),
+        "reliability": reader.get("ujian.batas_reliabilitas", subject=subject_id),
     }
 
 
@@ -236,73 +249,147 @@ def package_of(assessment):
 # ---------------------------------------------------------------- analisis butir
 
 
-def _discrimination(ratios_by_attempt, totals):
-    """D = rata-rata rasio kelompok atas - kelompok bawah (27%). `ratios_by_attempt` = {attempt: rasio 0-1}
-    untuk satu soal; `totals` = {attempt: nilai total} untuk mengurutkan siswa."""
+def _groups(totals):
+    """Kelompok atas & bawah (27% nilai total tertinggi & terendah). Kosong jika siswa terlalu sedikit."""
     ranked = sorted(totals, key=lambda attempt: totals[attempt], reverse=True)
     if len(ranked) < MIN_FOR_DISCRIMINATION:
-        return None
+        return set(), set()
     size = max(1, int(len(ranked) * GROUP_SHARE))
-    upper = [ratios_by_attempt[a] for a in ranked[:size] if a in ratios_by_attempt]
-    lower = [ratios_by_attempt[a] for a in ranked[-size:] if a in ratios_by_attempt]
-    if not upper or not lower:
-        return None
-    return _percent(sum(upper) / len(upper) - sum(lower) / len(lower))
+    return set(ranked[:size]), set(ranked[-size:])
+
+
+def _mean_ratio(ratios, attempts):
+    values = [ratios[a] for a in attempts if a in ratios]
+    return sum(values) / len(values) if values else None
+
+
+def _round(value, digits=2):
+    return None if value is None else round(value, digits)
 
 
 def analyze(package, limits):
-    """Analisis tiap posisi soal paket memakai jawaban pengerjaan pertama di semua kelasnya."""
+    """Analisis tiap posisi soal paket memakai jawaban pengerjaan pertama di semua kelasnya.
+    -> (daftar analisis per soal, ringkasan paket: reliabilitas, SEM, rekomendasi, rata-rata per kelas)."""
     copies = [list(a.questions.all()) for a in package]
-    position_of = {question.id: index for questions in copies for index, question in enumerate(questions)}
-    answers = list(
-        Answer.objects.filter(attempt__in=first_attempts(package)).values(
-            "attempt_id", "question_id", "points", "choice", "choices", "text"
-        )
-    )
-    totals = {}
-    for answer in answers:
-        if answer["points"] is not None:
-            totals[answer["attempt_id"]] = totals.get(answer["attempt_id"], Decimal(0)) + answer["points"]
-    by_position = {}
-    for answer in answers:
+    questions = copies[0]
+    k = len(questions)
+    position_of = {question.id: index for qs in copies for index, question in enumerate(qs)}
+    classroom_of = {a.id: a.teaching_assignment.classroom.name for a in package}
+    attempt_class = {
+        row["id"]: classroom_of[row["assessment_id"]]
+        for row in first_attempts(package).values("id", "assessment_id")
+    }
+    # scores[attempt][posisi] = poin (Decimal), None = esai belum dinilai; soal tanpa baris jawaban = 0.
+    scores = {attempt: [Decimal(0)] * k for attempt in attempt_class}
+    choices = {}
+    blanks = {}
+    for answer in Answer.objects.filter(attempt__in=first_attempts(package)).values(
+        "attempt_id", "question_id", "points", "choice", "text"
+    ):
         position = position_of.get(answer["question_id"])
-        if position is not None:
-            by_position.setdefault(position, []).append(answer)
+        if position is None or answer["attempt_id"] not in scores:
+            continue
+        scores[answer["attempt_id"]][position] = answer["points"]
+        question = questions[position]
+        if question.kind == QuestionKind.CHOICE:
+            choices[(answer["attempt_id"], position)] = answer["choice"]
+            if answer["choice"] is None or not 0 <= answer["choice"] < len(question.choices):
+                blanks[position] = blanks.get(position, 0) + 1
+        elif question.kind == QuestionKind.ESSAY and not answer["text"].strip():
+            blanks[position] = blanks.get(position, 0) + 1
+
+    totals = {a: sum((s for s in row if s is not None), Decimal(0)) for a, row in scores.items()}
+    upper, lower = _groups(totals)
+    complete = [row for row in scores.values() if None not in row]
+    matrix = [[float(s) for s in row] for row in complete]
+    enough = len(matrix) >= MIN_FOR_DISCRIMINATION
+    stats = reliability(matrix) if enough else None
+    alpha = stats["alpha"] if stats else None
+    r_values = point_biserial(matrix) if enough else [None] * k
 
     results = []
-    for position, question in enumerate(copies[0]):
-        rows = by_position.get(position, [])
-        graded = [r for r in rows if r["points"] is not None]
-        ratios = {
-            r["attempt_id"]: min(Decimal(1), r["points"] / question.points) if question.points else Decimal(0)
-            for r in graded
-        }
+    for position, question in enumerate(questions):
+        ratios = {}
+        for attempt, row in scores.items():
+            if row[position] is not None:
+                ratios[attempt] = (
+                    min(Decimal(1), row[position] / question.points) if question.points else Decimal(0)
+                )
         p = _percent(sum(ratios.values()) / len(ratios)) if ratios else None
-        d = _discrimination(ratios, totals)
+        top, bottom = _mean_ratio(ratios, upper), _mean_ratio(ratios, lower)
+        d = _percent(top - bottom) if top is not None and bottom is not None else None
+        by_class = {}
+        for attempt, ratio in ratios.items():
+            by_class.setdefault(attempt_class[attempt], []).append(ratio)
         item = {
-            "respondents": len(rows),
-            "graded": len(graded),
-            "correct": sum(1 for r in graded if question.points and r["points"] >= question.points),
+            "respondents": len(scores),
+            "graded": len(ratios),
+            "correct": sum(1 for ratio in ratios.values() if ratio >= 1),
             "p": p,
             "level": difficulty_level(p, limits),
             "discrimination": d,
-            "low_discrimination": d is not None and d < limits["discrimination"],
+            "r": _round(r_values[position]),
+            "alpha_if_deleted": _round(stats["alpha_if_deleted"][position] if stats else None),
+            "by_class": [
+                {"classroom": name, "p": _percent(sum(values) / len(values)), "n": len(values)}
+                for name, values in sorted(by_class.items())
+            ],
+            "options": None,
             "choice_counts": None,
-            "blank": None,
+            "blank": (
+                blanks.get(position, 0)
+                if question.kind in (QuestionKind.CHOICE, QuestionKind.ESSAY)
+                else None
+            ),
+            "enough": len(ratios) >= MIN_FOR_DISCRIMINATION,
         }
         if question.kind == QuestionKind.CHOICE:
-            counts = [0] * len(question.choices)
-            blank = 0
-            for r in rows:
-                if r["choice"] is None or not 0 <= r["choice"] < len(counts):
-                    blank += 1
-                else:
-                    counts[r["choice"]] += 1
-            item["choice_counts"], item["blank"] = counts, blank
-        elif question.kind == QuestionKind.ESSAY:
-            item["blank"] = sum(1 for r in rows if not r["text"].strip())
+            options = [
+                {"index": i, "correct": i == question.correct_choice, "count": 0, "upper": 0, "lower": 0}
+                for i in range(len(question.choices))
+            ]
+            for (attempt, pos), choice in choices.items():
+                if pos != position or choice is None or not 0 <= choice < len(options):
+                    continue
+                options[choice]["count"] += 1
+                options[choice]["upper"] += attempt in upper
+                options[choice]["lower"] += attempt in lower
+            for option in options:
+                option["share"] = _percent(Decimal(option["count"]) / len(scores)) if scores else 0
+            item["options"] = options
+            item["choice_counts"] = [o["count"] for o in options]
+        verdict, findings = diagnose(item, limits, _round(alpha))
+        item["verdict"], item["findings"] = verdict, findings
+        item["low_discrimination"] = any(f["code"] in ("low_discrimination", "negative") for f in findings)
         results.append(item)
-    return results
+
+    total_points = sum(q.points for q in questions)
+    class_scores = {}
+    for attempt, total in totals.items():
+        class_scores.setdefault(attempt_class[attempt], []).append(total)
+    summary = {
+        "complete": len(matrix),
+        "alpha": _round(alpha),
+        "reliability_level": reliability_level(alpha, limits["reliability"] / 100),
+        "reliable": alpha is not None and alpha * 100 >= limits["reliability"],
+        # SEM & simpangan baku dalam skala nilai 100 agar mudah dibaca.
+        "sem": (
+            round(stats["sd"] * sqrt(max(0.0, 1 - alpha)) * 100 / total_points, 1)
+            if stats and alpha is not None and total_points
+            else None
+        ),
+        "sd": round(stats["sd"] * 100 / total_points, 1) if stats and total_points else None,
+        "verdicts": {v: sum(1 for item in results if item["verdict"] == v) for v in (KEEP, REVISE, REPLACE)},
+        "by_class": [
+            {
+                "classroom": name,
+                "n": len(values),
+                "average": _percent(sum(values) / len(values) / total_points) if total_points else None,
+            }
+            for name, values in sorted(class_scores.items())
+        ],
+    }
+    return results, summary
 
 
 # ---------------------------------------------------------------- tampilan kunci (layar & Excel)
@@ -385,7 +472,8 @@ def package_detail(assessment):
         else None
     )
     info["thresholds"] = limits
-    analysis = analyze(package, limits)
+    analysis, summary = analyze(package, limits)
+    info["reliability"] = summary
     questions = []
     for number, (question, stats) in enumerate(zip(package[0].questions.all(), analysis), start=1):
         questions.append(
@@ -418,6 +506,7 @@ def package_detail(assessment):
         **counts,
         "unanalyzed": len(questions) - sum(counts.values()),
         "low_discrimination": sum(1 for item in questions if item["analysis"]["low_discrimination"]),
+        **{f"verdict_{key}": value for key, value in summary["verdicts"].items()},
     }
     return info
 
@@ -436,6 +525,11 @@ def _header(sheet, labels, widths):
     sheet.freeze_panes = "A2"
 
 
+VERDICT_FILLS = {
+    KEEP: PatternFill("solid", fgColor="DCFCE7"),
+    REVISE: PatternFill("solid", fgColor="FEF3C7"),
+    REPLACE: PatternFill("solid", fgColor="FEE2E2"),
+}
 LEVEL_FILLS = {
     HARD: PatternFill("solid", fgColor="FEE2E2"),
     MEDIUM: PatternFill("solid", fgColor="FEF3C7"),
@@ -483,11 +577,15 @@ def package_xlsx(detail, questions):
             "Kesukaran (P)",
             "Tingkat",
             "Daya Beda (D)",
-            "Perlu Ditinjau",
+            "Point-biserial (r)",
+            "Alpha jika Dibuang",
+            "Rekomendasi",
+            "Temuan",
             *[f"Pilih {x}" for x in letters],
             "Kosong",
+            "Kesukaran per Kelas",
         ],
-        [5, 14, 60, 18, 6, 10, 8, 12, 10, 12, 12, *[8] * len(letters), 8],
+        [5, 14, 50, 18, 6, 10, 8, 12, 10, 12, 12, 12, 16, 60, *[8] * len(letters), 8, 40],
     )
     for item in detail["questions"]:
         stats = item["analysis"]
@@ -504,9 +602,13 @@ def package_xlsx(detail, questions):
                 stats["p"],
                 LEVEL_LABELS.get(stats["level"], "-"),
                 stats["discrimination"],
-                "Ya" if stats["low_discrimination"] else "",
+                stats["r"],
+                stats["alpha_if_deleted"],
+                VERDICT_LABELS.get(stats["verdict"], "-"),
+                "\n".join(f"- {f['text']}" for f in stats["findings"]),
                 *[counts[i] if i < len(counts) else None for i in range(len(letters))],
                 stats["blank"],
+                "; ".join(f"{c['classroom']} {c['p']}" for c in stats["by_class"]),
             ]
         )
         row = analysis.max_row
@@ -514,9 +616,12 @@ def package_xlsx(detail, questions):
             cell.alignment = Alignment(wrap_text=True, vertical="top")
         if stats["level"]:
             analysis.cell(row=row, column=9).fill = LEVEL_FILLS[stats["level"]]
+        if stats["verdict"]:
+            analysis.cell(row=row, column=13).fill = VERDICT_FILLS[stats["verdict"]]
 
     info = workbook.create_sheet("Info")
     limits = detail["thresholds"]
+    summary = detail["reliability"]
     lines = [
         ("Mapel", detail["subject"]["name"]),
         ("Judul", detail["title"]),
@@ -529,6 +634,20 @@ def package_xlsx(detail, questions):
             f"{detail['respondents']} (pengerjaan pertama yang dikumpulkan; remedial tidak dihitung)",
         ),
         ("Rata-rata nilai", detail["average"]),
+        (
+            "Reliabilitas",
+            (
+                f"alpha {summary['alpha']} ({summary['reliability_level']}); SEM {summary['sem']} poin skala 100"
+                if summary["alpha"] is not None
+                else f"belum dihitung (perlu minimal {MIN_FOR_DISCRIMINATION} siswa yang semua jawabannya sudah dinilai)"
+            ),
+        ),
+        (
+            "Rekomendasi",
+            f"{summary['verdicts'][KEEP]} soal pakai lagi, {summary['verdicts'][REVISE]} perbaiki, "
+            f"{summary['verdicts'][REPLACE]} ganti / cek kunci",
+        ),
+        ("Rata-rata per kelas", "; ".join(f"{c['classroom']} {c['average']}" for c in summary["by_class"])),
         ("", ""),
         ("Kesukaran (P)", "rata-rata poin didapat / poin soal x 100; makin kecil makin sulit."),
         ("Tingkat", f"Sulit jika P < {limits['hard']}, Mudah jika P > {limits['easy']}, selain itu Sedang."),
@@ -538,6 +657,17 @@ def package_xlsx(detail, questions):
             f"D < {limits['discrimination']} = perlu ditinjau (soal tidak membedakan siswa paham & belum).",
         ),
         ("", f"Daya beda dihitung jika minimal {MIN_FOR_DISCRIMINATION} siswa."),
+        (
+            "Point-biserial (r)",
+            "korelasi skor soal dengan skor total tanpa soal itu (-1..1), memakai semua siswa. Negatif = siswa "
+            "pintar justru lebih banyak salah (cek kunci).",
+        ),
+        (
+            "Reliabilitas (alpha)",
+            f"Cronbach alpha / KR-20, 0..1; baik jika >= {limits['reliability'] / 100:.2f}. SEM = perkiraan "
+            "meleset-nya nilai siswa karena tes tidak sempurna.",
+        ),
+        ("Pengecoh", f"pilihan salah yang dipilih < {limits['distractor']}% siswa = tidak berfungsi."),
         (
             "Lembar Soal",
             "format template impor soal: bisa langsung diimpor ke asesmen lain. Gambar dan "
