@@ -65,6 +65,9 @@ const ProctoringPage = lazy(() => import('../pages/ProctoringPage'))
 const ExamSchedulePage = lazy(() => import('../pages/admin/ExamSchedulePage'))
 const QuestionRecapPage = lazy(() => import('../pages/admin/QuestionRecapPage'))
 const ExamParticipationPage = lazy(() => import('../pages/admin/ExamParticipationPage'))
+const QuestionBankPage = lazy(() => import('../pages/admin/QuestionBankPage'))
+const QuestionBankDetailPage = lazy(() => import('../pages/admin/QuestionBankDetailPage'))
+const QuestionBankPrintPage = lazy(() => import('../pages/admin/QuestionBankPrintPage'))
 const ExamRecapPrintPage = lazy(() => import('../pages/admin/ExamRecapPrintPage'))
 const RemedialListPrintPage = lazy(() => import('../pages/admin/RemedialListPrintPage'))
 const ExamDocumentsPrintPage = lazy(() => import('../pages/admin/ExamDocumentsPrintPage'))
@@ -119,6 +122,7 @@ export default function AppRoutes() {
               <Route path="cetak/rekap-ujian" element={<ExamRecapPrintPage />} />
               <Route path="cetak/daftar-remedial" element={<RemedialListPrintPage />} />
               <Route path="cetak/dokumen-ujian" element={<ExamDocumentsPrintPage />} />
+              <Route path="cetak/bank-soal/:id" element={<QuestionBankPrintPage />} />
             </Route>
           </Route>
           <Route element={<ProtectedRoute roles={ADMIN_ROLES} />}>
@@ -164,6 +168,8 @@ export default function AppRoutes() {
                 <Route path="jadwal-ujian" element={<ExamSchedulePage />} />
                 <Route path="rekap-soal" element={<QuestionRecapPage />} />
                 <Route path="rekap-peserta-ujian" element={<ExamParticipationPage />} />
+                <Route path="bank-soal" element={<QuestionBankPage />} />
+                <Route path="bank-soal/:id" element={<QuestionBankDetailPage />} />
                 <Route path="pengawasan" element={<ProctoringPage base="/admin/pengawasan" />} />
                 <Route
                   path="pengawasan/:id"
@@ -197,6 +203,8 @@ export default function AppRoutes() {
               <Route path="jadwal-ujian" element={<ExamSchedulePage />} />
               <Route path="rekap-soal" element={<QuestionRecapPage />} />
               <Route path="rekap-peserta-ujian" element={<ExamParticipationPage />} />
+              <Route path="bank-soal" element={<QuestionBankPage />} />
+              <Route path="bank-soal/:id" element={<QuestionBankDetailPage />} />
               <Route path="pengawasan/:id" element={<ProctoringPage base="/guru/pengawasan" />} />
               <Route path="media/:id" element={<MediaPlayerPage />} />
               <Route path="media/:id/laporan" element={<MediaReportPage />} />

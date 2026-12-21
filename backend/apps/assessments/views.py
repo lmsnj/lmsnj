@@ -32,6 +32,7 @@ from . import (
     exam_recap,
     interactive,
     proctoring,
+    question_bank,
     readiness,
     schedule_excel,
     sharing,
@@ -540,6 +541,42 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             )
         )
 
+    @action(detail=False, url_path="question-bank", permission_classes=[IsExamCommittee])
+    def question_bank(self, request):
+        """Bank Soal (panitia): paket soal semua asesmen sekolah + ringkasan tingkat kesukaran.
+        `?q=` kata di judul, `?year=` tahun ajaran (bawaan = terbaru)."""
+        params = request.query_params
+        return Response(
+            question_bank.question_bank(active_school(request), params.get("year"), params.get("q", ""))
+        )
+
+    def _bank_assessment(self, request, package):
+        return get_object_or_404(
+            school_assessments(active_school(request)).select_related(
+                "teaching_assignment__subject", "teaching_assignment__classroom__school"
+            ),
+            pk=package,
+        )
+
+    @action(detail=False, url_path=r"question-bank/(?P<package>\d+)", permission_classes=[IsExamCommittee])
+    def question_bank_detail(self, request, package=None):
+        """Isi satu paket soal (kunci, gambar) + analisis butir: kesukaran, daya beda, sebaran jawaban."""
+        return Response(question_bank.package_detail(self._bank_assessment(request, package)))
+
+    @action(
+        detail=False,
+        url_path=r"question-bank/(?P<package>\d+)/export",
+        permission_classes=[IsExamCommittee],
+    )
+    def question_bank_export(self, request, package=None):
+        """Unduh paket soal (Excel): lembar Soal format template impor + lembar Analisis."""
+        assessment = self._bank_assessment(request, package)
+        detail = question_bank.package_detail(assessment)
+        content = question_bank.package_xlsx(detail, list(assessment.questions.all()))
+        name = f"Bank Soal {detail['subject']['name']} - {detail['title']} {detail['academic_year']}"
+        name = "".join(ch for ch in name if ch not in '\\/:*?"<>|').strip()[:120]
+        return template_response(content, f"{name}.xlsx")
+
     @action(detail=False, permission_classes=[IsAdminOrTeacher])
     def proctoring(self, request):
         """Menu Pengawasan Ujian: asesmen yang boleh diawasi user ini (tenggat 3 hari terakhir & mendatang)."""
@@ -743,7 +780,12 @@ class AssessmentImageView(APIView):
     def get(self, request, pk):
         image = get_object_or_404(QuestionImage.objects.select_related("question__assessment"), pk=pk)
         assessment = image.question.assessment
-        if not assessments_for(request.user, active_school(request)).filter(pk=assessment.pk).exists():
+        school = active_school(request)
+        # Panitia ujian (Bank Soal) boleh melihat gambar soal semua asesmen sekolah.
+        allowed = assessments_for(request.user, school) | (
+            school_assessments(school) if request_is_committee(request) else Assessment.objects.none()
+        )
+        if not allowed.filter(pk=assessment.pk).exists():
             raise NotFound()
         if (
             request.user.role == Role.STUDENT

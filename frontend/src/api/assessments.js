@@ -25,6 +25,13 @@ export const assessmentsApi = {
   questionCollection: (params) => get('/assessments/question-collection/', params),
   participation: (params) => get('/assessments/participation/', params),
   remedialList: (params) => get('/assessments/remedial-list/', params),
+  // Bank Soal (panitia): paket soal semua asesmen sekolah, rincian + analisis butir, unduh Excel.
+  questionBank: (params) => get('/assessments/question-bank/', params),
+  questionBankDetail: (id) => get(`/assessments/question-bank/${id}/`),
+  exportQuestionBank: (id) =>
+    api
+      .get(`/assessments/question-bank/${id}/export/`, { responseType: 'blob' })
+      .then((res) => res.data),
   // Kesiapan Ujian (panitia): kelas-mapel yang ujian pada params.date (YYYY-MM-DD), q, year.
   readiness: (params) => get('/assessments/readiness/', params),
   // Dokumen ujian (panitia): ruang per sesi pada params.date + siswa, kehadiran, pengawas.

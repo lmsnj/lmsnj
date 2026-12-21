@@ -1,4 +1,5 @@
 import {
+  Archive,
   Activity,
   BookOpen,
   BookOpenCheck,
@@ -90,6 +91,7 @@ const ADMIN_MORE = [
   { label: 'Jadwal Ujian', icon: CalendarClock, to: '/admin/jadwal-ujian' },
   { label: 'Rekap Soal Guru', icon: FileCheck2, to: '/admin/rekap-soal' },
   { label: 'Rekap Peserta Ujian', icon: UserX, to: '/admin/rekap-peserta-ujian' },
+  { label: 'Bank Soal', icon: Archive, to: '/admin/bank-soal' },
   { label: 'Pengawasan Ujian', icon: ShieldCheck, to: '/admin/pengawasan' },
   { ...ANNOUNCEMENTS, label: 'Pengumuman Sekolah' },
   { label: 'Tahun Ajaran Baru', icon: CalendarSync, to: '/admin/tahun-ajaran' },
@@ -164,6 +166,7 @@ export const NAVIGATION = {
         to: '/guru/rekap-peserta-ujian',
         access: 'committee',
       },
+      { label: 'Bank Soal', icon: Archive, to: '/guru/bank-soal', access: 'committee' },
       MONITORING,
       MY_LETTERS,
       PROFILE,

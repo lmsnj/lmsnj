@@ -258,6 +258,46 @@ SETTINGS = [
         "dari asesmen kembar (mapel + judul + tahun ajaran sama) di semua kelas. Kunci jawaban tetap baru dibuka "
         "setelah tenggat, dan hanya jika guru mengizinkan.",
     ),
+    # --- Bank Soal: analisis butir soal (panitia) ---
+    Setting(
+        "ujian.batas_sulit",
+        "ujian",
+        "Bank Soal: batas soal sulit",
+        "int",
+        30,
+        scopes=(S, M, K),
+        min=0,
+        max=100,
+        unit="%",
+        help="Soal disebut SULIT jika rata-rata siswa mendapat poin di bawah persentase ini (tingkat kesukaran "
+        "P). Soal sulit sebaiknya dibahas ulang bersama siswa.",
+    ),
+    Setting(
+        "ujian.batas_mudah",
+        "ujian",
+        "Bank Soal: batas soal mudah",
+        "int",
+        70,
+        scopes=(S, M, K),
+        min=0,
+        max=100,
+        unit="%",
+        help="Soal disebut MUDAH jika rata-rata siswa mendapat poin di atas persentase ini. Di antara batas sulit "
+        "dan batas mudah = sedang.",
+    ),
+    Setting(
+        "ujian.batas_daya_beda",
+        "ujian",
+        "Bank Soal: batas daya beda",
+        "int",
+        20,
+        scopes=(S, M, K),
+        min=0,
+        max=100,
+        help="Daya beda = selisih kesukaran 27% siswa nilai tertinggi dan 27% terendah. Di bawah batas ini soal "
+        "ditandai 'perlu ditinjau' karena tidak membedakan siswa yang paham dan yang belum (mis. kunci salah "
+        "atau kalimat soal membingungkan).",
+    ),
     # --- Kategori mapel & mode kelas (Tahap 2) ---
     Setting(
         "kelas.mode_default",
