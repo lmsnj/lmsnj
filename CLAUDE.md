@@ -818,7 +818,10 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   (remedial tidak): kesukaran P = rata-rata poin/poin soal x 100 (sulit/mudah dari `ujian.batas_sulit` 30 /
   `ujian.batas_mudah` 70), daya beda D = P 27% atas - 27% bawah (min. 10 siswa, < `ujian.batas_daya_beda` 20 = perlu
   ditinjau), sebaran pilihan PG + pengecoh terbanyak. Unduh Excel: lembar Soal = format template impor soal (bisa diimpor
-  lagi, ada test; gambar & video interaktif tidak ikut) + Analisis + Info. Panitia boleh membuka gambar soal semua asesmen
+  lagi, ada test; gambar & video interaktif tidak ikut) + Analisis + Info. Unduh Word (`question_bank_word.py`, menu `components/questionBank/DownloadMenu.jsx`):
+  format template impor Word (nomor, [jenis], A. B., Kunci/Poin/Grup/Label/Arah, gambar disisipkan sebagai PNG, rumus tetap
+  $...$) + tabel analisis di atas MULAI SOAL -> bisa diimpor lagi (ada test); `?kunci=0` = versi siswa tanpa kunci (isian =
+  titik-titik, jodohkan kiri/kanan terpisah). Panitia boleh membuka gambar soal semua asesmen
   sekolah (`AssessmentImageView`).
 - **Dokumen ujian** (`apps/assessments/exam_documents.py`, halaman `/cetak/dokumen-ujian?tanggal=&q=&jenis=hadir|berita|lab&sesi=`
   = `ExamDocumentsPrintPage`, tombol "Cetak Dokumen Ujian" di panel Kesiapan Ujian; panitia, baca saja; fungsi murni
@@ -984,7 +987,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET/POST | `/api/assessments/{id}/copy-targets/`, `.../copy/` (`targets: [id pengampu]`, `due_at` opsional) | Guru tim: salin asesmen ke kelas lain (mapel sama) sebagai draf |
 | GET    | `/api/assessments/{id}/results-export/?file=xlsx\|csv` | Guru pengampu/admin: unduh rekap nilai (`export.py`; data sama dengan `results`, + nilai per soal) |
 | GET    | `/api/assessments/question-collection/`, `/api/assessments/participation/` (`q`, `year`) | Admin (panitia): rekap soal guru per kelas-mapel / siswa ikut & belum ikut asesmen terbit |
-| GET    | `/api/assessments/question-bank/` (`q`, `year`), `.../question-bank/{id}/`, `.../question-bank/{id}/export/` (Excel) | Panitia ujian: Bank Soal (paket soal, rincian + analisis butir, unduhan) |
+| GET    | `/api/assessments/question-bank/` (`q`, `year`), `.../question-bank/{id}/`, `.../question-bank/{id}/export/` (Excel), `.../question-bank/{id}/word/` (`kunci=0` = tanpa kunci) | Panitia ujian: Bank Soal (paket soal, rincian + analisis butir, unduhan) |
 | GET    | `/api/assessments/readiness/` (`date` YYYY-MM-DD, bawaan hari ini; `q`, `year`) | Panitia ujian: Kesiapan Ujian per kelas-mapel (baca saja) |
 | GET    | `/api/assessments/exam-documents/` (`date`, `q`, `year`) | Panitia ujian: ruang per sesi + siswa (status hadir), pengawas, daftar guru (Daftar Hadir, Berita Acara, Daftar Lab) |
 | POST   | `/api/assessments/publish/` (`assessments: [id]`, `publish`) | Admin (panitia): terbitkan / jadikan draf sekaligus |

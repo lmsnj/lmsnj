@@ -1,27 +1,17 @@
-import {
-  ArrowLeft,
-  Download,
-  Flame,
-  Printer,
-  ShieldAlert,
-  Smile,
-  Target,
-  Users,
-} from 'lucide-react'
+import { ArrowLeft, Flame, Printer, ShieldAlert, Smile, Target, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { assessmentsApi } from '../../api/assessments'
 import Alert from '../../components/Alert'
-import Button from '../../components/Button'
 import { StatCard, StatGrid } from '../../components/Dashboard'
 import EmptyState from '../../components/EmptyState'
 import SelectField from '../../components/SelectField'
 import Spinner from '../../components/Spinner'
 import BankQuestionCard from '../../components/questionBank/BankQuestionCard'
+import DownloadMenu from '../../components/questionBank/DownloadMenu'
 import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
 import { isAdminRole } from '../../utils/constants'
-import { saveBlob } from '../../utils/media'
 import {
   QUESTION_VIEWS,
   bankPrintUrl,
@@ -40,27 +30,11 @@ export default function QuestionBankDetailPage() {
   const [view, setView] = useState('all')
   const [sort, setSort] = useState('number')
   const [showKey, setShowKey] = useState(true)
-  const [downloading, setDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState('')
   const base = isAdminRole(user.role) ? '/admin' : '/guru'
   const data = detail.data
 
   const questions = data ? sortQuestions(filterQuestions(data.questions, view), sort) : []
-
-  const download = async () => {
-    setDownloading(true)
-    setDownloadError('')
-    try {
-      const blob = await assessmentsApi.exportQuestionBank(id)
-      const url = URL.createObjectURL(blob)
-      saveBlob(url, `Bank Soal ${data.subject.name} - ${data.title} ${data.academic_year}.xlsx`)
-      URL.revokeObjectURL(url)
-    } catch {
-      setDownloadError('Gagal mengunduh paket soal. Coba lagi.')
-    } finally {
-      setDownloading(false)
-    }
-  }
 
   return (
     <>
@@ -95,10 +69,7 @@ export default function QuestionBankDetailPage() {
               >
                 <Printer className="size-4" aria-hidden="true" /> Cetak / PDF
               </Link>
-              <Button onClick={download} loading={downloading}>
-                {!downloading && <Download className="size-4" aria-hidden="true" />}
-                Unduh Excel
-              </Button>
+              <DownloadMenu pkg={data} onError={setDownloadError} />
             </div>
           </header>
 

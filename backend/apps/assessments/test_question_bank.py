@@ -1,5 +1,6 @@
 """Bank Soal panitia: paket soal, analisis butir (kesukaran, daya beda, sebaran), unduhan Excel (question_bank.py)."""
 
+import io
 from datetime import timedelta
 from decimal import Decimal
 
@@ -19,10 +20,17 @@ from .models import Answer, Assessment, Attempt, Question, QuestionImage, Questi
 from .question_import import parse_excel
 
 BANK = "/api/assessments/question-bank/"
-PNG = (
-    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4"
-    b"\x89\x00\x00\x00\rIDATx\x9cc\xf8\xff\xff?\x00\x05\xfe\x02\xfe\xa7\x35\x81\x84\x00\x00\x00\x00IEND\xaeB`\x82"
-)
+
+
+def png_bytes():
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (4, 4), "green").save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+PNG = png_bytes()
 
 
 def make_user(username, role, **extra):
@@ -278,3 +286,76 @@ class QuestionBankTests(APITestCase):
         self.client.force_authenticate(other)
         self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
         image.file.delete(save=False)
+
+    def test_word_export_can_be_imported_again(self):
+        from docx import Document
+
+        from .question_word import parse_word
+
+        question = self.sas_rpl.questions.order_by("order").first()
+        question.stimulus = "Perhatikan tabel berikut.\n| Tombol | Fungsi |"
+        question.group = "abc"
+        question.save()
+        image = QuestionImage.objects.create(
+            question=question,
+            slot="question",
+            file=SimpleUploadedFile("a.png", PNG, content_type="image/png"),
+        )
+        self.client.force_authenticate(self.panitia)
+        res = self.client.get(f"{BANK}{self.sas_rpl.id}/word/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn(".docx", res["Content-Disposition"])
+        items, images, image_errors = parse_word(SimpleUploadedFile("soal.docx", res.content))
+        self.assertEqual([item["errors"] for item in items], [[], [], []])
+        self.assertEqual(items[0]["data"]["correct_choice"], 0)
+        self.assertEqual(items[0]["data"]["stimulus"], "Perhatikan tabel berikut.\n| Tombol | Fungsi |")
+        self.assertEqual(items[0]["data"]["group"], "G1")
+        self.assertTrue(items[0]["images"]["question"])  # gambar ikut terbawa
+        self.assertEqual(len(images), 1)
+        self.assertEqual(image_errors, {})
+        self.assertEqual(items[1]["data"]["correct_choices"], [0, 1])
+        self.assertEqual(items[2]["data"]["kind"], QuestionKind.ESSAY)
+        self.assertEqual(items[2]["data"]["points"], 4)
+        image.file.delete(save=False)
+
+        # Versi siswa: tanpa kunci & tanpa tabel analisis.
+        res = self.client.get(f"{BANK}{self.sas_rpl.id}/word/", {"kunci": "0"})
+        text = "\n".join(p.text for p in Document(io.BytesIO(res.content)).paragraphs)
+        self.assertNotIn("Kunci:", text)
+        self.assertNotIn("MULAI SOAL", text)
+        self.assertIn("tanpa kunci", res["Content-Disposition"])
+
+    def test_word_export_interactive(self):
+        from .question_bank_word import package_docx
+        from .question_word import parse_word
+
+        a = self.make_assessment(self.rpl, "Kuis Interaktif")
+        specs = [
+            (QuestionKind.FILL_BLANK, {"template": "HTML singkatan [[HyperText]] Markup", "case_sensitive": False}),
+            (QuestionKind.DRAG_DROP, {"template": "Ibu kota [[Jakarta]]", "distractors": ["Bandung"]}),
+            (QuestionKind.MATCHING, {"pairs": [{"left": "p", "right": "paragraf"}, {"left": "b", "right": "tebal"}],
+                                     "distractors": ["miring"]}),
+        ]  # fmt: skip
+        for order, (kind, spec) in enumerate(specs):
+            Question.objects.create(
+                assessment=a,
+                order=order,
+                kind=kind,
+                text="Pasangkan." if kind == QuestionKind.MATCHING else "",
+                points=2,
+                answer_key={"spec": spec},
+            )
+        detail = question_bank.package_detail(a)
+        content = package_docx(detail, list(a.questions.all()))
+        items, _, _ = parse_word(SimpleUploadedFile("soal.docx", content))
+        self.assertEqual([item["errors"] for item in items], [[], [], []])
+        for item, (_, spec) in zip(items, specs):
+            for key in ("template", "distractors", "pairs"):
+                if key in spec:
+                    self.assertEqual(item["data"]["spec"][key], spec[key])
+        student = package_docx(detail, list(a.questions.all()), show_key=False)
+        from docx import Document
+
+        text = "\n".join(p.text for p in Document(io.BytesIO(student)).paragraphs)
+        self.assertNotIn("[[", text)
+        self.assertIn("Kanan: miring; paragraf; tebal", text)

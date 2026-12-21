@@ -32,6 +32,14 @@ export const assessmentsApi = {
     api
       .get(`/assessments/question-bank/${id}/export/`, { responseType: 'blob' })
       .then((res) => res.data),
+  // Word: showKey = false -> versi siswa tanpa kunci (untuk pembahasan).
+  exportQuestionBankWord: (id, showKey = true) =>
+    api
+      .get(`/assessments/question-bank/${id}/word/`, {
+        params: showKey ? {} : { kunci: '0' },
+        responseType: 'blob',
+      })
+      .then((res) => res.data),
   // Kesiapan Ujian (panitia): kelas-mapel yang ujian pada params.date (YYYY-MM-DD), q, year.
   readiness: (params) => get('/assessments/readiness/', params),
   // Dokumen ujian (panitia): ruang per sesi pada params.date + siswa, kehadiran, pengawas.

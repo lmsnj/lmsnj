@@ -1,21 +1,20 @@
-import { BookOpenCheck, Download, Eye, Flame, Library, Users } from 'lucide-react'
+import { BookOpenCheck, Eye, Flame, Library, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { assessmentsApi } from '../../api/assessments'
 import Alert from '../../components/Alert'
 import Badge from '../../components/Badge'
-import Button from '../../components/Button'
 import { StatCard, StatGrid } from '../../components/Dashboard'
 import EmptyState from '../../components/EmptyState'
 import PageHeader from '../../components/PageHeader'
 import Spinner from '../../components/Spinner'
+import DownloadMenu from '../../components/questionBank/DownloadMenu'
 import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
 import useRecapFilters from '../../hooks/useRecapFilters'
 import useRecapQuery from '../../hooks/useRecapQuery'
 import { isAdminRole } from '../../utils/constants'
 import { sortGrades, uniqueSorted } from '../../utils/examRecap'
-import { saveBlob } from '../../utils/media'
 import {
   LEVELS,
   PACKAGE_STATUSES,
@@ -35,28 +34,12 @@ export default function QuestionBankPage() {
   const query = useRecapQuery()
   const bank = useFetch(assessmentsApi.questionBank, query.params)
   const [filters, setFilters] = useRecapFilters()
-  const [downloading, setDownloading] = useState(null)
   const [downloadError, setDownloadError] = useState('')
   const base = isAdminRole(user.role) ? '/admin' : '/guru'
 
   const all = bank.data?.packages ?? []
   const packages = filterPackages(all, filters)
   const totals = packageTotals(packages)
-
-  const download = async (pkg) => {
-    setDownloading(pkg.id)
-    setDownloadError('')
-    try {
-      const blob = await assessmentsApi.exportQuestionBank(pkg.id)
-      const url = URL.createObjectURL(blob)
-      saveBlob(url, `Bank Soal ${pkg.subject.name} - ${pkg.title} ${pkg.academic_year}.xlsx`)
-      URL.revokeObjectURL(url)
-    } catch {
-      setDownloadError('Gagal mengunduh paket soal. Coba lagi.')
-    } finally {
-      setDownloading(null)
-    }
-  }
 
   return (
     <>
@@ -105,8 +88,7 @@ export default function QuestionBankPage() {
               key={pkg.id}
               pkg={pkg}
               to={`${base}/bank-soal/${pkg.id}`}
-              downloading={downloading === pkg.id}
-              onDownload={() => download(pkg)}
+              onError={setDownloadError}
             />
           ))}
         </div>
@@ -123,7 +105,7 @@ export default function QuestionBankPage() {
   )
 }
 
-function PackageCard({ pkg, to, downloading, onDownload }) {
+function PackageCard({ pkg, to, onError }) {
   const { easy, medium, hard } = pkg.difficulty
   const analyzed = easy + medium + hard
   return (
@@ -172,10 +154,7 @@ function PackageCard({ pkg, to, downloading, onDownload }) {
         >
           <Eye className="size-4" aria-hidden="true" /> Lihat Soal & Analisis
         </Link>
-        <Button variant="secondary" onClick={onDownload} loading={downloading}>
-          {!downloading && <Download className="size-4" aria-hidden="true" />}
-          Unduh Excel
-        </Button>
+        <DownloadMenu pkg={pkg} onError={onError} align="left" />
       </div>
     </article>
   )

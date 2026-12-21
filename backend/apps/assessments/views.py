@@ -33,6 +33,7 @@ from . import (
     interactive,
     proctoring,
     question_bank,
+    question_bank_word,
     readiness,
     schedule_excel,
     sharing,
@@ -576,6 +577,26 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         name = f"Bank Soal {detail['subject']['name']} - {detail['title']} {detail['academic_year']}"
         name = "".join(ch for ch in name if ch not in '\\/:*?"<>|').strip()[:120]
         return template_response(content, f"{name}.xlsx")
+
+    @action(
+        detail=False,
+        url_path=r"question-bank/(?P<package>\d+)/word",
+        permission_classes=[IsExamCommittee],
+    )
+    def question_bank_word(self, request, package=None):
+        """Unduh paket soal (Word). Bawaan berkunci (bisa diimpor lagi); `?kunci=0` = versi siswa tanpa kunci."""
+        assessment = self._bank_assessment(request, package)
+        detail = question_bank.package_detail(assessment)
+        show_key = request.query_params.get("kunci") != "0"
+        questions = list(assessment.questions.prefetch_related("images"))
+        content = question_bank_word.package_docx(detail, questions, show_key=show_key)
+        name = question_bank_word.safe_filename(
+            f"Soal {detail['subject']['name']} - {detail['title']} {detail['academic_year']}"
+            + ("" if show_key else " (tanpa kunci)")
+        )
+        response = HttpResponse(content, content_type=DOCX_CONTENT_TYPE)
+        response["Content-Disposition"] = f'attachment; filename="{name}.docx"'
+        return response
 
     @action(detail=False, permission_classes=[IsAdminOrTeacher])
     def proctoring(self, request):
