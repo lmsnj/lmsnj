@@ -19,6 +19,7 @@ import useFetch from '../hooks/useFetch'
 import useFormSubmit from '../hooks/useFormSubmit'
 import useQueryFlag from '../hooks/useQueryFlag'
 import { ALL, toOptions } from '../utils/academic'
+import { LEVEL_OPTIONS } from '../utils/announcements'
 import { isAdminRole, ROLES } from '../utils/constants'
 
 const SCHOOL = 'school'
@@ -35,12 +36,18 @@ function AnnouncementFormModal({ announcement, targets, onClose, onSaved }) {
         ? SCHOOL
         : '',
     is_pinned: announcement?.is_pinned ?? false,
+    level: announcement?.level ?? 'info',
+    show_popup: announcement?.show_popup ?? true,
+    popup_until: announcement?.popup_until ?? '',
   })
   const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
     const data = {
       title: form.title,
       body: form.body,
       is_pinned: form.is_pinned,
+      level: form.level,
+      show_popup: form.show_popup,
+      popup_until: (form.show_popup && form.popup_until) || null,
       teaching_assignment: form.target === SCHOOL ? null : form.target || null,
     }
     const saved = announcement
@@ -99,6 +106,40 @@ function AnnouncementFormModal({ announcement, targets, onClose, onSaved }) {
         rows={6}
         required
       />
+      <SelectField
+        label="Tingkat"
+        name="level"
+        value={form.level}
+        onChange={handleChange}
+        options={LEVEL_OPTIONS}
+        error={errors.level}
+      />
+      <div>
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="show_popup"
+            checked={form.show_popup}
+            onChange={handleChange}
+            className="size-4 rounded border-slate-300"
+          />
+          Munculkan sebagai pop-up saat siswa login
+        </label>
+        <p className="mt-1 ml-6 text-xs text-slate-500">
+          Tampil sekali per siswa sampai ia menekan &ldquo;Saya mengerti&rdquo;.
+        </p>
+      </div>
+      {form.show_popup && (
+        <TextField
+          label="Pop-up sampai tanggal (opsional)"
+          name="popup_until"
+          type="date"
+          value={form.popup_until}
+          onChange={handleChange}
+          error={errors.popup_until}
+          hint="Kosong = tanpa batas."
+        />
+      )}
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input
           type="checkbox"

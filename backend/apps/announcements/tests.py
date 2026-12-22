@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -6,7 +9,7 @@ from apps.academics.models import Classroom, Subject, TeachingAssignment
 from apps.accounts.models import Role, User
 from apps.common.testing import default_school
 
-from .models import Announcement
+from .models import Announcement, AnnouncementRead
 
 
 def make_user(username, role, **extra):
@@ -100,3 +103,58 @@ class AnnouncementTests(APITestCase):
         self.assertEqual({a["title"] for a in res.data["results"]}, {"Lama disematkan", "Baru"})
         res = self.client.get(self.url, {"teaching_assignment": self.assignment.id})
         self.assertEqual([a["title"] for a in res.data["results"]], ["Kelas"])
+
+    def popups(self, user):
+        self.client.force_authenticate(user)
+        res = self.client.get(reverse("announcement-popups"))
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        return [a["title"] for a in res.data]
+
+    def acknowledge(self, user, announcement_id, **auth):
+        self.client.force_authenticate(user, **auth)
+        return self.client.post(reverse("announcement-acknowledge", args=[announcement_id]))
+
+    def test_popup_shows_until_acknowledged(self):
+        first = self.post(self.admin, title="Pertama").data
+        self.post(self.teacher, title="Kelas RPL", teaching_assignment=self.assignment.id)
+        self.assertEqual(self.popups(self.student), ["Pertama", "Kelas RPL"])
+        self.assertEqual(self.popups(self.student_tkj), ["Pertama"])
+        for _ in range(2):  # ditekan dua kali tetap satu catatan
+            self.assertEqual(self.acknowledge(self.student, first["id"]).status_code, 204)
+        self.assertEqual(self.popups(self.student), ["Kelas RPL"])
+        self.assertEqual(self.popups(self.student_tkj), ["Pertama"])
+        # Jumlah pembaca hanya untuk admin/penulis; pengumumannya sendiri tetap bisa dibaca siswa.
+        detail = reverse("announcement-detail", args=[first["id"]])
+        self.assertIsNone(self.client.get(detail).data["read_count"])
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.get(detail).data["read_count"], 1)
+
+    def test_popup_off_or_expired_is_hidden(self):
+        today = timezone.localdate()
+        self.post(self.admin, title="Mati", show_popup=False)
+        self.post(self.admin, title="Hari terakhir", popup_until=str(today))
+        expired = Announcement.objects.create(
+            school=default_school(), title="Lewat", body="-", popup_until=today - timedelta(days=1)
+        )
+        self.assertEqual(self.popups(self.student), ["Hari terakhir"])
+        res = self.post(self.admin, popup_until=str(today - timedelta(days=1)))
+        self.assertIn("popup_until", res.data)
+        # Pengumuman lama masih bisa diperbaiki tanpa mengganti tanggalnya.
+        res = self.client.patch(
+            reverse("announcement-detail", args=[expired.id]),
+            {"title": "Lewat (revisi)", "popup_until": str(expired.popup_until)},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+
+    def test_popup_access(self):
+        other = self.post(self.other_teacher, teaching_assignment=self.other.id).data
+        self.assertEqual(self.acknowledge(self.student, other["id"]).status_code, 404)
+        self.assertEqual(self.acknowledge(self.teacher, other["id"]).status_code, 403)
+        self.assertEqual(self.client.get(reverse("announcement-popups")).status_code, 403)
+
+    def test_impersonator_does_not_acknowledge_for_student(self):
+        item = self.post(self.admin).data
+        res = self.acknowledge(self.student, item["id"], token={"impersonator": self.admin.id})
+        self.assertEqual(res.status_code, 204)
+        self.assertFalse(AnnouncementRead.objects.exists())

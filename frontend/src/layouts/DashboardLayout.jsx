@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { examCommitteeApi } from '../api/exams'
 import { lettersApi, monitoringApi } from '../api/monitoring'
 import { schoolSettingsApi } from '../api/schoolSettings'
+import AnnouncementPopup from '../components/AnnouncementPopup'
 import ChatToasts from '../components/ChatToasts'
 import ErrorBoundary from '../components/ErrorBoundary'
 import Spinner from '../components/Spinner'
@@ -116,6 +117,7 @@ export default function DashboardLayout() {
           </ErrorBoundary>
         </SidebarLayout>
         <ChatToasts toasts={chat.toasts} onDismiss={chat.dismiss} />
+        {user.role === ROLES.STUDENT && school && <AnnouncementPopup />}
       </div>
     </SettingsContext.Provider>
   )

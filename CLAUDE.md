@@ -653,6 +653,10 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   (`fontsDirectory = null`), jadi tetap jalan tanpa internet.
 - **Pengumuman:** `teaching_assignment` kosong = seluruh sekolah (hanya admin); guru wajib memilih
   kelas-mapel miliknya. Ubah/hapus: penulis atau admin.
+  **Pop-up siswa** (`show_popup` bawaan nyala, `level` info/important/warning, `popup_until` opsional; pengumuman lama
+  dimigrasi mati): `components/AnnouncementPopup.jsx` di `DashboardLayout`, khusus siswa, satu per satu, hanya tertutup
+  lewat "Saya mengerti" (`AnnouncementRead`, sekali per siswa; "masuk sebagai" tidak dicatat). Tidak tampil di halaman
+  mengerjakan asesmen (`utils/announcements.js::isExamPath`). Penulis/admin melihat `read_count` di kartunya.
 - **Laporan nilai kelas** (`apps/tasks/reports.py`): dibangun dari `build_gradebook`, jadi rata-ratanya
   sama dengan rekap guru. Akses: admin dan wali kelas (hanya kelasnya).
 - **Rekap asesmen** (`apps/assessments/recap.py`, `recap_views.py`; tab "Nilai Asesmen" & "Asesmen Semua Kelas" di
@@ -970,6 +974,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | PATCH  | `/api/submissions/{id}/grade/` (`score`, `feedback`) | Guru pengampu tugas |
 | GET    | `/api/gradebook/{teaching_assignment_id}/` dan `.../export/` (CSV) | Guru pengampu/admin |
 | CRUD   | `/api/announcements/` (`?teaching_assignment=<id>` atau `school`) | Baca: semua (sekolah + kelas-mapelnya). Buat: admin & guru. Ubah/hapus: penulis/admin |
+| GET/POST | `/api/announcements/popups/`, POST `/api/announcements/{id}/acknowledge/` | Siswa: pop-up yang belum dikonfirmasi / "Saya mengerti" |
 | GET    | `/api/reports/classrooms/{id}/` dan `.../export/` (CSV) | Admin & wali kelas |
 | GET    | `/api/reports/classrooms/{id}/assessments/` dan `.../export/` (Excel) | Admin & wali kelas: rekap asesmen satu kelas |
 | GET    | `/api/reports/assessments/`, `/api/reports/assessments/{id}/` dan `.../export/` (Excel) | Admin: grup asesmen (mapel + judul + tahun ajaran) / rekap satu asesmen di semua kelasnya |

@@ -83,7 +83,7 @@ function StudentContent({ data }) {
         />
       </StatGrid>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel
           title="Tugas yang harus dikerjakan"
           icon={ClipboardList}

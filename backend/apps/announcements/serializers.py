@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.academics.models import TeachingAssignment
@@ -16,6 +17,7 @@ class AnnouncementSerializer(SchoolOwnedSerializer):
     author_name = serializers.CharField(source="author.full_name", read_only=True, default=None)
     author_role = serializers.CharField(source="author.role", read_only=True, default=None)
     can_edit = serializers.SerializerMethodField()
+    read_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Announcement
@@ -27,6 +29,10 @@ class AnnouncementSerializer(SchoolOwnedSerializer):
             "teaching_assignment",
             "target_label",
             "is_pinned",
+            "level",
+            "show_popup",
+            "popup_until",
+            "read_count",
             "author_name",
             "author_role",
             "can_edit",
@@ -51,6 +57,18 @@ class AnnouncementSerializer(SchoolOwnedSerializer):
     def get_can_edit(self, obj):
         user = self.context["request"].user
         return user.is_admin_role or obj.author_id == user.id
+
+    def get_read_count(self, obj):
+        """Jumlah siswa yang menekan "Saya mengerti"; hanya untuk yang boleh mengubah pengumuman ini."""
+        # Pengumuman yang baru dibuat belum lewat annotate di queryset, jadi pasti belum ada pembaca.
+        return getattr(obj, "read_count", 0) if self.get_can_edit(obj) else None
+
+    def validate_popup_until(self, value):
+        # Tanggal lama yang tidak diubah tetap boleh, agar pengumuman lama masih bisa diperbaiki.
+        unchanged = self.instance is not None and self.instance.popup_until == value
+        if value and not unchanged and value < timezone.localdate():
+            raise serializers.ValidationError("Tanggal ini sudah lewat.")
+        return value
 
     def validate(self, attrs):
         user = self.context["request"].user

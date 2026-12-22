@@ -1,10 +1,13 @@
 import { Pin } from 'lucide-react'
+import { levelLabel, popupStatus } from '../utils/announcements'
 import { ROLE_LABELS } from '../utils/constants'
 import { formatDate } from '../utils/media'
+import { isoDate } from '../utils/timetable'
 import Badge from './Badge'
 
 // Satu pengumuman. `compact` = versi ringkas (isi dipotong) untuk panel Beranda.
 export default function AnnouncementCard({ announcement: a, actions, compact }) {
+  const popup = a.can_edit && !compact ? popupStatus(a, isoDate(new Date())) : null
   return (
     <article
       className={`rounded-xl bg-white p-4 ring-1 ${
@@ -19,6 +22,10 @@ export default function AnnouncementCard({ announcement: a, actions, compact }) 
           </Badge>
         )}
         <Badge color={a.teaching_assignment ? 'blue' : 'green'}>{a.target_label}</Badge>
+        {a.level !== 'info' && (
+          <Badge color={a.level === 'warning' ? 'red' : 'amber'}>{levelLabel(a.level)}</Badge>
+        )}
+        {popup && <Badge>{popup}</Badge>}
       </div>
       <h3 className="mt-2 font-semibold text-slate-900">{a.title}</h3>
       <p
