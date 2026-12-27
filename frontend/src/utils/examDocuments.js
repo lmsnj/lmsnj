@@ -199,6 +199,19 @@ export function labGroups(session, labs) {
     .map(([key, { lab, rooms }]) => ({ key, lab, rooms, classes: sessionClasses({ rooms }) }))
 }
 
+/** Lembar susulan/remedial per KELAS: semua mapel kelas itu di satu lembar, ruangnya diisi di lembar. */
+export function classSheets(session) {
+  return sessionClasses(session)
+    .filter(({ students }) => students.length)
+    .map(({ classroom, students }) => ({
+      place: '',
+      title: '',
+      classroom,
+      rooms: session.rooms.filter((room) => room.classroom.id === classroom.id),
+      entries: [{ classroom, students, total: students.length }],
+    }))
+}
+
 /** Kunci tempat: huruf besar/kecil & spasi ganda diabaikan ("lab  putra" = "Lab Putra"). */
 export function placeKey(name) {
   return (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase()

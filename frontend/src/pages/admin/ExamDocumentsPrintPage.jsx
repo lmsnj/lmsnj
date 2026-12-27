@@ -21,6 +21,7 @@ import {
   MANUAL,
   addMinutes,
   attendance,
+  classSheets,
   closedRooms,
   dateParts,
   dayClasses,
@@ -110,6 +111,16 @@ function allocatedLabs(session, classroomId, rooms, placeLabs) {
   if (!parts.length) return null
   return parts.length === 1 ? parts[0][0] : parts.map(([lab, n]) => `${lab} (${n})`).join(', ')
 }
+
+const sheetKey = (session, sheet) =>
+  `${session.time}-${sheet.place}-${sheet.title}-${sheet.classroom?.id ?? ''}`
+
+/** Pembagian lembar susulan & remedial. */
+const SPLITS = [
+  { id: 'kelas', label: 'Per kelas' },
+  { id: 'gabung', label: 'Semua kelas digabung' },
+  { id: 'lab', label: 'Per tempat & lab' },
+]
 
 /**
  * Isian tempat ujian tiap kelas (sekali saja, diingat di browser ini), lalu daftar lab & kapasitas di tiap
@@ -207,8 +218,8 @@ const printedInput =
  * Dokumen ujian panitia per tanggal: Daftar Hadir & Berita Acara per ruang (kelas-mapel), dan Daftar Siswa
  * per Lab untuk ditempel, dikelompokkan per sesi. Pengawas = isian panitia di Jadwal Ujian; bisa diganti di
  * sini (atau dikosongkan untuk ditulis tangan) jika pengawas berhalangan. ?tanggal=YYYY-MM-DD&q=&jenis=&sesi=
- * ?ujian=susulan|remedial: hanya siswa yang wajib ikut (bisa dicentang), satu lembar gabungan semua kelas & mapel
- * per sesi, atau dipisah per lab bila "Satu ruang" dimatikan.
+ * ?ujian=susulan|remedial: hanya siswa yang wajib ikut (bisa dicentang), satu lembar per kelas (bawaan), semua
+ * kelas digabung, atau per lab.
  */
 export default function ExamDocumentsPrintPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -233,7 +244,7 @@ export default function ExamDocumentsPrintPage() {
   const [times, setTimes] = useStored(`${prefix}.makeupTimes`, {})
   const [places, setPlaces] = useStored(`${prefix}.followupPlaces`, {})
   const [excludedMap, setExcludedMap] = useStored(`${prefix}.followupExcluded`, {})
-  const [oneRoom, setOneRoom] = useState(true)
+  const [split, setSplit] = useStored(`${prefix}.followupSplit`, 'kelas')
   const [examName, setExamName] = useState('')
   const [fromData, setFromData] = useState(false)
   const [showUsername, setShowUsername] = useState(false)
@@ -263,8 +274,12 @@ export default function ExamDocumentsPrintPage() {
   const sessions = followup ? withoutExcluded(candidates, excluded) : candidates
   const closed = type.id === 'susulan' ? sessions.flatMap(closedRooms) : []
   const timeError = type.id === 'susulan' && end <= start
-  // Satu ruang: isian tempat per kelas dari ujian utama tidak dipakai, semua peserta di satu lembar.
-  const sheetRooms = followup && oneRoom ? {} : rooms
+  // Susulan/remedial: per kelas atau digabung = isian tempat per kelas dari ujian utama tidak dipakai.
+  const perLab = !followup || split === 'lab'
+  const sheetsOf = (session) =>
+    followup && split === 'kelas'
+      ? classSheets(session)
+      : labSheets(session, perLab ? rooms : {}, placeLabs)
   const name = (examName || docs?.exam_name || 'UJIAN').toUpperCase()
   const day = dateParts(date)
 
@@ -351,7 +366,7 @@ export default function ExamDocumentsPrintPage() {
     const labRooms = sheet.rooms.filter((r) => ids.has(r.classroom.id))
     const byId = new Map()
     for (const room of labRooms) for (const p of room.proctors) byId.set(p.id, p)
-    const key = `${followup ? type.id : 'lab'}|${date}|${session.time}|${placeKey(sheet.place)}|${placeKey(sheet.title)}`
+    const key = `${followup ? type.id : 'lab'}|${date}|${session.time}|${placeKey(sheet.place)}|${sheet.classroom ? `kelas-${sheet.classroom.id}` : placeKey(sheet.title)}`
     const pseudo = {
       proctors: followup
         ? []
@@ -407,7 +422,7 @@ export default function ExamDocumentsPrintPage() {
               <h1 className="font-semibold text-slate-900">Dokumen Ujian</h1>
               <p className="text-xs text-slate-500">
                 {followup
-                  ? 'Hanya siswa yang wajib ikut, semua kelas & mapel digabung per sesi. Ruang dan pengawas diisi langsung di lembar.'
+                  ? 'Hanya siswa yang wajib ikut, satu baris per siswa berisi semua mapelnya. Ruang dan pengawas diisi langsung di lembar.'
                   : 'Satu halaman per lab per sesi (isi Tempat & lab di bawah); kelas yang tempatnya belum diisi = satu halaman per kelas-mapel. Pengawas bisa diganti langsung di lembar.'}
               </p>
             </div>
@@ -554,15 +569,28 @@ export default function ExamDocumentsPrintPage() {
           )}
         </div>
         {followup && (
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              className="size-4 rounded border-slate-300 text-brand-600"
-              checked={oneRoom}
-              onChange={(e) => setOneRoom(e.target.checked)}
-            />
-            Satu ruang untuk semua peserta (hilangkan centang untuk memisah per tempat &amp; lab)
-          </label>
+          <div
+            className="flex flex-wrap items-center gap-1"
+            role="group"
+            aria-label="Pembagian lembar"
+          >
+            <span className="mr-1 text-sm text-slate-600">Lembar:</span>
+            {SPLITS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={split === s.id}
+                onClick={() => setSplit(s.id)}
+                className={`rounded-full px-3 py-1 text-sm font-medium ${
+                  split === s.id
+                    ? 'bg-brand-50 text-brand-800 ring-2 ring-brand-600'
+                    : 'text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
         )}
         {timeError && <Alert type="error">Jam selesai susulan harus setelah jam mulai.</Alert>}
         {closed.length > 0 && (
@@ -587,7 +615,7 @@ export default function ExamDocumentsPrintPage() {
             }
           />
         )}
-        {docs && !(followup && oneRoom) && (
+        {docs && perLab && (
           <LabPicker
             classes={dayClasses(docs.sessions)}
             labs={rooms}
@@ -629,9 +657,9 @@ export default function ExamDocumentsPrintPage() {
         {data &&
           kind === 'lab' &&
           sessions.map((session) =>
-            labSheets(session, sheetRooms, placeLabs).map((sheet) => (
+            sheetsOf(session).map((sheet) => (
               <LabSheet
-                key={`${session.time}-${sheet.place}-${sheet.title}`}
+                key={sheetKey(session, sheet)}
                 session={session}
                 sheet={sheet}
                 day={day}
@@ -647,7 +675,7 @@ export default function ExamDocumentsPrintPage() {
         {data &&
           kind !== 'lab' &&
           sessions.map((session) =>
-            labSheets(session, sheetRooms, placeLabs).map((sheet) => {
+            sheetsOf(session).map((sheet) => {
               // Kelas yang tempatnya belum diisi: tetap satu lembar per kelas-mapel.
               if (!sheet.title && !followup)
                 return sheet.rooms.map((room) => {
@@ -671,7 +699,7 @@ export default function ExamDocumentsPrintPage() {
                   )
                 })
               const lab = labProps(session, sheet)
-              const key = `${session.time}-${sheet.place}-${sheet.title}`
+              const key = sheetKey(session, sheet)
               return kind === 'berita' ? (
                 <LabMinutesSheet
                   key={key}

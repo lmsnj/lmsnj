@@ -4,6 +4,7 @@ import {
   MANUAL,
   addMinutes,
   allocateLabs,
+  classSheets,
   closedRooms,
   followupRecap,
   followupRows,
@@ -301,4 +302,29 @@ test('peserta yang tidak dicentang tidak dicetak; ruang & sesi kosong hilang', (
     ['MTK'],
   )
   assert.deepEqual(withoutExcluded(sessions, ['1-1', '2-1']), [])
+})
+
+test('classSheets: satu lembar per kelas berisi semua mapelnya, siswa tidak ganda', () => {
+  const room = (classId, name, subject, ids) => ({
+    classroom: { id: classId, name },
+    subject: { name: subject },
+    assessment: { id: `${classId}${subject}` },
+    students: ids.map((id) => ({ id, full_name: `Siswa ${id}`, status: 'absent' })),
+  })
+  const sheets = classSheets({
+    rooms: [
+      room(2, 'X RPL 10', 'Matematika', [7]),
+      room(1, 'X RPL 2', 'Matematika', [1, 2]),
+      room(1, 'X RPL 2', 'Bahasa', [2, 3]),
+      room(3, 'X TKJ 1', 'Bahasa', []),
+    ],
+  })
+  assert.deepEqual(
+    sheets.map((s) => [s.classroom.name, s.rooms.length, s.entries[0].total]),
+    [
+      ['X RPL 2', 2, 3],
+      ['X RPL 10', 1, 1],
+    ],
+  )
+  assert.deepEqual(followupRows(sheets[0])[1].subjects, ['Matematika', 'Bahasa'])
 })

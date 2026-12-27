@@ -851,7 +851,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   lembar (localStorage). "Isi kehadiran dari data ujian" (sesi yang sudah dimulai): punya pengerjaan = hadir.
   **Susulan & remedial** (`exam_followups.py`, `?type=makeup|remedial`, halaman `?ujian=susulan|remedial`, tombol "Dokumen
   Susulan/Remedial" di Rekap Peserta Ujian; `FollowupPicker.jsx`): hanya siswa yang wajib ikut, satu baris per siswa (kolom
-  mapel), semua kelas digabung per sesi ("Satu ruang", bisa dipisah per lab), peserta bisa dicentang. Peserta dihitung dari
+  mapel), lembar per kelas (bawaan, `classSheets`) / digabung / per lab, peserta bisa dicentang. Peserta dihitung dari
   TANGGAL pengerjaan, bukan status sekarang, agar lembar tetap benar bila dicetak ulang. Remedial = pengerjaan utama < KKM pada
   jadwal `remedial_opens_at`..`last_due_at` (tanpa jadwal = peringatan). Susulan = tidak ikut ujian utama yang sudah selesai; jam
   & ruang diketik (localStorage), TIDAK membuka akses ujian (tenggat diperpanjang di Jadwal Ujian, ada peringatan).
