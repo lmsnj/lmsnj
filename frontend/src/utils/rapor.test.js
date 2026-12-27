@@ -122,6 +122,10 @@ test('isian nilai rapor', () => {
   )
 })
 
+test('tarik nilai tanpa rumus bobot dijelaskan, bukan dianggap berhasil', () => {
+  assert.match(pullSummaryText({ updated: 0, curricula: 0 }), /rumus nilai .* masih kosong/)
+})
+
 test('ringkasan tarik presensi', () => {
   assert.equal(
     attendanceSummaryText({ updated: 3, kept_manual: 1, without_account: 2 }),

@@ -58,7 +58,10 @@ export default function GradesTab() {
     setBusy(true)
     try {
       const summary = await gradesApi.pull({ class_group: classGroup, term })
-      setMessage({ type: 'success', text: pullSummaryText(summary) })
+      setMessage({
+        type: summary.curricula ? 'success' : 'warning',
+        text: pullSummaryText(summary),
+      })
       sheet.reload()
     } catch (err) {
       setMessage({ type: 'error', text: getErrorMessage(err) })

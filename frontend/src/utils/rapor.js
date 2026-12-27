@@ -167,6 +167,8 @@ export function formatAverage(value) {
 
 /** Ringkasan tarik nilai LMS untuk pesan di layar. */
 export function pullSummaryText(summary) {
+  if (!summary.curricula)
+    return 'Belum ada nilai yang ditarik: rumus nilai mapel di rombel ini masih kosong. Isi dulu di Pengaturan > Struktur Kurikulum, atau ketik nilainya langsung.'
   const parts = [`${summary.updated} nilai diperbarui dari ${summary.curricula} mapel`]
   if (summary.kept_overridden)
     parts.push(`${summary.kept_overridden} nilai ubahan guru dipertahankan`)
