@@ -17,14 +17,21 @@ import { isAdminRole } from '../../utils/constants'
 import { getErrorMessage } from '../../utils/errors'
 import {
   DOCUMENT_KINDS,
+  EXAM_TYPES,
   MANUAL,
+  addMinutes,
   attendance,
+  closedRooms,
   dateParts,
   dayClasses,
   filterSessions,
+  followupRecap,
+  followupRows,
   allocateLabs,
   labGroups,
   labSuggestions,
+  longestDuration,
+  makeupSession,
   parseLabs,
   placeKey,
   proctorSlots,
@@ -33,8 +40,10 @@ import {
   sessionLabel,
   sessionTime,
   splitColumns,
+  withoutExcluded,
 } from '../../utils/examDocuments'
 import { todayKey } from '../../utils/examReadiness'
+import FollowupPicker from './FollowupPicker'
 
 const load = async (params) => {
   const [docs, letterhead] = await Promise.all([
@@ -198,6 +207,8 @@ const printedInput =
  * Dokumen ujian panitia per tanggal: Daftar Hadir & Berita Acara per ruang (kelas-mapel), dan Daftar Siswa
  * per Lab untuk ditempel, dikelompokkan per sesi. Pengawas = isian panitia di Jadwal Ujian; bisa diganti di
  * sini (atau dikosongkan untuk ditulis tangan) jika pengawas berhalangan. ?tanggal=YYYY-MM-DD&q=&jenis=&sesi=
+ * ?ujian=susulan|remedial: hanya siswa yang wajib ikut (bisa dicentang), satu lembar gabungan semua kelas & mapel
+ * per sesi, atau dipisah per lab bila "Satu ruang" dimatikan.
  */
 export default function ExamDocumentsPrintPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -207,13 +218,22 @@ export default function ExamDocumentsPrintPage() {
   const [keyword, setKeyword] = useState(searchParams.get('q') ?? '')
   const q = useDebounce(keyword)
   const { user, school } = useAuth()
-  const { data, error, loading, reload } = useFetch(load, { date, q })
+  const type = EXAM_TYPES.find((t) => t.id === searchParams.get('ujian')) ?? EXAM_TYPES[0]
+  const followup = type.api !== 'main'
+  const { data: loaded, error, loading, reload } = useFetch(load, { date, q, type: type.api })
+  // Saat berganti jenis ujian, data jenis sebelumnya tidak boleh sempat tampil sebagai jenis yang baru.
+  const data = loaded?.docs.type === type.api ? loaded : null
   const prefix = `examDocs.${school?.id ?? 0}`
   const [rooms, setRooms] = useStored(`${prefix}.rooms`, {})
   const [choices, setChoices] = useStored(`${prefix}.proctors`, {})
   const [chair, setChair] = useStored(`${prefix}.chair`, { name: '', nip: '' })
   // Lab & kapasitas di tiap tempat (mis. "Lab Putra" -> "Lab RPL=15, Lab DKV=20, Lab TKJ=15").
   const [placeLabs, setPlaceLabs] = useStored(`${prefix}.placeLabs`, {})
+  // Susulan & remedial: jam susulan, ruang, dan peserta yang tidak dicetak, per tanggal (dan jam).
+  const [times, setTimes] = useStored(`${prefix}.makeupTimes`, {})
+  const [places, setPlaces] = useStored(`${prefix}.followupPlaces`, {})
+  const [excludedMap, setExcludedMap] = useStored(`${prefix}.followupExcluded`, {})
+  const [oneRoom, setOneRoom] = useState(true)
   const [examName, setExamName] = useState('')
   const [fromData, setFromData] = useState(false)
   const [showUsername, setShowUsername] = useState(false)
@@ -228,7 +248,23 @@ export default function ExamDocumentsPrintPage() {
   }
   const back = `${isAdminRole(user.role) ? '/admin' : '/guru'}/jadwal-ujian`
   const docs = data?.docs
-  const sessions = docs ? filterSessions(docs.sessions, sessionFilter) : []
+  const start = times[date]?.start || '08:00'
+  const end =
+    times[date]?.end ||
+    addMinutes(start, longestDuration(docs?.sessions.flatMap((s) => s.rooms) ?? []))
+  const allSessions =
+    type.id === 'susulan'
+      ? (docs?.sessions ?? []).map((s) => makeupSession(s, { date, start, end }))
+      : (docs?.sessions ?? [])
+  // Susulan: centang disimpan per jam, jadi tiap sesi susulan di hari yang sama punya pesertanya sendiri.
+  const excludedKey = [type.id, date, type.id === 'susulan' ? start : ''].join('|')
+  const excluded = followup ? (excludedMap[excludedKey] ?? []) : []
+  const candidates = filterSessions(allSessions, type.id === 'susulan' ? '' : sessionFilter)
+  const sessions = followup ? withoutExcluded(candidates, excluded) : candidates
+  const closed = type.id === 'susulan' ? sessions.flatMap(closedRooms) : []
+  const timeError = type.id === 'susulan' && end <= start
+  // Satu ruang: isian tempat per kelas dari ujian utama tidak dipakai, semua peserta di satu lembar.
+  const sheetRooms = followup && oneRoom ? {} : rooms
   const name = (examName || docs?.exam_name || 'UJIAN').toUpperCase()
   const day = dateParts(date)
 
@@ -297,7 +333,8 @@ export default function ExamDocumentsPrintPage() {
         const merged = [...new Set([...room.proctors.map((p) => p.id), ...ids])]
         await assessmentsApi.bulkSettings([room.assessment.id], { proctors: merged })
       }
-      setChoice(key, null)
+      // Lembar susulan/remedial tidak memakai pengawas ujian utama, jadi pilihannya tetap disimpan di sini.
+      if (!followup) setChoice(key, null)
       setNotice({
         type: 'success',
         text: 'Pengawas lab disimpan ke asesmen di lab itu; pengawas bisa membuka panel Pengawasan Ujian.',
@@ -314,10 +351,13 @@ export default function ExamDocumentsPrintPage() {
     const labRooms = sheet.rooms.filter((r) => ids.has(r.classroom.id))
     const byId = new Map()
     for (const room of labRooms) for (const p of room.proctors) byId.set(p.id, p)
-    const key = `lab|${date}|${session.time}|${placeKey(sheet.place)}|${placeKey(sheet.title)}`
+    const key = `${followup ? type.id : 'lab'}|${date}|${session.time}|${placeKey(sheet.place)}|${placeKey(sheet.title)}`
     const pseudo = {
-      proctors: [...byId.values()].sort((a, b) => a.full_name.localeCompare(b.full_name, 'id')),
+      proctors: followup
+        ? []
+        : [...byId.values()].sort((a, b) => a.full_name.localeCompare(b.full_name, 'id')),
     }
+    const chosen = (choices[key] ?? []).filter((pick) => pick !== MANUAL)
     return {
       session,
       sheet,
@@ -327,7 +367,17 @@ export default function ExamDocumentsPrintPage() {
       year: docs.academic_year,
       head: data.head,
       fill: fromData && labRooms.some((r) => r.assessment.started),
+      examType: type,
+      place: sheet.title
+        ? null
+        : {
+            value: places[key] ?? '',
+            onChange: (value) => setPlaces({ ...places, [key]: value }),
+          },
       sign: {
+        saved:
+          followup &&
+          labRooms.every((r) => chosen.every((id) => r.proctors.some((p) => p.id === id))),
         room: pseudo,
         choice: choices[key],
         teachers: docs.teachers,
@@ -342,7 +392,7 @@ export default function ExamDocumentsPrintPage() {
 
   return (
     <div className="min-h-screen bg-slate-200 print:bg-white">
-      <title>{`${DOCUMENT_KINDS.find((k) => k.id === kind)?.label} ${name} ${day.long}`}</title>
+      <title>{`${DOCUMENT_KINDS.find((k) => k.id === kind)?.label} ${type.title} ${name} ${day.long}`}</title>
       <div className="sticky top-0 z-10 space-y-3 bg-white px-4 py-3 shadow-sm print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -356,15 +406,38 @@ export default function ExamDocumentsPrintPage() {
             <div>
               <h1 className="font-semibold text-slate-900">Dokumen Ujian</h1>
               <p className="text-xs text-slate-500">
-                Satu halaman per lab per sesi (isi Tempat &amp; lab di bawah); kelas yang tempatnya
-                belum diisi = satu halaman per kelas-mapel. Pengawas bisa diganti langsung di
-                lembar.
+                {followup
+                  ? 'Hanya siswa yang wajib ikut, semua kelas & mapel digabung per sesi. Ruang dan pengawas diisi langsung di lembar.'
+                  : 'Satu halaman per lab per sesi (isi Tempat & lab di bawah); kelas yang tempatnya belum diisi = satu halaman per kelas-mapel. Pengawas bisa diganti langsung di lembar.'}
               </p>
             </div>
           </div>
-          <Button onClick={() => window.print()} disabled={!sessions.length}>
+          <Button onClick={() => window.print()} disabled={!data || !sessions.length || timeError}>
             <Printer className="size-4" aria-hidden="true" /> Cetak / Simpan PDF
           </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Jenis ujian">
+          <span className="mr-1 text-sm text-slate-600">Ujian:</span>
+          {EXAM_TYPES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={type.id === t.id}
+              onClick={() => {
+                const next = new URLSearchParams(searchParams)
+                next.set('ujian', t.id)
+                next.delete('sesi')
+                setSearchParams(next, { replace: true })
+              }}
+              className={`rounded-full px-3 py-1 text-sm font-medium ${
+                type.id === t.id
+                  ? 'bg-brand-50 text-brand-800 ring-2 ring-brand-600'
+                  : 'text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Jenis dokumen">
           {DOCUMENT_KINDS.map((k) => (
@@ -385,7 +458,7 @@ export default function ExamDocumentsPrintPage() {
           ))}
         </div>
         <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-5">
-          <Field label="Tanggal ujian">
+          <Field label={`Tanggal ${type.title ? type.title.toLowerCase() : 'ujian'}`}>
             <input
               type="date"
               value={date}
@@ -401,20 +474,41 @@ export default function ExamDocumentsPrintPage() {
               className={field}
             />
           </Field>
-          <Field label="Sesi">
-            <select
-              value={sessionFilter}
-              onChange={(e) => setParam('sesi', e.target.value)}
-              className={field}
-            >
-              <option value="">Semua sesi</option>
-              {(docs?.sessions ?? []).map((s) => (
-                <option key={s.time} value={s.time}>
-                  {sessionLabel(s)} ({s.time}, {s.rooms.length} ruang)
-                </option>
-              ))}
-            </select>
-          </Field>
+          {type.id === 'susulan' ? (
+            <Field label="Jam susulan (mulai – selesai)">
+              <span className="flex items-center gap-1">
+                <input
+                  type="time"
+                  aria-label="Jam mulai susulan"
+                  value={start}
+                  onChange={(e) => setTimes({ ...times, [date]: { start: e.target.value } })}
+                  className={field}
+                />
+                <input
+                  type="time"
+                  aria-label="Jam selesai susulan"
+                  value={end}
+                  onChange={(e) => setTimes({ ...times, [date]: { start, end: e.target.value } })}
+                  className={field}
+                />
+              </span>
+            </Field>
+          ) : (
+            <Field label="Sesi">
+              <select
+                value={sessionFilter}
+                onChange={(e) => setParam('sesi', e.target.value)}
+                className={field}
+              >
+                <option value="">Semua sesi</option>
+                {(docs?.sessions ?? []).map((s) => (
+                  <option key={s.time} value={s.time}>
+                    {sessionLabel(s)} ({s.time}, {s.rooms.length} ruang)
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label="Nama ujian">
             <input
               value={examName}
@@ -459,7 +553,41 @@ export default function ExamDocumentsPrintPage() {
             </label>
           )}
         </div>
-        {docs && (
+        {followup && (
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              className="size-4 rounded border-slate-300 text-brand-600"
+              checked={oneRoom}
+              onChange={(e) => setOneRoom(e.target.checked)}
+            />
+            Satu ruang untuk semua peserta (hilangkan centang untuk memisah per tempat &amp; lab)
+          </label>
+        )}
+        {timeError && <Alert type="error">Jam selesai susulan harus setelah jam mulai.</Alert>}
+        {closed.length > 0 && (
+          <Alert type="warning">
+            Tenggat {closed.length} asesmen sudah lewat saat susulan dimulai, jadi siswa belum bisa
+            mengerjakan. Perpanjang tenggatnya di Jadwal Ujian:{' '}
+            {closed.map((r) => `${r.classroom.name} – ${r.subject.name}`).join(', ')}.
+          </Alert>
+        )}
+        {type.id === 'remedial' && docs && (
+          <RemedialNotes docs={docs} date={date} onDate={(value) => setParam('tanggal', value)} />
+        )}
+        {followup && docs && candidates.length > 0 && (
+          <FollowupPicker
+            sessions={candidates}
+            excluded={excluded}
+            onChange={(next) => setExcludedMap({ ...excludedMap, [excludedKey]: next })}
+            hint={
+              type.id === 'susulan'
+                ? 'Centang mapel yang disusulkan pada jam ini. Untuk sesi susulan lain di hari yang sama, ubah jam mulainya: centangnya disimpan terpisah.'
+                : 'Hilangkan centang peserta yang tidak ikut dicetak.'
+            }
+          />
+        )}
+        {docs && !(followup && oneRoom) && (
           <LabPicker
             classes={dayClasses(docs.sessions)}
             labs={rooms}
@@ -482,7 +610,16 @@ export default function ExamDocumentsPrintPage() {
             <Spinner className="size-8" />
           </div>
         )}
-        {data && sessions.length === 0 && (
+        {data && followup && sessions.length === 0 && (
+          <p className="mx-auto max-w-3xl rounded-xl bg-white p-6 text-center text-sm text-slate-600 shadow-sm">
+            {candidates.length
+              ? 'Belum ada peserta yang dicentang.'
+              : type.id === 'susulan'
+                ? `Tidak ada siswa yang perlu susulan per ${day.long}: semua sudah ikut, atau ujian utamanya belum selesai.`
+                : `Tidak ada peserta remedial yang dijadwalkan pada ${day.weekday}, ${day.long}.`}
+          </p>
+        )}
+        {data && !followup && sessions.length === 0 && (
           <p className="mx-auto max-w-3xl rounded-xl bg-white p-6 text-center text-sm text-slate-600 shadow-sm">
             Tidak ada ujian terjadwal pada {day.weekday}, {day.long}
             {q.trim() ? ` dengan judul berisi “${q.trim()}”` : ''}. Dokumen dibuat dari asesmen yang
@@ -492,7 +629,7 @@ export default function ExamDocumentsPrintPage() {
         {data &&
           kind === 'lab' &&
           sessions.map((session) =>
-            labSheets(session, rooms, placeLabs).map((sheet) => (
+            labSheets(session, sheetRooms, placeLabs).map((sheet) => (
               <LabSheet
                 key={`${session.time}-${sheet.place}-${sheet.title}`}
                 session={session}
@@ -502,15 +639,17 @@ export default function ExamDocumentsPrintPage() {
                 year={docs.academic_year}
                 head={data.head}
                 showUsername={showUsername}
+                examType={type}
+                place={labProps(session, sheet).place}
               />
             )),
           )}
         {data &&
           kind !== 'lab' &&
           sessions.map((session) =>
-            labSheets(session, rooms, placeLabs).map((sheet) => {
+            labSheets(session, sheetRooms, placeLabs).map((sheet) => {
               // Kelas yang tempatnya belum diisi: tetap satu lembar per kelas-mapel.
-              if (!sheet.title)
+              if (!sheet.title && !followup)
                 return sheet.rooms.map((room) => {
                   const key = `${session.time}-${room.assessment.id}`
                   if (kind === 'berita')
@@ -550,6 +689,50 @@ export default function ExamDocumentsPrintPage() {
   )
 }
 
+/** Bantuan remedial: tanggal yang terjadwal, asesmen tanpa jadwal remedial, dan nilai yang belum lengkap. */
+function RemedialNotes({ docs, date, onDate }) {
+  return (
+    <div className="space-y-2 text-sm">
+      {docs.remedial_dates.length > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-slate-600">
+          Tanggal remedial terjadwal:
+          {docs.remedial_dates.map((day) => (
+            <button
+              key={day}
+              type="button"
+              aria-pressed={day === date}
+              onClick={() => onDate(day)}
+              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${
+                day === date
+                  ? 'bg-brand-600 text-white ring-brand-600'
+                  : 'text-slate-700 ring-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              {dateParts(day).long}
+            </button>
+          ))}
+        </p>
+      )}
+      {docs.unscheduled.length > 0 && (
+        <Alert type="warning">
+          Belum punya jadwal remedial, jadi tidak masuk dokumen (isi “Remedial dibuka” di Jadwal
+          Ujian):{' '}
+          {docs.unscheduled
+            .map((u) => `${u.classroom} – ${u.subject} (${u.count} siswa)`)
+            .join(', ')}
+          .
+        </Alert>
+      )}
+      {docs.waiting_grades > 0 && (
+        <Alert type="warning">
+          {docs.waiting_grades} pengerjaan masih menunggu nilai esai dari guru; siswanya belum bisa
+          ditentukan remedial atau tidak.
+        </Alert>
+      )}
+    </div>
+  )
+}
+
 function Field({ label, children }) {
   return (
     <label className="block">
@@ -580,13 +763,17 @@ function CompactHead({ head }) {
 function RoomInput({ value, onChange }) {
   if (!onChange) return <span className="font-semibold">{value}</span>
   return (
-    <input
-      aria-label="Ruang / lab"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder="ketik ruang/lab"
-      className={`${printedInput} font-semibold`}
-    />
+    <>
+      <input
+        aria-label="Ruang / lab"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="ketik ruang/lab"
+        className={`${printedInput} font-semibold ${value.trim() ? '' : 'print:hidden'}`}
+      />
+      {/* Belum diisi: titik-titik di kertas agar bisa ditulis tangan. */}
+      {!value.trim() && <span className="hidden print:inline">..............................</span>}
+    </>
   )
 }
 
@@ -813,24 +1000,31 @@ function labClasses(sheet, labRooms) {
   }))
 }
 
-function LabInfo({ session, sheet, labRooms, day }) {
+function LabInfo({ session, sheet, labRooms, day, examType, place }) {
   const classes = labClasses(sheet, labRooms)
   const rows = [
     ['Hari / Tanggal', `${day.weekday}, ${day.long}`],
     ['Sesi / Waktu', `${sessionLabel(session)} · ${sessionTime(sheet)} WIB`],
     [
       'Ruang / Lab',
-      `${sheet.title}${placeKey(sheet.place) !== placeKey(sheet.title) ? ` (${sheet.place})` : ''}`,
+      place ? (
+        <RoomInput key="room" {...place} />
+      ) : (
+        `${sheet.title}${placeKey(sheet.place) !== placeKey(sheet.title) ? ` (${sheet.place})` : ''}`
+      ),
     ],
-    [
-      'Kelas / Mapel',
-      classes
-        .map(
-          (c) =>
-            `${c.classroom.name} – ${c.subjects}${c.students.length < c.total ? ` (${c.students.length} dari ${c.total} siswa)` : ''}`,
-        )
-        .join('; '),
-    ],
+    // Susulan & remedial: mapel tiap siswa ada di tabel, cukup sebut kelasnya.
+    examType.title
+      ? ['Kelas', classes.map((c) => c.classroom.name).join(', ')]
+      : [
+          'Kelas / Mapel',
+          classes
+            .map(
+              (c) =>
+                `${c.classroom.name} – ${c.subjects}${c.students.length < c.total ? ` (${c.students.length} dari ${c.total} siswa)` : ''}`,
+            )
+            .join('; '),
+        ],
   ]
   return (
     <table className="mb-3 w-full text-xs">
@@ -848,19 +1042,39 @@ function LabInfo({ session, sheet, labRooms, day }) {
 }
 
 /** Daftar Hadir satu LAB di satu sesi (semua kelas di lab itu), ditandatangani pengawas lab. */
-function LabAttendanceSheet({ session, sheet, labRooms, day, name, year, head, fill, sign }) {
-  const students = sheet.entries.flatMap((e) =>
-    e.students.map((s) => ({ ...s, classroom: e.classroom })),
-  )
+function LabAttendanceSheet({
+  session,
+  sheet,
+  labRooms,
+  day,
+  name,
+  year,
+  head,
+  fill,
+  sign,
+  examType,
+  place,
+}) {
+  const followup = Boolean(examType.title)
+  const students = followup
+    ? followupRows(sheet)
+    : sheet.entries.flatMap((e) => e.students.map((s) => ({ ...s, classroom: e.classroom })))
+  const note = (student) => {
+    if (!fill) return ''
+    if (student.status === 'absent') return 'Tidak hadir'
+    return student.missed?.length ? `Tidak ikut: ${student.missed.join(', ')}` : ''
+  }
   const counts = attendance(students)
   return (
     <article className={`${page} text-xs`}>
       <CompactHead head={head} />
-      <h2 className="mt-3 text-center text-sm font-bold uppercase">Daftar Hadir Peserta</h2>
+      <h2 className="mt-3 text-center text-sm font-bold uppercase">
+        Daftar Hadir Peserta {examType.title}
+      </h2>
       <p className="mb-3 text-center text-xs font-semibold uppercase">
         {name} · Tahun Ajaran {year}
       </p>
-      <LabInfo {...{ session, sheet, labRooms, day }} />
+      <LabInfo {...{ session, sheet, labRooms, day, examType, place }} />
       <table className="w-full border-collapse text-[11px]">
         <thead>
           <tr className="bg-slate-100">
@@ -868,6 +1082,7 @@ function LabAttendanceSheet({ session, sheet, labRooms, day, name, year, head, f
             <th className={`${cell} w-20`}>NIS</th>
             <th className={cell}>Nama Peserta</th>
             <th className={`${cell} w-16`}>Kelas</th>
+            {followup && <th className={`${cell} w-36`}>Mata Pelajaran</th>}
             <th className={cell} colSpan={2}>
               Tanda Tangan
             </th>
@@ -883,9 +1098,10 @@ function LabAttendanceSheet({ session, sheet, labRooms, day, name, year, head, f
                 <td className={cell}>{student.nis || '-'}</td>
                 <td className={cell}>{student.full_name}</td>
                 <td className={`${cell} whitespace-nowrap`}>{student.classroom.name}</td>
+                {followup && <td className={cell}>{student.subjects.join(', ')}</td>}
                 <td className={`${cell} w-[24mm] text-[10px]`}>{number % 2 ? `${number}.` : ''}</td>
                 <td className={`${cell} w-[24mm] text-[10px]`}>{number % 2 ? '' : `${number}.`}</td>
-                <td className={cell}>{fill && student.status === 'absent' ? 'Tidak hadir' : ''}</td>
+                <td className={cell}>{note(student)}</td>
               </tr>
             )
           })}
@@ -927,22 +1143,51 @@ function LabMinutesSheet({
   sign,
   chair,
   schoolName,
+  examType,
+  place,
 }) {
-  const classes = labClasses(sheet, labRooms)
-  const all = attendance(classes.flatMap((c) => c.students))
+  const followup = Boolean(examType.title)
+  const recap = followup
+    ? followupRecap(sheet)
+    : labClasses(sheet, labRooms).map((c) => ({
+        key: c.classroom.id,
+        classroom: c.classroom,
+        subjects: c.subjects,
+        counts: attendance(c.students),
+      }))
+  const sum = (pick) => recap.reduce((total, row) => total + pick(row.counts), 0)
+  // Susulan/remedial: satu siswa bisa tidak ikut beberapa mapel, jadi ditulis per siswa dengan mapelnya.
+  const absentees = followup
+    ? followupRows(sheet)
+        .filter((s) => s.missed.length)
+        .map((s) => ({ ...s, className: s.classroom.name, detail: `: ${s.missed.join(', ')}` }))
+    : recap.flatMap((row) =>
+        row.counts.absent.map((s) => ({ ...s, className: row.classroom.name, detail: '' })),
+      )
   const [start, end] = sessionTime(sheet).split(' – ')
   const placeName = `${sheet.title}${placeKey(sheet.place) !== placeKey(sheet.title) ? ` (${sheet.place})` : ''}`
   return (
     <article className={`${page} text-[13px] leading-relaxed`}>
       <LetterheadHeader head={head} />
-      <h2 className="mt-4 text-center text-base font-bold uppercase">Berita Acara Pelaksanaan</h2>
+      <h2 className="mt-4 text-center text-base font-bold uppercase">
+        Berita Acara Pelaksanaan {followup && `Ujian ${examType.title}`}
+      </h2>
       <p className="text-center font-bold uppercase">{name}</p>
       <p className="mb-4 text-center font-bold uppercase">Tahun Ajaran {year}</p>
       <p className="mb-3 text-justify">
         Pada hari ini <b>{day.weekday}</b> tanggal <b>{day.words.day}</b> bulan{' '}
         <b>{day.words.month}</b> tahun <b>{day.words.year}</b> ({day.long}), di {schoolName}, ruang{' '}
-        <b>{placeName}</b>, telah diselenggarakan {name} {sessionLabel(session)}, mulai pukul{' '}
-        <b>{start}</b> sampai pukul <b>{end}</b> WIB, dengan peserta sebagai berikut:
+        {place ? (
+          <span className="inline-block w-40">
+            <RoomInput {...place} />
+          </span>
+        ) : (
+          <b>{placeName}</b>
+        )}
+        , telah diselenggarakan {followup && `ujian ${examType.title.toLowerCase()} `}
+        {name}
+        {session.label ? '' : ` ${sessionLabel(session)}`}, mulai pukul <b>{start}</b> sampai pukul{' '}
+        <b>{end}</b> WIB, dengan peserta sebagai berikut:
       </p>
       <table className="mb-3 w-full border-collapse text-xs">
         <thead>
@@ -955,40 +1200,35 @@ function LabMinutesSheet({
           </tr>
         </thead>
         <tbody>
-          {classes.map((c, index) => {
-            const counts = attendance(c.students)
-            return (
-              <tr key={c.classroom.id}>
-                <td className={`${cell} text-center`}>{index + 1}</td>
-                <td className={cell}>{c.classroom.name}</td>
-                <td className={cell}>{c.subjects}</td>
-                <td className={`${cell} text-center`}>{counts.total}</td>
-                <td className={`${cell} text-center`}>{fill ? counts.present : ''}</td>
-                <td className={`${cell} text-center`}>{fill ? counts.absent.length : ''}</td>
-              </tr>
-            )
-          })}
+          {recap.map(({ key, classroom, subjects, counts }, index) => (
+            <tr key={key}>
+              <td className={`${cell} text-center`}>{index + 1}</td>
+              <td className={cell}>{classroom.name}</td>
+              <td className={cell}>{subjects}</td>
+              <td className={`${cell} text-center`}>{counts.total}</td>
+              <td className={`${cell} text-center`}>{fill ? counts.present : ''}</td>
+              <td className={`${cell} text-center`}>{fill ? counts.absent.length : ''}</td>
+            </tr>
+          ))}
           <tr className="font-semibold">
             <td className={cell} colSpan={3}>
-              Jumlah
+              Jumlah{followup && ` (${followupRows(sheet).length} siswa)`}
             </td>
-            <td className={`${cell} text-center`}>{all.total}</td>
-            <td className={`${cell} text-center`}>{fill ? all.present : ''}</td>
-            <td className={`${cell} text-center`}>{fill ? all.absent.length : ''}</td>
+            <td className={`${cell} text-center`}>{sum((c) => c.total)}</td>
+            <td className={`${cell} text-center`}>{fill ? sum((c) => c.present) : ''}</td>
+            <td className={`${cell} text-center`}>{fill ? sum((c) => c.absent.length) : ''}</td>
           </tr>
         </tbody>
       </table>
       <p className="mb-1">Nama peserta tidak hadir (kelas, NIS):</p>
       {fill ? (
-        all.absent.length ? (
+        absentees.length ? (
           <ol className="mb-2 list-decimal pl-6">
-            {classes.flatMap((c) =>
-              attendance(c.students).absent.map((s) => (
-                <li key={s.id}>
-                  {s.full_name} ({c.classroom.name}, {s.nis || '-'})
-                </li>
-              )),
-            )}
+            {absentees.map((s) => (
+              <li key={s.id}>
+                {s.full_name} ({s.className}, {s.nis || '-'}){s.detail}
+              </li>
+            ))}
           </ol>
         ) : (
           <p className="mb-2">Nihil</p>
@@ -1029,8 +1269,12 @@ function DottedLines({ count }) {
  * Daftar siswa untuk ditempel di lab: satu lembar per SESI per LAB (tempat duduk bebas; tanpa mapel), siswa
  * per kelas. Kelas yang dipecah ke beberapa lab ditulis "N dari total siswa".
  */
-function LabSheet({ session, sheet, day, name, year, head, showUsername }) {
+function LabSheet({ session, sheet, day, name, year, head, showUsername, examType, place }) {
   const { entries } = sheet
+  const followup = Boolean(examType.title)
+  const subjects = followup
+    ? new Map(followupRows(sheet).map((row) => [row.id, row.subjects.join(', ')]))
+    : null
   const total = entries.reduce((sum, e) => sum + e.students.length, 0)
   const table = (students, offset) => (
     <table className="w-full border-collapse text-[13px]">
@@ -1039,6 +1283,7 @@ function LabSheet({ session, sheet, day, name, year, head, showUsername }) {
           <th className={`${cell} w-9`}>No</th>
           <th className={`${cell} w-24`}>NIS</th>
           <th className={cell}>Nama Siswa</th>
+          {followup && <th className={cell}>Mata Pelajaran</th>}
           {showUsername && <th className={cell}>Username</th>}
         </tr>
       </thead>
@@ -1048,6 +1293,7 @@ function LabSheet({ session, sheet, day, name, year, head, showUsername }) {
             <td className={`${cell} text-center`}>{offset + index + 1}</td>
             <td className={cell}>{student.nis || '-'}</td>
             <td className={cell}>{student.full_name}</td>
+            {followup && <td className={cell}>{subjects.get(student.id)}</td>}
             {showUsername && <td className={cell}>{student.username}</td>}
           </tr>
         ))}
@@ -1058,13 +1304,21 @@ function LabSheet({ session, sheet, day, name, year, head, showUsername }) {
     <article className={page}>
       <CompactHead head={head} />
       <p className="mt-3 text-center text-sm font-semibold uppercase">
-        Daftar Peserta {name} · {year}
+        Daftar Peserta {examType.title} {name} · {year}
       </p>
       <div className="my-4 rounded-xl border-4 border-slate-900 p-4 text-center">
         <p className="text-5xl font-extrabold tracking-wide uppercase">{sessionLabel(session)}</p>
         <p className="mt-1 text-2xl font-bold">{sessionTime(sheet)} WIB</p>
         {sheet.title ? (
           <p className="mt-2 text-3xl font-extrabold uppercase">{sheet.title}</p>
+        ) : followup ? (
+          <input
+            aria-label="Ruang / lab"
+            value={place.value}
+            onChange={(e) => place.onChange(e.target.value)}
+            placeholder="ketik ruang/lab"
+            className={`${printedInput} mt-2 text-center text-3xl font-extrabold uppercase`}
+          />
         ) : (
           <p className="mt-2 text-sm text-red-600 print:hidden">
             Tempat kelas-kelas ini belum diisi (isi di bagian “Tempat & lab” di atas).
@@ -1081,7 +1335,8 @@ function LabSheet({ session, sheet, day, name, year, head, showUsername }) {
         </p>
       </div>
       {entries.map(({ classroom, students, total: classSize }) => {
-        const [left, right] = splitColumns(students)
+        // Tabel susulan/remedial berkolom mapel, terlalu lebar untuk dua kolom.
+        const [left, right] = followup ? [students, []] : splitColumns(students)
         return (
           <section key={classroom.id} className="mb-4 break-inside-avoid">
             <h3 className="mb-1 text-base font-bold">
@@ -1113,7 +1368,17 @@ function LabSheet({ session, sheet, day, name, year, head, showUsername }) {
  * Kolom tanda tangan pengawas. Bawaan = pengawas yang diisi panitia di Jadwal Ujian; di layar setiap kolom
  * bisa diganti guru lain atau dikosongkan (ditulis tangan), dan pilihan itu bisa disimpan ke sistem.
  */
-function ProctorSignatures({ room, choice, teachers, onChoice, onSave, saving, place, day }) {
+function ProctorSignatures({
+  room,
+  choice,
+  teachers,
+  onChoice,
+  onSave,
+  saving,
+  saved = false,
+  place,
+  day,
+}) {
   const slots = proctorSlots(room, choice, teachers)
   const picks = slots.map((slot) => slot?.id ?? MANUAL)
   const update = (next) => onChoice(next)
@@ -1186,10 +1451,11 @@ function ProctorSignatures({ room, choice, teachers, onChoice, onSave, saving, p
         )}
         {choice && (
           <Button size="sm" variant="ghost" onClick={() => onChoice(null)}>
-            <RotateCcw className="size-3.5" aria-hidden="true" /> Sesuai jadwal
+            <RotateCcw className="size-3.5" aria-hidden="true" />{' '}
+            {room.proctors.length ? 'Sesuai jadwal' : 'Kosongkan'}
           </Button>
         )}
-        {proctorsChanged(room, choice) && (
+        {proctorsChanged(room, choice) && !saved && (
           <Button
             size="sm"
             variant="secondary"

@@ -28,7 +28,7 @@ from apps.schools.context import active_school
 
 from . import (
     bulk_settings,
-    exam_documents,
+    exam_followups,
     exam_recap,
     interactive,
     proctoring,
@@ -529,16 +529,20 @@ class AssessmentViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     @action(detail=False, url_path="exam-documents", permission_classes=[IsExamCommittee])
     def documents(self, request):
         """Dokumen ujian (panitia): ruang ujian per sesi pada `?date=` (bawaan hari ini) + daftar siswa,
-        kehadiran, dan pengawas, untuk Daftar Hadir, Berita Acara, Daftar Siswa per Lab. `?q=`, `?year=`."""
+        kehadiran, dan pengawas, untuk Daftar Hadir, Berita Acara, Daftar Siswa per Lab. `?q=`, `?year=`,
+        `?type=` main (bawaan) / makeup (susulan) / remedial: hanya siswa yang wajib ikut."""
         params = request.query_params
         raw = params.get("date")
         try:
             day = date.fromisoformat(raw) if raw else timezone.localdate()
         except ValueError:
             raise ValidationError({"date": "Format tanggal harus YYYY-MM-DD."})
+        kind = params.get("type") or exam_followups.MAIN
+        if kind not in exam_followups.DOCUMENT_TYPES:
+            raise ValidationError({"type": "Jenis ujian harus main, makeup, atau remedial."})
         return Response(
-            exam_documents.exam_documents(
-                active_school(request), day, params.get("year"), params.get("q", "")
+            exam_followups.documents(
+                active_school(request), day, params.get("year"), params.get("q", ""), kind
             )
         )
 

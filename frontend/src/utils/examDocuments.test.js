@@ -2,7 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   MANUAL,
+  addMinutes,
   allocateLabs,
+  closedRooms,
+  followupRecap,
+  followupRows,
+  makeupSession,
+  roomsBySubject,
+  withoutExcluded,
   parseLabs,
   attendance,
   dateParts,
@@ -213,4 +220,85 @@ test('tempat dikelompokkan tanpa membedakan huruf besar/kecil', () => {
     groups.map((g) => [g.key, g.lab, g.classes.length]),
     [['lab putra', 'Lab Putra', 2]],
   )
+})
+
+// --- Susulan & remedial ---
+const student = (id, full_name, status = 'absent') => ({ id, full_name, status })
+const followupRoom = (id, subject, students, classroom = { id: 1, name: 'X RPL 1' }) => ({
+  assessment: { id, due_at: '2026-12-20T05:00:00Z', duration_minutes: 90 },
+  classroom,
+  subject: { id, name: subject },
+  students,
+})
+
+test('susulan: jam diketik panitia, tenggat yang sudah lewat diperingatkan', () => {
+  const session = makeupSession(
+    { number: null, time: '', rooms: [followupRoom(1, 'MTK', [student(1, 'Ani')])] },
+    { date: '2026-12-28', start: '08:00', end: addMinutes('08:00', 90) },
+    new Date('2026-12-28T00:59:00Z'),
+  )
+  assert.equal(session.rooms[0].assessment.started, false)
+  assert.equal(session.time, '08.00')
+  assert.equal(sessionTime(session), '08.00 – 09.30')
+  assert.equal(closedRooms(session).length, 1)
+  session.rooms[0].assessment.real_due_at = '2026-12-28T05:00:00Z'
+  assert.equal(closedRooms(session).length, 0)
+  assert.equal(addMinutes('23:30', 90), '23:59')
+})
+
+test('susulan/remedial: satu baris per siswa walau beberapa mapel, rekap tetap per mapel', () => {
+  const rooms = [
+    followupRoom(1, 'MTK', [student(2, 'Budi', 'submitted'), student(3, 'Cici')]),
+    followupRoom(2, 'PKN', [student(1, 'Ani', 'submitted'), student(2, 'Budi')]),
+  ]
+  const [entry] = sessionClasses({ rooms })
+  assert.deepEqual(
+    entry.students.map((s) => s.full_name),
+    ['Ani', 'Budi', 'Cici'],
+  )
+  const sheet = { rooms, entries: [entry] }
+  assert.deepEqual(
+    followupRows(sheet).map((r) => [r.full_name, r.status, r.subjects, r.missed]),
+    [
+      ['Ani', 'submitted', ['PKN'], []],
+      ['Budi', 'submitted', ['MTK', 'PKN'], ['PKN']],
+      ['Cici', 'absent', ['MTK'], ['MTK']],
+    ],
+  )
+  assert.deepEqual(
+    followupRecap(sheet).map((r) => [r.subjects, r.counts.total, r.counts.present]),
+    [
+      ['MTK', 2, 1],
+      ['PKN', 2, 1],
+    ],
+  )
+  // Kelas dipecah ke beberapa lab: rekap hanya menghitung siswa di lembar itu.
+  const part = { rooms, entries: [{ ...entry, students: [entry.students[0]] }] }
+  assert.deepEqual(
+    followupRecap(part).map((r) => r.subjects),
+    ['PKN'],
+  )
+})
+
+test('peserta yang tidak dicentang tidak dicetak; ruang & sesi kosong hilang', () => {
+  const sessions = [
+    {
+      rooms: [
+        followupRoom(1, 'PKN', [student(1, 'Ani')]),
+        followupRoom(2, 'MTK', [student(1, 'Ani')]),
+      ],
+    },
+  ]
+  assert.deepEqual(
+    roomsBySubject(sessions).map((g) => [g.subject.name, g.keys]),
+    [
+      ['MTK', ['2-1']],
+      ['PKN', ['1-1']],
+    ],
+  )
+  assert.deepEqual(
+    withoutExcluded(sessions, ['1-1'])[0].rooms.map((r) => r.subject.name),
+    ['MTK'],
+  )
+  assert.deepEqual(withoutExcluded(sessions, ['1-1', '2-1']), [])
 })

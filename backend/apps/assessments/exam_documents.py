@@ -22,6 +22,8 @@ from .exam_recap import _year, examined, years_of
 from .models import Assessment, Attempt
 from .serializers import proctor_options
 
+MAIN = "main"  # ujian utama; susulan & remedial: exam_followups.py
+
 
 def _local(dt):
     return timezone.localtime(dt) if dt else None
@@ -41,6 +43,29 @@ def exam_name(titles):
 def session_numbers(times):
     """{jam: nomor sesi} dari daftar jam dibuka (fungsi murni): jam berbeda diurutkan, mulai Sesi 1."""
     return {slot: index + 1 for index, slot in enumerate(sorted(set(times)))}
+
+
+def room_data(a, students, started):
+    """Satu ruang (asesmen kelas-mapel) beserta siswa & pengawasnya."""
+    ta = a.teaching_assignment
+    return {
+        "assessment": {
+            "id": a.id,
+            "title": a.title,
+            "is_published": a.is_published,
+            "opens_at": a.opens_at,
+            "due_at": a.due_at,
+            "duration_minutes": a.duration_minutes,
+            "started": started,
+        },
+        "classroom": {"id": ta.classroom_id, "name": ta.classroom.name, "grade": ta.classroom.grade},
+        "subject": {"id": ta.subject_id, "name": ta.subject.name},
+        "proctors": [
+            {"id": p.id, "full_name": p.full_name, "nip": p.nip}
+            for p in sorted(a.proctors.all(), key=lambda p: p.full_name)
+        ],
+        "students": students,
+    }
 
 
 def exam_documents(school, date, year=None, q=""):
@@ -113,26 +138,7 @@ def exam_documents(school, date, year=None, q=""):
             state = attempts.get((a.id, student["id"]))
             status = "absent" if state is None else "submitted" if state else "in_progress"
             students.append({**student, "status": status})
-        session["rooms"].append(
-            {
-                "assessment": {
-                    "id": a.id,
-                    "title": a.title,
-                    "is_published": a.is_published,
-                    "opens_at": a.opens_at,
-                    "due_at": a.due_at,
-                    "duration_minutes": a.duration_minutes,
-                    "started": a.opens_at <= now,
-                },
-                "classroom": {"id": ta.classroom_id, "name": ta.classroom.name, "grade": ta.classroom.grade},
-                "subject": {"id": ta.subject_id, "name": ta.subject.name},
-                "proctors": [
-                    {"id": p.id, "full_name": p.full_name, "nip": p.nip}
-                    for p in sorted(a.proctors.all(), key=lambda p: p.full_name)
-                ],
-                "students": students,
-            }
-        )
+        session["rooms"].append(room_data(a, students, started=a.opens_at <= now))
     result = []
     for opens in sorted(sessions):
         session = sessions[opens]

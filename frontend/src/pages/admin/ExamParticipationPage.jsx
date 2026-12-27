@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Download,
+  FileSignature,
   Hourglass,
   UserX,
   Users,
@@ -26,6 +27,7 @@ import { toCsvBlob } from '../../utils/csv'
 import {
   absentByStudent,
   absentCsvRows,
+  examDocumentsUrl,
   filterParticipation,
   participationTotals,
   uniqueSorted,
@@ -90,6 +92,17 @@ export default function ExamParticipationPage() {
               <ClipboardList className="size-4" aria-hidden="true" />
               Cetak Daftar Remedial
             </Button>
+            {['susulan', 'remedial'].map((exam) => (
+              <Button
+                key={exam}
+                variant="secondary"
+                onClick={() => window.open(examDocumentsUrl(exam, query.params), '_blank')}
+                title={`Daftar Hadir, Berita Acara, dan daftar peserta ujian ${exam}`}
+              >
+                <FileSignature className="size-4" aria-hidden="true" />
+                Dokumen {exam === 'susulan' ? 'Susulan' : 'Remedial'}
+              </Button>
+            ))}
             <Button variant="secondary" onClick={exportCsv} disabled={!students.length}>
               <Download className="size-4" aria-hidden="true" />
               Unduh Siswa Belum Ikut (CSV)

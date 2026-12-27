@@ -849,6 +849,12 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   (tulis tangan) / ditambah kolom, pilihan diingat di localStorage per asesmen, dan bisa "Simpan sebagai pengawas di
   sistem" (bulk-settings `proctors`, agar pengganti bisa membuka panel pengawas). Nama ruang/lab per kelas diketik di
   lembar (localStorage). "Isi kehadiran dari data ujian" (sesi yang sudah dimulai): punya pengerjaan = hadir.
+  **Susulan & remedial** (`exam_followups.py`, `?type=makeup|remedial`, halaman `?ujian=susulan|remedial`, tombol "Dokumen
+  Susulan/Remedial" di Rekap Peserta Ujian; `FollowupPicker.jsx`): hanya siswa yang wajib ikut, satu baris per siswa (kolom
+  mapel), semua kelas digabung per sesi ("Satu ruang", bisa dipisah per lab), peserta bisa dicentang. Peserta dihitung dari
+  TANGGAL pengerjaan, bukan status sekarang, agar lembar tetap benar bila dicetak ulang. Remedial = pengerjaan utama < KKM pada
+  jadwal `remedial_opens_at`..`last_due_at` (tanpa jadwal = peringatan). Susulan = tidak ikut ujian utama yang sudah selesai; jam
+  & ruang diketik (localStorage), TIDAK membuka akses ujian (tenggat diperpanjang di Jadwal Ujian, ada peringatan).
 - **KKM & remedial** (`apps/assessments/results.py`, fungsi murni `final_result`): `passing_score` (KKM skala
   100, kosong = tanpa status), `remedial_attempts` (0-3), `remedial_due_at` (kosong = tenggat utama), `remedial_opens_at` (hari remedial: kosong = langsung setelah nilai
   keluar; diisi = `start` remedial ditolak sebelum waktu itu, tombol remedial siswa nonaktif lewat
@@ -1001,7 +1007,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/assessments/question-collection/`, `/api/assessments/participation/` (`q`, `year`) | Admin (panitia): rekap soal guru per kelas-mapel / siswa ikut & belum ikut asesmen terbit |
 | GET    | `/api/assessments/question-bank/` (`q`, `year`), `.../question-bank/{id}/`, `.../question-bank/{id}/export/` (Excel), `.../question-bank/{id}/word/` (`kunci=0` = tanpa kunci) | Panitia ujian: Bank Soal (paket soal, rincian + analisis butir, unduhan) |
 | GET    | `/api/assessments/readiness/` (`date` YYYY-MM-DD, bawaan hari ini; `q`, `year`) | Panitia ujian: Kesiapan Ujian per kelas-mapel (baca saja) |
-| GET    | `/api/assessments/exam-documents/` (`date`, `q`, `year`) | Panitia ujian: ruang per sesi + siswa (status hadir), pengawas, daftar guru (Daftar Hadir, Berita Acara, Daftar Lab) |
+| GET    | `/api/assessments/exam-documents/` (`date`, `q`, `year`, `type` main/makeup/remedial) | Panitia ujian: ruang per sesi + siswa (status hadir), pengawas, daftar guru (Daftar Hadir, Berita Acara, Daftar Lab) |
 | POST   | `/api/assessments/publish/` (`assessments: [id]`, `publish`) | Admin (panitia): terbitkan / jadikan draf sekaligus |
 | GET/POST | `/api/assessments/schedule/import-template/`, `/api/assessments/schedule/import/` (multipart `file`, `dry_run`) | Admin (panitia): jadwal & terbit lewat Excel |
 | POST   | `/api/assessments/bulk-settings/` (`assessments: [id]`, `settings: {field: nilai}`) | Admin (panitia): pengaturan ujian banyak asesmen sekaligus |

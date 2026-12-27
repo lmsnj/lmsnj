@@ -327,3 +327,8 @@ export function remedialPrintUrl(params, filters) {
   if (filters.grades?.length) query.set('grades', filters.grades.join(','))
   return `/cetak/daftar-remedial?${query}`
 }
+
+/** Alamat Dokumen Ujian (Daftar Hadir & Berita Acara) untuk `exam` = 'susulan' / 'remedial'. */
+export function examDocumentsUrl(exam, params) {
+  return `/cetak/dokumen-ujian?${new URLSearchParams({ ujian: exam, q: params.q ?? '' })}`
+}

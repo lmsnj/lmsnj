@@ -7,6 +7,14 @@ export const DOCUMENT_KINDS = [
   { id: 'lab', label: 'Daftar Siswa per Sesi (tempel di lab)' },
 ]
 
+// Ujian yang dibuatkan dokumen: `id` di alamat halaman (?ujian=), `api` = ?type= endpoint, `title` = tambahan
+// judul lembar.
+export const EXAM_TYPES = [
+  { id: 'utama', api: 'main', label: 'Ujian utama', title: '' },
+  { id: 'susulan', api: 'makeup', label: 'Susulan', title: 'Susulan' },
+  { id: 'remedial', api: 'remedial', label: 'Remedial', title: 'Remedial' },
+]
+
 // Pilihan "tulis tangan": nama pengawas dikosongkan agar pengawas pengganti menulis namanya sendiri.
 export const MANUAL = 'manual'
 
@@ -85,6 +93,7 @@ export function clock(iso) {
 }
 
 export function sessionLabel(session) {
+  if (session.label) return session.label
   return session.number ? `Sesi ${session.number}` : `Pukul ${session.time}`
 }
 
@@ -140,17 +149,26 @@ export function splitColumns(items, threshold = 24) {
 
 /**
  * Daftar Siswa per Lab (ditempel, lab bebas): satu lembar per SESI, siswa dikelompokkan per kelas tanpa mapel.
- * Kelas yang punya lebih dari satu asesmen di sesi yang sama hanya muncul sekali.
+ * Kelas yang punya lebih dari satu asesmen di sesi yang sama hanya muncul sekali; siswanya digabung karena
+ * peserta susulan/remedial bisa berbeda tiap mapel.
  */
 export function sessionClasses(session) {
   const byClass = new Map()
   for (const room of session.rooms) {
-    if (!byClass.has(room.classroom.id))
-      byClass.set(room.classroom.id, { classroom: room.classroom, students: room.students })
+    const entry = byClass.get(room.classroom.id) ?? {
+      classroom: room.classroom,
+      students: new Map(),
+    }
+    for (const student of room.students)
+      if (!entry.students.has(student.id)) entry.students.set(student.id, student)
+    byClass.set(room.classroom.id, entry)
   }
-  return [...byClass.values()].sort((a, b) =>
-    a.classroom.name.localeCompare(b.classroom.name, 'id', { numeric: true }),
-  )
+  return [...byClass.values()]
+    .map(({ classroom, students }) => ({
+      classroom,
+      students: [...students.values()].sort((a, b) => a.full_name.localeCompare(b.full_name, 'id')),
+    }))
+    .sort((a, b) => a.classroom.name.localeCompare(b.classroom.name, 'id', { numeric: true }))
 }
 
 /** Waktu sesi: mulai paling awal sampai selesai paling akhir dari semua ruangnya. */
@@ -320,4 +338,118 @@ export function allocateLabs(classes, labs) {
     const count = entries.reduce((sum, e) => sum + e.students.length, 0)
     return { ...lab, over: Math.max(count - lab.capacity, 0), entries }
   })
+}
+
+/** Tambah menit ke jam 'HH:MM' (maks. 23:59). */
+export function addMinutes(time, minutes) {
+  const [hour, minute] = time.split(':').map(Number)
+  const total = Math.min(hour * 60 + minute + minutes, 23 * 60 + 59)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+/** Durasi terpanjang asesmen di satu sesi (menit), untuk jam selesai bawaan susulan. */
+export function longestDuration(rooms) {
+  return Math.max(0, ...rooms.map((r) => r.assessment.duration_minutes ?? 0)) || 90
+}
+
+/**
+ * Sesi susulan: waktunya diketik panitia (`start`/`end` 'HH:MM'), karena sistem tidak menyimpan jadwal susulan.
+ * Tenggat asli tetap dibawa (`real_due_at`) untuk peringatan `closedRooms`.
+ */
+export function makeupSession(session, { date, start, end }, now = new Date()) {
+  const iso = (time) => `${date}T${time}:00+07:00`
+  return {
+    ...session,
+    label: 'Sesi Susulan',
+    time: start.replace(':', '.'),
+    rooms: session.rooms.map((room) => ({
+      ...room,
+      assessment: {
+        ...room.assessment,
+        opens_at: iso(start),
+        due_at: iso(end),
+        duration_minutes: null,
+        real_due_at: room.assessment.due_at,
+        // Kehadiran baru diisi otomatis setelah jam susulan dimulai.
+        started: new Date(iso(start)) <= now,
+      },
+    })),
+  }
+}
+
+/** Ruang susulan yang tenggat asesmennya sudah lewat saat susulan dimulai: siswa tidak akan bisa mulai. */
+export function closedRooms(session) {
+  return session.rooms.filter(
+    ({ assessment: a }) => a.real_due_at && new Date(a.real_due_at) <= new Date(a.opens_at),
+  )
+}
+
+/** Kunci satu peserta-mapel, untuk daftar yang tidak dicetak. */
+export const entryKey = (room, student) => `${room.assessment.id}-${student.id}`
+
+/** Buang peserta-mapel yang tidak dicentang panitia; ruang & sesi yang jadi kosong ikut hilang. */
+export function withoutExcluded(sessions, excluded) {
+  const skip = new Set(excluded)
+  return sessions
+    .map((session) => ({
+      ...session,
+      rooms: session.rooms
+        .map((room) => ({
+          ...room,
+          students: room.students.filter((s) => !skip.has(entryKey(room, s))),
+        }))
+        .filter((room) => room.students.length),
+    }))
+    .filter((session) => session.rooms.length)
+}
+
+/** Ruang dikelompokkan per mapel untuk daftar centang: [{ subject, rooms, keys }]. */
+export function roomsBySubject(sessions) {
+  const groups = new Map()
+  for (const room of sessions.flatMap((s) => s.rooms)) {
+    if (!groups.has(room.subject.id))
+      groups.set(room.subject.id, { subject: room.subject, rooms: [], keys: [] })
+    const group = groups.get(room.subject.id)
+    group.rooms.push(room)
+    group.keys.push(...room.students.map((s) => entryKey(room, s)))
+  }
+  return [...groups.values()].sort((a, b) => a.subject.name.localeCompare(b.subject.name, 'id'))
+}
+
+/**
+ * Peserta satu lembar susulan/remedial: satu baris per siswa (satu tanda tangan) walau mapelnya lebih dari satu.
+ * Hadir jika mengerjakan minimal satu mapel; `missed` = mapel yang tidak dikerjakan.
+ */
+export function followupRows(sheet) {
+  return sheet.entries.flatMap(({ classroom, students }) =>
+    students.map((student) => {
+      const items = sheet.rooms
+        .filter((room) => room.classroom.id === classroom.id)
+        .flatMap((room) => {
+          const found = room.students.find((s) => s.id === student.id)
+          return found ? [{ subject: room.subject.name, status: found.status }] : []
+        })
+      const present = items.find((item) => item.status !== 'absent')
+      return {
+        ...student,
+        classroom,
+        status: present ? present.status : 'absent',
+        subjects: items.map((item) => item.subject),
+        missed: items.filter((item) => item.status === 'absent').map((item) => item.subject),
+      }
+    }),
+  )
+}
+
+/** Rekap berita acara susulan/remedial per kelas-mapel, hanya siswa yang ada di lembar itu. */
+export function followupRecap(sheet) {
+  const onSheet = new Set(sheet.entries.flatMap((e) => e.students.map((s) => s.id)))
+  return sheet.rooms
+    .map((room) => ({
+      key: room.assessment.id,
+      classroom: room.classroom,
+      subjects: room.subject.name,
+      counts: attendance(room.students.filter((s) => onSheet.has(s.id))),
+    }))
+    .filter((row) => row.counts.total)
 }
