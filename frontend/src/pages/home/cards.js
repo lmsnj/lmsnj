@@ -6,7 +6,6 @@ import {
   ClipboardCheck,
   ClipboardPen,
   FileSpreadsheet,
-  History,
   Library,
   Megaphone,
   MessageCircle,
@@ -15,7 +14,6 @@ import {
   School,
   Send,
   TrendingUp,
-  Trophy,
   Upload,
   UserPlus,
   Users,
@@ -23,7 +21,7 @@ import {
 import { ROLES } from '../../utils/constants'
 
 /**
- * Kartu aksi Beranda per peran (grid 2x2). Setiap kartu punya tepat 2 tombol.
+ * Kartu "Aksi cepat" Beranda guru & admin (grid 2x2); siswa cukup memakai menu. Setiap kartu punya tepat 2 tombol.
  * Tombol tanpa `to` atau dengan `soon: true` tampil nonaktif ("Segera hadir"); pakai untuk
  * fitur baru yang belum selesai dibuat.
  * Warna: orange | green | slate | blue (lihat components/home/ActionCard.jsx).
@@ -103,85 +101,6 @@ export const HOME_CARDS = {
           icon: Megaphone,
           to: '/pengumuman?baru=1',
           info: 'Menyampaikan pengumuman ke kelas yang Anda ampu.',
-        },
-      ],
-    },
-  ],
-
-  [ROLES.STUDENT]: [
-    {
-      title: 'Materi Saya',
-      icon: BookOpen,
-      color: 'orange',
-      actions: [
-        {
-          label: 'Lihat Materi',
-          icon: BookOpen,
-          to: '/siswa/materi',
-          info: 'Semua materi dari guru untuk kelas Anda.',
-        },
-        {
-          label: 'Mapel Saya',
-          icon: School,
-          to: '/siswa/mapel',
-          info: 'Daftar mata pelajaran dan guru di kelas Anda.',
-        },
-      ],
-    },
-    {
-      title: 'Tugas Saya',
-      icon: ClipboardCheck,
-      color: 'green',
-      actions: [
-        {
-          label: 'Kerjakan Tugas',
-          icon: Send,
-          to: '/siswa/tugas?status=belum',
-          info: 'Tugas yang belum Anda kumpulkan, diurutkan dari tenggat terdekat.',
-        },
-        {
-          label: 'Semua Tugas',
-          icon: ClipboardCheck,
-          to: '/siswa/tugas',
-          info: 'Semua tugas dari semua mata pelajaran.',
-        },
-      ],
-    },
-    {
-      title: 'Nilai & Progres',
-      icon: Trophy,
-      color: 'slate',
-      actions: [
-        {
-          label: 'Lihat Nilai',
-          icon: Trophy,
-          to: '/siswa/nilai',
-          info: 'Nilai, umpan balik guru, dan rata-rata Anda.',
-        },
-        {
-          label: 'Riwayat Pengumpulan',
-          icon: History,
-          to: '/siswa/tugas?status=sudah',
-          info: 'Tugas yang sudah Anda kumpulkan.',
-        },
-      ],
-    },
-    {
-      title: 'Pengumuman',
-      icon: Megaphone,
-      color: 'blue',
-      actions: [
-        {
-          label: 'Lihat Pengumuman',
-          icon: Megaphone,
-          to: '/pengumuman',
-          info: 'Pengumuman dari guru dan sekolah.',
-        },
-        {
-          label: 'Chat dengan Guru',
-          icon: MessageCircle,
-          to: '/obrolan?baru=1',
-          info: 'Berkirim pesan langsung dengan guru.',
         },
       ],
     },

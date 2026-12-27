@@ -91,6 +91,7 @@ export default function DashboardLayout() {
     values: settings.data?.values ?? {},
     features: features ?? {},
     reload: settings.reload,
+    nav, // dipakai "Mau ke mana?" di Beranda
   }
   return (
     <SettingsContext.Provider value={settingsValue}>

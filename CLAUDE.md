@@ -488,10 +488,13 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
 ### Tata letak (`layouts/DashboardLayout.jsx`)
 - Header putih: logo + nama sekolah (tebal) + slogan; kanan: lonceng pemberitahuan, pilihan
   bahasa, menu avatar (Profil, Ganti Password, Keluar).
-- Menu per peran **hanya** diatur di `layouts/navigation.js`. Halaman baru = tambahkan item di sana.
+- Menu per peran **hanya** diatur di `layouts/navigation.js`: `{ home, groups: [{ id, label, info, icon, color, items }], account }`.
+  Halaman baru = item (dengan `info`) di KELOMPOK yang sesuai kegiatannya; jangan membuat bagian "Lainnya". Menu yang sama
+  dipakai sidebar, "Cari menu", penunjuk halaman di bar atas, dan "Mau ke mana?" di Beranda (`components/home/MenuExplorer.jsx`).
+  Warna kelompok `utils/menuColors.js`, fungsi murni `utils/menu.js`. Kelompok yang semua itemnya tersembunyi ikut hilang.
 - **Semua peran** (Super Admin, admin, guru, siswa) memakai `layouts/SidebarLayout.jsx` lewat `DashboardLayout.jsx`:
-  sidebar hijau tua `bg-brand-900` di kiri (logo + nama, menu utama, bagian "Lainnya", tombol Keluar
-  di bawah; item aktif `bg-brand-600`), bar atas putih (Ganti Sekolah, lonceng, pilihan bahasa, menu akun). Di < `lg`
+  sidebar hijau tua `bg-brand-900` di kiri (logo + nama, Cari menu, Beranda, kelompok menu yang bisa dilipat, Profil & Keluar
+  di bawah; item aktif kuning `bg-sas-gold`; terbuka hanya kelompok halaman aktif, menu ≤ 12 item terbuka semua), bar atas putih (Ganti Sekolah, lonceng, pilihan bahasa, menu akun). Di < `lg`
   sidebar jadi laci hamburger. Beranda yayasan bergaya panel admin: judul "Dashboard" + tombol
   "Tambah Sekolah" (`/admin/sekolah?baru=1`), kartu angka putih (`NumberCard`), daftar sekolah.
 - Setiap halaman di `routes/AppRoutes.jsx` dimuat dengan `lazy()` (code splitting) kecuali halaman login.
@@ -510,7 +513,8 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
 ### Beranda (`/admin`, `/guru`, `/siswa`)
 - Banner sapaan (`PageHero` di `components/home/HomeTop.jsx`): "Halo, [nama depan]! 👋", sapaan
   sesuai jam (`utils/greeting.js`) + "Apa langkah pertama Anda hari ini?", tanggal, nama sekolah, dan
-  info per peran (`stats`). Lalu grid 2×2 kartu (`components/home/ActionCard.jsx`: kotak judul
+  info per peran (`stats`). Lalu "Mau ke mana?" (kelompok menu), siswa: "Belajar interaktif" (`MediaSpotlight`; semua media di
+  `/siswa/media`, `StudentMediaPage` + `MediaCard`, `utils/mediaCards.js`), guru & admin: "Aksi cepat" = grid 2×2 kartu (`components/home/ActionCard.jsx`: kotak judul
   berwarna lembut + ikon besar di pojok), panel tab `HomePanel` (guru & siswa: Jadwal Hari Ini dari `/api/timetable/` lewat
   `utils/timetable.js::todayLessons`; lalu Papan Pengumuman, Tugas Hari Ini,
   Tugas Mendatang — data dari API), lalu bagian "Ringkasan" (`StatCard` berikon, `Panel`).

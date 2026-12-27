@@ -17,6 +17,7 @@ import { firstName, longDate, timeGreeting } from '../../utils/greeting'
 import PageHero from '../PageHero'
 import ActionCard from './ActionCard'
 import HomePanel from './HomePanel'
+import MenuExplorer from './MenuExplorer'
 
 const ADMIN_ICONS = [Users, School, BookOpen, CalendarDays, GraduationCap, Star, ClipboardCheck]
 const HERO_ICONS = {
@@ -35,11 +36,13 @@ const HERO_ICONS = {
 }
 
 /**
- * Bagian atas Beranda yang sama untuk semua peran: banner sapaan, grid 2x2 kartu aksi, panel tab.
+ * Bagian atas Beranda yang sama untuk semua peran: banner sapaan, "Mau ke mana?" (kelompok menu),
+ * grid 2x2 kartu aksi, panel tab. `children` (opsional) tampil tepat di bawah "Mau ke mana?".
+ * `cards` kosong (siswa) = tanpa "Aksi cepat", karena isinya sama dengan menu.
  * `stats` (opsional): tambahan baris info di banner, mis. [{ icon, content }] dari data dashboard.
  * `cardContent` (opsional): isi data per kartu, { [card.key]: elemen }.
  */
-export default function HomeTop({ cards, stats = [], cardContent = {} }) {
+export default function HomeTop({ cards = [], stats = [], cardContent = {}, children }) {
   const { user } = useAuth()
   const { branding } = useBranding()
   return (
@@ -58,13 +61,22 @@ export default function HomeTop({ cards, stats = [], cardContent = {} }) {
           ...stats,
         ]}
       />
-      <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
-        {cards.map((card) => (
-          <ActionCard key={card.title} card={card}>
-            {cardContent[card.key]}
-          </ActionCard>
-        ))}
-      </div>
+      <MenuExplorer />
+      {children}
+      {cards.length > 0 && (
+        <section aria-labelledby="aksi-cepat">
+          <h2 id="aksi-cepat" className="mb-3 text-lg font-bold text-slate-900">
+            Aksi cepat
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
+            {cards.map((card) => (
+              <ActionCard key={card.title} card={card}>
+                {cardContent[card.key]}
+              </ActionCard>
+            ))}
+          </div>
+        </section>
+      )}
       <HomePanel />
     </div>
   )

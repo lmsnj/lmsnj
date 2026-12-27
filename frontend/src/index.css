@@ -36,6 +36,15 @@
   /* Huruf Arab otomatis memakai Noto Naskh Arabic (dibatasi unicode-range di file font-nya). */
   --font-sans:
     'Plus Jakarta Sans Variable', 'Noto Naskh Arabic', ui-sans-serif, system-ui, sans-serif;
+  /* Isi kelompok menu di Beranda muncul lembut saat kotaknya dipilih. */
+  --animate-menu-in: menu-in 0.2s ease-out;
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
   --font-arabic: 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', serif;
 }
 

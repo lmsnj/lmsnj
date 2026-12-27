@@ -89,6 +89,7 @@ const MySubjectsPage = lazy(() => import('../pages/siswa/MySubjectsPage'))
 const StudentDashboard = lazy(() => import('../pages/siswa/StudentDashboard'))
 const StudentGradesPage = lazy(() => import('../pages/siswa/StudentGradesPage'))
 const StudentMaterialsPage = lazy(() => import('../pages/siswa/StudentMaterialsPage'))
+const StudentMediaPage = lazy(() => import('../pages/siswa/StudentMediaPage'))
 const StudentSubjectPage = lazy(() => import('../pages/siswa/StudentSubjectPage'))
 const StudentTaskPage = lazy(() => import('../pages/siswa/StudentTaskPage'))
 const StudentTasksPage = lazy(() => import('../pages/siswa/StudentTasksPage'))
@@ -256,6 +257,7 @@ export default function AppRoutes() {
               <Route path="mapel" element={<MySubjectsPage />} />
               <Route path="mapel/:id" element={<StudentSubjectPage />} />
               <Route path="materi" element={<StudentMaterialsPage />} />
+              <Route path="media" element={<StudentMediaPage />} />
               <Route path="tugas" element={<StudentTasksPage />} />
               <Route path="tugas/:id" element={<StudentTaskPage />} />
               <Route path="nilai" element={<StudentGradesPage />} />

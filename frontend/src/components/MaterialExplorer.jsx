@@ -10,6 +10,7 @@ import {
   Lightbulb,
   Link2,
   PlayCircle,
+  Sparkles,
   Sprout,
 } from 'lucide-react'
 import useBranding from '../hooks/useBranding'
@@ -18,6 +19,13 @@ import { FilterChips, OptionPanel, SubjectPanel } from './ExplorePanels'
 import PageHero from './PageHero'
 
 const MATERIAL_TYPE_OPTIONS = [
+  {
+    id: 'media',
+    title: 'Media Interaktif',
+    description: 'Belajar per stasiun sambil mengerjakan latihan',
+    icon: Sparkles,
+    tile: 'bg-violet-100 text-violet-600',
+  },
   {
     id: 'pdf',
     title: 'Modul & Dokumen',

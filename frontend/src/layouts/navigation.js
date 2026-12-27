@@ -1,6 +1,7 @@
 import {
-  Archive,
   Activity,
+  Archive,
+  BookOpenText,
   BookOpen,
   BookOpenCheck,
   CalendarClock,
@@ -17,10 +18,13 @@ import {
   NotebookPen,
   Library,
   Megaphone,
+  Presentation,
+  Settings,
   MessagesSquare,
   Building2,
   FileWarning,
   FileCheck2,
+  Gauge,
   Palette,
   School,
   ShieldCheck,
@@ -36,29 +40,53 @@ import {
 import { ROLES } from '../utils/constants'
 
 /**
- * Menu navigasi per peran. Satu-satunya tempat mengatur menu.
+ * Menu navigasi per peran. Satu-satunya tempat mengatur menu; dipakai sidebar, pencarian menu,
+ * penunjuk halaman di bar atas, dan "Mau ke mana?" di Beranda.
  *
+ * Bentuk: { home, groups: [{ id, label, info, icon, color, items }], account }
+ * - Kelompok disusun menurut KEGIATAN pengguna (mengajar, ujian, nilai, ...), bukan urutan fitur
+ *   dibuat. Fitur baru = taruh di kelompok yang cocok, jangan membuat bagian "Lainnya".
+ * - `color` kelompok: lihat utils/menuColors.js.
+ *
+ * Item:
  * - `to`    : halaman yang SUDAH ada (route di routes/AppRoutes.jsx).
+ * - `info`  : penjelasan singkat (Beranda & pencarian menu).
  * - `soon`  : fitur belum dibuat -> tampil nonaktif dengan label "Segera" (jangan diberi `to`).
- * - `end`   : aktif hanya jika alamatnya persis sama (untuk Beranda).
- * - `badge` : 'chat' = tampilkan jumlah pesan belum dibaca.
- * - `more`  : item di bagian "Lainnya" pada sidebar.
+ * - `badge` : 'chat' = jumlah pesan belum dibaca, 'letters' = surat belum dibaca.
  * - `feature`: kode fitur baru (registry.py backend); item hanya tampil jika fitur itu menyala di
  *              sekolah aktif (disaring DashboardLayout lewat utils/settings.js::filterNavByFeatures).
  * - `access`: izin khusus selain peran, mis. 'monitoring' = hanya jabatan pimpinan yang diberi akses
  *             (dicek DashboardLayout lewat /api/monitoring/access/; backend tetap memeriksa).
  */
 const PROFILE = { label: 'Profil Saya', icon: UserRound, to: '/profil' }
-const CHAT = { label: 'Ruang Obrolan', icon: MessagesSquare, to: '/obrolan', badge: 'chat' }
-const TIMETABLE = { label: 'Jadwal Pelajaran', icon: CalendarDays }
-const ANNOUNCEMENTS = { label: 'Pengumuman', icon: Megaphone, to: '/pengumuman' }
-// Surat teguran dari Kepala Sekolah untuk guru (Monitoring Tahap 8b); badge = surat belum dibaca.
+const home = (to) => ({ label: 'Beranda', icon: House, to })
+
+const CHAT = {
+  label: 'Ruang Obrolan',
+  icon: MessagesSquare,
+  to: '/obrolan',
+  badge: 'chat',
+  info: 'Berkirim pesan langsung',
+}
+const ANNOUNCEMENTS = {
+  label: 'Pengumuman',
+  icon: Megaphone,
+  to: '/pengumuman',
+  info: 'Kabar dari sekolah dan kelas',
+}
+const TIMETABLE = {
+  label: 'Jadwal Pelajaran',
+  icon: CalendarDays,
+  info: 'Jadwal mingguan per hari dan jam',
+}
+// Surat teguran dari Kepala Sekolah untuk guru (Monitoring Tahap 8b).
 const MY_LETTERS = {
   label: 'Surat Saya',
   icon: FileWarning,
   to: '/surat',
   feature: 'monitoring',
   badge: 'letters',
+  info: 'Surat dari Kepala Sekolah',
 }
 // Monitoring progres guru (Mapel Umum Tahap 8): Kepala Sekolah, Waka, Super Admin (sesuai pengaturan).
 const MONITORING = {
@@ -67,135 +95,501 @@ const MONITORING = {
   to: '/monitoring',
   feature: 'monitoring',
   access: 'monitoring',
+  info: 'Keaktifan mengajar setiap guru',
 }
-
 // Rapor & Buku Induk (docs/PRD-rapor.md): hanya tampil jika fitur `rapor` menyala.
-const RAPOR = { label: 'Rapor & Buku Induk', icon: NotebookPen, to: '/rapor', feature: 'rapor' }
-
-// Studio Media Interaktif; di mode yayasan = Pustaka Media global.
-const MEDIA_STUDIO = { label: 'Media Interaktif', icon: Sparkles, to: '/admin/media-interaktif' }
-
-// Menu admin dipakai juga oleh admin yayasan (di sekolah yang sedang dibuka).
-const ADMIN_MAIN = [
-  { label: 'Beranda', icon: House, to: '/admin', end: true },
-  { label: 'Pengguna', icon: Users, to: '/admin/pengguna' },
-  { label: 'Ruang Kelas', icon: School, to: '/admin/kelas' },
-  { label: 'Mata Pelajaran', icon: Library, to: '/admin/mapel' },
-  { label: 'Pengampu', icon: GraduationCap, to: '/admin/pengampu' },
-  CHAT,
-]
-const ADMIN_MORE = [
-  { ...TIMETABLE, to: '/admin/jadwal' },
-  { label: 'Statistik Sekolah', icon: ChartNoAxesCombined, to: '/admin/statistik' },
-  MONITORING,
-  RAPOR,
-  { label: 'Laporan Nilai', icon: ChartColumn, to: '/admin/laporan' },
-  { label: 'Rekap Presensi', icon: UserCheck, to: '/admin/presensi' },
-  { label: 'Status Pembayaran', icon: Wallet, to: '/admin/pembayaran' },
-  { label: 'Ujian & Kartu Ujian', icon: IdCard, to: '/admin/ujian' },
-  { label: 'Jadwal Ujian', icon: CalendarClock, to: '/admin/jadwal-ujian' },
-  { label: 'Rekap Soal Guru', icon: FileCheck2, to: '/admin/rekap-soal' },
-  { label: 'Rekap Peserta Ujian', icon: UserX, to: '/admin/rekap-peserta-ujian' },
-  { label: 'Bank Soal', icon: Archive, to: '/admin/bank-soal' },
-  { label: 'Pengawasan Ujian', icon: ShieldCheck, to: '/admin/pengawasan' },
-  { ...ANNOUNCEMENTS, label: 'Pengumuman Sekolah' },
-  { label: 'Tahun Ajaran Baru', icon: CalendarSync, to: '/admin/tahun-ajaran' },
-  MEDIA_STUDIO,
-]
-// Identitas sekolah yang sedang dibuka; di mode yayasan halaman yang sama = identitas yayasan.
-const IDENTITY = { label: 'Identitas Sekolah', icon: Palette, to: '/admin/identitas' }
-// Aturan penilaian, kuis, LKPD & saklar fitur sekolah yang dibuka (apps/school_settings).
-const LEARNING_SETTINGS = {
-  label: 'Pengaturan Pembelajaran',
-  icon: SlidersHorizontal,
-  to: '/admin/pengaturan-pembelajaran',
+const RAPOR = {
+  label: 'Rapor & Buku Induk',
+  icon: NotebookPen,
+  to: '/rapor',
+  feature: 'rapor',
+  info: 'Isi nilai rapor, biodata siswa, dan cetak',
 }
-const SCHOOL_LIST = { label: 'Daftar Sekolah', icon: Building2, to: '/admin/sekolah' }
+
+const communication = (...items) => ({
+  id: 'komunikasi',
+  label: 'Komunikasi',
+  info: 'Pesan dan pengumuman',
+  icon: MessagesSquare,
+  color: 'rose',
+  items,
+})
+
+// Menu panitia ujian: admin, dan guru yang ditunjuk admin (Jadwal Ujian -> Panitia Ujian).
+const committeeItems = (base, extra = {}) => [
+  {
+    label: 'Jadwal Ujian',
+    icon: CalendarClock,
+    to: `${base}/jadwal-ujian`,
+    info: 'Atur jam, terbitkan, dan cek kesiapan ujian',
+    ...extra,
+  },
+  {
+    label: 'Rekap Soal Guru',
+    icon: FileCheck2,
+    to: `${base}/rekap-soal`,
+    info: 'Guru yang sudah dan belum membuat soal',
+    ...extra,
+  },
+  {
+    label: 'Rekap Peserta Ujian',
+    icon: UserX,
+    to: `${base}/rekap-peserta-ujian`,
+    info: 'Siswa yang belum ikut dan remedial',
+    ...extra,
+  },
+  {
+    label: 'Bank Soal',
+    icon: Archive,
+    to: `${base}/bank-soal`,
+    info: 'Kumpulan soal dan mutu tiap soal',
+    ...extra,
+  },
+]
+
 // Admin yayasan masuk ke akun pengguna lain (lihat pages/admin/ImpersonatePage.jsx).
-const IMPERSONATE = { label: 'Masuk sebagai Pengguna', icon: LogIn, to: '/admin/masuk-sebagai' }
-
-// Admin yayasan punya dua mode:
-// - mode yayasan (belum membuka sekolah): ringkasan semua sekolah & pengaturan yayasan;
-// - membuka satu sekolah (lewat "Ganti Sekolah"): menu admin sekolah itu.
-const FOUNDATION_HOME = {
-  main: [
-    { label: 'Beranda', icon: House, to: '/admin', end: true },
-    SCHOOL_LIST,
-    IMPERSONATE,
-    { ...MEDIA_STUDIO, label: 'Pustaka Media' },
-    CHAT,
-  ],
-  more: [{ ...IDENTITY, label: 'Identitas Aplikasi' }, PROFILE],
+const SCHOOL_LIST = {
+  label: 'Daftar Sekolah',
+  icon: Building2,
+  to: '/admin/sekolah',
+  info: 'Tambah dan kelola sekolah',
 }
+const IMPERSONATE = {
+  label: 'Masuk sebagai Pengguna',
+  icon: LogIn,
+  to: '/admin/masuk-sebagai',
+  info: 'Melihat aplikasi dari akun pengguna lain',
+}
+
+// Menu admin dipakai juga oleh Super Admin di sekolah yang sedang dibuka (`foundation`).
+const adminNavigation = (foundation = false) => ({
+  home: home('/admin'),
+  groups: [
+    {
+      id: 'data',
+      label: 'Data Sekolah',
+      info: 'Akun, kelas, mapel, dan guru',
+      icon: School,
+      color: 'orange',
+      items: [
+        {
+          label: 'Pengguna',
+          icon: Users,
+          to: '/admin/pengguna',
+          info: 'Akun siswa, guru, dan admin',
+        },
+        {
+          label: 'Ruang Kelas',
+          icon: School,
+          to: '/admin/kelas',
+          info: 'Kelas, wali kelas, dan siswanya',
+        },
+        {
+          label: 'Mata Pelajaran',
+          icon: Library,
+          to: '/admin/mapel',
+          info: 'Daftar mapel yang diajarkan',
+        },
+        {
+          label: 'Pengampu',
+          icon: GraduationCap,
+          to: '/admin/pengampu',
+          info: 'Guru mengajar mapel apa di kelas mana',
+        },
+        {
+          label: 'Tahun Ajaran Baru',
+          icon: CalendarSync,
+          to: '/admin/tahun-ajaran',
+          info: 'Kenaikan kelas dan kelulusan',
+        },
+      ],
+    },
+    {
+      id: 'belajar',
+      label: 'Pembelajaran',
+      info: 'Media, jadwal, dan presensi',
+      icon: BookOpenText,
+      color: 'green',
+      items: [
+        {
+          label: 'Media Interaktif',
+          icon: Sparkles,
+          to: '/admin/media-interaktif',
+          info: 'Susun pembelajaran interaktif (MPI)',
+        },
+        { ...TIMETABLE, to: '/admin/jadwal' },
+        {
+          label: 'Rekap Presensi',
+          icon: UserCheck,
+          to: '/admin/presensi',
+          info: 'Kehadiran siswa per kelas',
+        },
+      ],
+    },
+    {
+      id: 'ujian',
+      label: 'Ujian',
+      info: 'Jadwal, kartu, soal, dan pengawasan',
+      icon: ClipboardPen,
+      color: 'violet',
+      items: [
+        ...committeeItems('/admin'),
+        {
+          label: 'Syarat & Kartu Ujian',
+          icon: IdCard,
+          to: '/admin/ujian',
+          info: 'Kelayakan peserta dan cetak kartu',
+        },
+        {
+          label: 'Pengawasan Ujian',
+          icon: ShieldCheck,
+          to: '/admin/pengawasan',
+          info: 'Pantau siswa saat ujian berlangsung',
+        },
+      ],
+    },
+    {
+      id: 'nilai',
+      label: 'Nilai & Rapor',
+      info: 'Rapor, buku induk, dan rekap nilai',
+      icon: NotebookPen,
+      color: 'blue',
+      items: [
+        RAPOR,
+        {
+          label: 'Laporan Nilai',
+          icon: ChartColumn,
+          to: '/admin/laporan',
+          info: 'Rekap nilai tugas dan ujian per kelas',
+        },
+      ],
+    },
+    {
+      id: 'pantau',
+      label: 'Pemantauan',
+      info: 'Perkembangan sekolah',
+      icon: Gauge,
+      color: 'cyan',
+      items: [
+        {
+          label: 'Statistik Sekolah',
+          icon: ChartNoAxesCombined,
+          to: '/admin/statistik',
+          info: 'Grafik siswa, kehadiran, dan nilai',
+        },
+        MONITORING,
+        {
+          label: 'Status Pembayaran',
+          icon: Wallet,
+          to: '/admin/pembayaran',
+          info: 'Pelunasan per triwulan',
+        },
+      ],
+    },
+    communication({ ...ANNOUNCEMENTS, label: 'Pengumuman Sekolah' }, CHAT),
+    {
+      id: 'pengaturan',
+      label: 'Pengaturan',
+      info: 'Identitas dan aturan sekolah',
+      icon: Settings,
+      color: 'slate',
+      items: [
+        // Di mode yayasan halaman yang sama = identitas aplikasi.
+        {
+          label: 'Identitas Sekolah',
+          icon: Palette,
+          to: '/admin/identitas',
+          info: 'Nama, logo, dan slogan',
+        },
+        {
+          label: 'Pengaturan Pembelajaran',
+          icon: SlidersHorizontal,
+          to: '/admin/pengaturan-pembelajaran',
+          info: 'Aturan nilai, kuis, dan saklar fitur',
+        },
+        ...(foundation ? [SCHOOL_LIST, IMPERSONATE] : []),
+      ],
+    },
+  ],
+  account: [PROFILE],
+})
+
+// Super Admin yang belum membuka sekolah: ringkasan semua sekolah & pengaturan aplikasi.
+const FOUNDATION_NAVIGATION = {
+  home: home('/admin'),
+  groups: [
+    {
+      id: 'sekolah',
+      label: 'Sekolah',
+      info: 'Sekolah dan penggunanya',
+      icon: Building2,
+      color: 'orange',
+      items: [SCHOOL_LIST, IMPERSONATE],
+    },
+    {
+      id: 'belajar',
+      label: 'Pembelajaran',
+      info: 'Media untuk semua sekolah',
+      icon: BookOpenText,
+      color: 'green',
+      items: [
+        {
+          label: 'Pustaka Media',
+          icon: Sparkles,
+          to: '/admin/media-interaktif',
+          info: 'Media interaktif yang dibagikan ke sekolah',
+        },
+      ],
+    },
+    communication(CHAT),
+    {
+      id: 'pengaturan',
+      label: 'Pengaturan',
+      info: 'Identitas aplikasi',
+      icon: Settings,
+      color: 'slate',
+      items: [
+        {
+          label: 'Identitas Aplikasi',
+          icon: Palette,
+          to: '/admin/identitas',
+          info: 'Nama dan logo aplikasi',
+        },
+      ],
+    },
+  ],
+  account: [PROFILE],
+}
+
+const TEACHER_NAVIGATION = {
+  home: home('/guru'),
+  groups: [
+    {
+      id: 'mengajar',
+      label: 'Mengajar',
+      info: 'Kelas, materi, tugas, dan sesi',
+      icon: Presentation,
+      color: 'green',
+      items: [
+        {
+          label: 'Ruang Kelas',
+          icon: School,
+          to: '/guru/kelas',
+          info: 'Kelas yang Anda ajar beserta isinya',
+        },
+        {
+          label: 'Materi Pembelajaran',
+          icon: BookOpen,
+          to: '/guru/materi',
+          info: 'Modul, video, dan tautan untuk siswa',
+        },
+        {
+          label: 'Media Interaktif',
+          icon: Sparkles,
+          to: '/guru/media-interaktif',
+          info: 'Susun pembelajaran interaktif (MPI)',
+        },
+        {
+          label: 'Tugas & Nilai',
+          icon: ClipboardCheck,
+          to: '/guru/tugas',
+          info: 'Bagikan tugas dan nilai jawaban',
+        },
+        {
+          label: 'Sesi Mengajar',
+          icon: CalendarClock,
+          to: '/guru/sesi',
+          info: 'Pertemuan dan presensi kelas',
+        },
+        { ...TIMETABLE, to: '/guru/jadwal' },
+      ],
+    },
+    {
+      id: 'ujian',
+      label: 'Ujian',
+      info: 'Soal SAS, kartu, dan pengawasan',
+      icon: ClipboardPen,
+      color: 'violet',
+      items: [
+        {
+          label: 'Sumatif Akhir Semester (SAS)',
+          icon: ClipboardPen,
+          to: '/guru/asesmen',
+          info: 'Buat soal dan lihat hasil ujian',
+        },
+        {
+          label: 'Panduan SAS',
+          icon: BookOpenCheck,
+          to: '/guru/panduan-sas',
+          info: 'Langkah menyiapkan ujian',
+        },
+        {
+          label: 'Pengawasan Ujian',
+          icon: ShieldCheck,
+          to: '/guru/pengawasan',
+          info: 'Pantau siswa saat ujian berlangsung',
+        },
+        {
+          label: 'Syarat & Kartu Ujian',
+          icon: IdCard,
+          to: '/guru/ujian',
+          info: 'Kelayakan peserta dan cetak kartu',
+        },
+      ],
+    },
+    {
+      id: 'panitia',
+      label: 'Panitia Ujian',
+      info: 'Khusus guru yang ditunjuk',
+      icon: CalendarClock,
+      color: 'cyan',
+      items: committeeItems('/guru', { access: 'committee' }),
+    },
+    {
+      id: 'nilai',
+      label: 'Rapor & Wali Kelas',
+      info: 'Nilai rapor dan kelas perwalian',
+      icon: NotebookPen,
+      color: 'blue',
+      items: [
+        RAPOR,
+        {
+          label: 'Laporan Kelas Wali',
+          icon: ChartColumn,
+          to: '/guru/laporan',
+          info: 'Rekap nilai kelas yang Anda walikan',
+        },
+        {
+          label: 'Presensi Kelas Wali',
+          icon: UserCheck,
+          to: '/guru/presensi',
+          info: 'Kehadiran kelas yang Anda walikan',
+        },
+      ],
+    },
+    {
+      id: 'pantau',
+      label: 'Pimpinan',
+      info: 'Pemantauan oleh pimpinan',
+      icon: Gauge,
+      color: 'orange',
+      items: [MONITORING],
+    },
+    communication(ANNOUNCEMENTS, CHAT, MY_LETTERS),
+  ],
+  account: [PROFILE],
+}
+
+const STUDENT_NAVIGATION = {
+  home: home('/siswa'),
+  groups: [
+    {
+      id: 'belajar',
+      label: 'Belajar',
+      info: 'Mapel, materi, dan media interaktif',
+      icon: BookOpenText,
+      color: 'green',
+      items: [
+        {
+          label: 'Ruang Kelas',
+          icon: School,
+          to: '/siswa/mapel',
+          info: 'Semua mapel dan guru di kelasmu',
+        },
+        {
+          label: 'Media Interaktif',
+          icon: Sparkles,
+          to: '/siswa/media',
+          info: 'Belajar sambil bermain dan kumpulkan bintang',
+        },
+        {
+          label: 'Materi Pembelajaran',
+          icon: BookOpen,
+          to: '/siswa/materi',
+          info: 'Modul, video, dan tautan dari guru',
+        },
+      ],
+    },
+    {
+      id: 'ujian',
+      label: 'Tugas & Ujian',
+      info: 'Yang harus kamu kerjakan',
+      icon: ClipboardPen,
+      color: 'violet',
+      items: [
+        {
+          label: 'Tugas',
+          icon: ClipboardCheck,
+          to: '/siswa/tugas',
+          info: 'Kerjakan dan kumpulkan tugas',
+        },
+        {
+          label: 'Sumatif Akhir Semester (SAS)',
+          icon: ClipboardPen,
+          to: '/siswa/asesmen',
+          info: 'Ujian, remedial, dan hasilnya',
+        },
+      ],
+    },
+    {
+      id: 'nilai',
+      label: 'Hasil Belajar',
+      info: 'Nilai, rapor, dan kehadiran',
+      icon: Trophy,
+      color: 'orange',
+      items: [
+        {
+          label: 'Nilai & Progres',
+          icon: Trophy,
+          to: '/siswa/nilai',
+          info: 'Nilai tugas dan catatan guru',
+        },
+        // rapor Final yang sudah dirilis sekolah (RPT-G04); tampil hanya jika fitur `rapor` menyala
+        {
+          label: 'Rapor Saya',
+          icon: NotebookPen,
+          to: '/siswa/rapor',
+          feature: 'rapor',
+          info: 'Rapor yang sudah dibagikan sekolah',
+        },
+        {
+          label: 'Kehadiran Saya',
+          icon: UserCheck,
+          to: '/siswa/presensi',
+          info: 'Rekap hadir, sakit, izin, dan alpa',
+        },
+      ],
+    },
+    {
+      id: 'jadwal',
+      label: 'Jadwal',
+      info: 'Pelajaran dan sesi kelas',
+      icon: CalendarDays,
+      color: 'blue',
+      items: [
+        { ...TIMETABLE, to: '/siswa/jadwal' },
+        {
+          label: 'Jadwal Sesi',
+          icon: CalendarClock,
+          to: '/siswa/sesi',
+          info: 'Pertemuan yang dibuat guru',
+        },
+      ],
+    },
+    communication(ANNOUNCEMENTS, CHAT),
+  ],
+  account: [PROFILE],
+}
+
+const NAVIGATION = {
+  [ROLES.ADMIN]: adminNavigation(),
+  [ROLES.TEACHER]: TEACHER_NAVIGATION,
+  [ROLES.STUDENT]: STUDENT_NAVIGATION,
+}
+const FOUNDATION_IN_SCHOOL = adminNavigation(true)
 
 /** Menu untuk user ini. `school` = sekolah yang sedang dibuka (null = mode yayasan). */
 export function navigationFor(role, school) {
   if (role !== ROLES.FOUNDATION) return NAVIGATION[role]
-  if (!school) return FOUNDATION_HOME
-  return {
-    main: ADMIN_MAIN,
-    more: [...ADMIN_MORE, IDENTITY, LEARNING_SETTINGS, SCHOOL_LIST, IMPERSONATE, PROFILE],
-  }
-}
-
-export const NAVIGATION = {
-  [ROLES.ADMIN]: {
-    main: ADMIN_MAIN,
-    more: [...ADMIN_MORE, IDENTITY, LEARNING_SETTINGS, PROFILE],
-  },
-  [ROLES.TEACHER]: {
-    main: [
-      { label: 'Beranda', icon: House, to: '/guru', end: true },
-      { label: 'Ruang Kelas', icon: School, to: '/guru/kelas' },
-      { label: 'Materi Pembelajaran', icon: BookOpen, to: '/guru/materi' },
-      { label: 'Media Interaktif', icon: Sparkles, to: '/guru/media-interaktif' },
-      { label: 'Tugas & Nilai', icon: ClipboardCheck, to: '/guru/tugas' },
-      { label: 'Sumatif Akhir Semester (SAS)', icon: ClipboardPen, to: '/guru/asesmen' },
-      { label: 'Panduan SAS', icon: BookOpenCheck, to: '/guru/panduan-sas' },
-      CHAT,
-    ],
-    more: [
-      ANNOUNCEMENTS,
-      { ...TIMETABLE, to: '/guru/jadwal' },
-      { label: 'Sesi Mengajar', icon: CalendarClock, to: '/guru/sesi' },
-      { label: 'Laporan Kelas Wali', icon: ChartColumn, to: '/guru/laporan' },
-      { label: 'Presensi Kelas Wali', icon: UserCheck, to: '/guru/presensi' },
-      { label: 'Syarat & Kartu Ujian', icon: IdCard, to: '/guru/ujian' },
-      { label: 'Pengawasan Ujian', icon: ShieldCheck, to: '/guru/pengawasan' },
-      // Menu panitia ujian: hanya guru yang ditunjuk admin (Jadwal Ujian -> Panitia Ujian).
-      { label: 'Jadwal Ujian', icon: CalendarClock, to: '/guru/jadwal-ujian', access: 'committee' },
-      { label: 'Rekap Soal Guru', icon: FileCheck2, to: '/guru/rekap-soal', access: 'committee' },
-      {
-        label: 'Rekap Peserta Ujian',
-        icon: UserX,
-        to: '/guru/rekap-peserta-ujian',
-        access: 'committee',
-      },
-      { label: 'Bank Soal', icon: Archive, to: '/guru/bank-soal', access: 'committee' },
-      MONITORING,
-      RAPOR,
-      MY_LETTERS,
-      PROFILE,
-    ],
-  },
-  [ROLES.STUDENT]: {
-    main: [
-      { label: 'Beranda', icon: House, to: '/siswa', end: true },
-      { label: 'Ruang Kelas', icon: School, to: '/siswa/mapel' },
-      { label: 'Materi Pembelajaran', icon: BookOpen, to: '/siswa/materi' },
-      { label: 'Tugas', icon: ClipboardCheck, to: '/siswa/tugas' },
-      { label: 'Sumatif Akhir Semester (SAS)', icon: ClipboardPen, to: '/siswa/asesmen' },
-      CHAT,
-    ],
-    more: [
-      { label: 'Nilai & Progres', icon: Trophy, to: '/siswa/nilai' },
-      // rapor Final yang sudah dirilis sekolah (RPT-G04); tampil hanya jika fitur `rapor` menyala
-      { label: 'Rapor Saya', icon: NotebookPen, to: '/siswa/rapor', feature: 'rapor' },
-      { label: 'Kehadiran Saya', icon: UserCheck, to: '/siswa/presensi' },
-      ANNOUNCEMENTS,
-      { ...TIMETABLE, to: '/siswa/jadwal' },
-      { label: 'Jadwal Sesi', icon: CalendarClock, to: '/siswa/sesi' },
-      PROFILE,
-    ],
-  },
+  return school ? FOUNDATION_IN_SCHOOL : FOUNDATION_NAVIGATION
 }

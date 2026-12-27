@@ -70,7 +70,11 @@ export function filterNavByFeatures(nav, features, access = {}) {
   const visible = (item) =>
     (!item.feature || Boolean(features?.[item.feature])) &&
     (!item.access || Boolean(access?.[item.access]))
-  return { ...nav, main: nav.main.filter(visible), more: (nav.more ?? []).filter(visible) }
+  // Kelompok yang semua itemnya tersembunyi ikut hilang (mis. Panitia Ujian bagi guru biasa).
+  const groups = nav.groups
+    .map((group) => ({ ...group, items: group.items.filter(visible) }))
+    .filter((group) => group.items.length > 0)
+  return { ...nav, groups }
 }
 
 /** Teks nilai di Riwayat (tanpa definisi pengaturan). null = memakai bawaan. */

@@ -67,30 +67,34 @@ test('perbandingan nilai dan jumlah bobot', () => {
 
 test('menu fitur yang mati tidak tampil', () => {
   const nav = {
-    main: [{ label: 'Beranda' }, { label: 'Kuis QR', feature: 'kuis_qr' }],
-    more: [{ label: 'Presentasi', feature: 'presentasi' }, { label: 'Profil' }],
+    groups: [
+      { id: 'a', items: [{ label: 'Kelas' }, { label: 'Kuis QR', feature: 'kuis_qr' }] },
+      { id: 'b', items: [{ label: 'Presentasi', feature: 'presentasi' }] },
+    ],
   }
-  const off = filterNavByFeatures(nav, { kuis_qr: false })
-  assert.deepEqual(
-    off.main.map((item) => item.label),
-    ['Beranda'],
-  )
-  assert.deepEqual(
-    off.more.map((item) => item.label),
-    ['Profil'],
-  )
-  const on = filterNavByFeatures(nav, { kuis_qr: true, presentasi: true })
-  assert.equal(on.main.length, 2)
-  assert.equal(on.more.length, 2)
+  const labels = (result) => result.groups.map((group) => group.items.map((item) => item.label))
+  // Kelompok yang kosong ikut hilang.
+  assert.deepEqual(labels(filterNavByFeatures(nav, { kuis_qr: false })), [['Kelas']])
+  assert.deepEqual(labels(filterNavByFeatures(nav, { kuis_qr: true, presentasi: true })), [
+    ['Kelas', 'Kuis QR'],
+    ['Presentasi'],
+  ])
   // Belum dimuat = fitur dianggap mati.
-  assert.equal(filterNavByFeatures(nav, null).main.length, 1)
+  assert.deepEqual(labels(filterNavByFeatures(nav, null)), [['Kelas']])
 })
 
 test('menu berizin khusus hanya tampil jika fitur menyala DAN akses diberikan', () => {
-  const nav = { main: [{ label: 'Monitoring', feature: 'monitoring', access: 'monitoring' }] }
-  assert.equal(filterNavByFeatures(nav, { monitoring: true }).main.length, 0)
-  assert.equal(filterNavByFeatures(nav, { monitoring: false }, { monitoring: true }).main.length, 0)
-  assert.equal(filterNavByFeatures(nav, { monitoring: true }, { monitoring: true }).main.length, 1)
+  const item = { label: 'Monitoring', feature: 'monitoring', access: 'monitoring' }
+  const nav = { groups: [{ id: 'pantau', items: [item] }] }
+  assert.equal(filterNavByFeatures(nav, { monitoring: true }).groups.length, 0)
+  assert.equal(
+    filterNavByFeatures(nav, { monitoring: false }, { monitoring: true }).groups.length,
+    0,
+  )
+  assert.equal(
+    filterNavByFeatures(nav, { monitoring: true }, { monitoring: true }).groups.length,
+    1,
+  )
 })
 
 test('teks nilai di riwayat', () => {
