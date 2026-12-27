@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "apps.grading",
     "apps.qr_quiz",
     "apps.monitoring",
+    "apps.rapor",
 ]
 
 MIDDLEWARE = [

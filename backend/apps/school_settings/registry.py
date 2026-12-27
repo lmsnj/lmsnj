@@ -528,6 +528,7 @@ FEATURES = [
         "Monitoring Progres Guru",
         "Kepala Sekolah & Waka melihat keaktifan guru, kelas, dan siswa; aktivitas mulai dicatat.",
     ),
+    Feature("rapor", "Rapor & Buku Induk", "Buku induk siswa, nilai rapor dari asesmen LMS, dan leger semester."),
 ]
 
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}

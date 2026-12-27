@@ -14,6 +14,7 @@ import {
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { promotionApi } from '../../api/academics'
+import { promotionApi as raporPromotionApi } from '../../api/rapor'
 import Alert from '../../components/Alert'
 import Badge from '../../components/Badge'
 import Button from '../../components/Button'
@@ -26,6 +27,7 @@ import SubjectIcon from '../../components/SubjectIcon'
 import TextField from '../../components/TextField'
 import useDebounce from '../../hooks/useDebounce'
 import useFetch from '../../hooks/useFetch'
+import useFeature from '../../hooks/useFeature'
 import useGrades from '../../hooks/useGrades'
 import { getErrorMessage, getFieldErrors } from '../../utils/errors'
 
@@ -169,6 +171,7 @@ export default function PromotionPage() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
 
+  const raporOn = useFeature('rapor')
   const debouncedTo = useDebounce(toYear)
   const plan = useFetch(promotionApi.preview, {
     from_year: fromYear || undefined,
@@ -184,6 +187,8 @@ export default function PromotionPage() {
   const heldCount = holdBack.size
   const count = (list) => list.reduce((sum, c) => sum + c.students.length, 0)
   const planError = plan.error
+
+  const listed = new Set(classes.flatMap((c) => c.students.map((s) => s.id)))
 
   const toggle = (id) =>
     setHoldBack((current) => {
@@ -345,6 +350,13 @@ export default function PromotionPage() {
         </Step>
 
         <Step number={3} title="Pratinjau kenaikan kelas">
+          {raporOn && shownFrom && classes.length > 0 && (
+            <RaporHoldBack
+              year={shownFrom}
+              listed={listed}
+              onApply={(ids) => setHoldBack(new Set(ids))}
+            />
+          )}
           {planError ? (
             <Alert type="error">{planError}</Alert>
           ) : plan.loading && !data ? (
@@ -467,4 +479,45 @@ export default function PromotionPage() {
 // Jumlah siswa yang tinggal kelas di daftar kelas tertentu.
 function heldInPromoting(list, holdBack) {
   return list.reduce((sum, c) => sum + c.students.filter((s) => holdBack.has(s.id)).length, 0)
+}
+
+// Modul Rapor (Tahap 3c): siswa Tidak Naik / Tidak Lulus menurut rapor dijadikan daftar tinggal kelas di sini. Hanya
+// membaca rapor; centang tetap bisa diubah sebelum menjalankan.
+function RaporHoldBack({ year, listed, onApply }) {
+  const [state, setState] = useState({ busy: false, text: '', type: 'info' })
+  const apply = async () => {
+    setState({ busy: true, text: '', type: 'info' })
+    try {
+      const data = await raporPromotionApi.holdBack({ year })
+      const ids = data.user_ids.filter((id) => listed.has(id))
+      onApply(ids)
+      const parts = [`${ids.length} siswa tinggal kelas diambil dari Rapor.`]
+      if (data.unlinked.length)
+        parts.push(
+          `${data.unlinked.length} siswa rapor belum terhubung ke akun LMS: ${data.unlinked.join(', ')}.`,
+        )
+      setState({
+        busy: false,
+        text: parts.join(' '),
+        type: data.unlinked.length ? 'warning' : 'success',
+      })
+    } catch (err) {
+      setState({ busy: false, text: getErrorMessage(err), type: 'error' })
+    }
+  }
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-brand-50 p-3 text-sm text-slate-700">
+      <span className="mr-auto">
+        Keputusan Tidak Naik / Tidak Lulus sudah diisi di Rapor &gt; Kenaikan Kelas & Kelulusan?
+      </span>
+      <Button variant="secondary" onClick={apply} loading={state.busy}>
+        <GraduationCap className="size-4" aria-hidden="true" /> Ambil dari Rapor
+      </Button>
+      {state.text && (
+        <Alert type={state.type} className="w-full">
+          {state.text}
+        </Alert>
+      )}
+    </div>
+  )
 }

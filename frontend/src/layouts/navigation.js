@@ -14,6 +14,7 @@ import {
   House,
   IdCard,
   LogIn,
+  NotebookPen,
   Library,
   Megaphone,
   MessagesSquare,
@@ -68,6 +69,9 @@ const MONITORING = {
   access: 'monitoring',
 }
 
+// Rapor & Buku Induk (docs/PRD-rapor.md): hanya tampil jika fitur `rapor` menyala.
+const RAPOR = { label: 'Rapor & Buku Induk', icon: NotebookPen, to: '/rapor', feature: 'rapor' }
+
 // Studio Media Interaktif; di mode yayasan = Pustaka Media global.
 const MEDIA_STUDIO = { label: 'Media Interaktif', icon: Sparkles, to: '/admin/media-interaktif' }
 
@@ -84,6 +88,7 @@ const ADMIN_MORE = [
   { ...TIMETABLE, to: '/admin/jadwal' },
   { label: 'Statistik Sekolah', icon: ChartNoAxesCombined, to: '/admin/statistik' },
   MONITORING,
+  RAPOR,
   { label: 'Laporan Nilai', icon: ChartColumn, to: '/admin/laporan' },
   { label: 'Rekap Presensi', icon: UserCheck, to: '/admin/presensi' },
   { label: 'Status Pembayaran', icon: Wallet, to: '/admin/pembayaran' },
@@ -168,6 +173,7 @@ export const NAVIGATION = {
       },
       { label: 'Bank Soal', icon: Archive, to: '/guru/bank-soal', access: 'committee' },
       MONITORING,
+      RAPOR,
       MY_LETTERS,
       PROFILE,
     ],
@@ -183,6 +189,8 @@ export const NAVIGATION = {
     ],
     more: [
       { label: 'Nilai & Progres', icon: Trophy, to: '/siswa/nilai' },
+      // rapor Final yang sudah dirilis sekolah (RPT-G04); tampil hanya jika fitur `rapor` menyala
+      { label: 'Rapor Saya', icon: NotebookPen, to: '/siswa/rapor', feature: 'rapor' },
       { label: 'Kehadiran Saya', icon: UserCheck, to: '/siswa/presensi' },
       ANNOUNCEMENTS,
       { ...TIMETABLE, to: '/siswa/jadwal' },

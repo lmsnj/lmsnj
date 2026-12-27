@@ -22,6 +22,9 @@ const ClassroomDetailPage = lazy(() => import('../pages/admin/ClassroomDetailPag
 const ClassroomsPage = lazy(() => import('../pages/admin/ClassroomsPage'))
 const SubjectsPage = lazy(() => import('../pages/admin/SubjectsPage'))
 const UsersPage = lazy(() => import('../pages/admin/UsersPage'))
+const VerifyDocumentPage = lazy(() => import('../pages/VerifyDocumentPage'))
+const MyReportsPage = lazy(() => import('../pages/siswa/MyReportsPage'))
+const MyReportPrintPage = lazy(() => import('../pages/rapor/print/MyReportPrintPage'))
 const MyClassesPage = lazy(() => import('../pages/guru/MyClassesPage'))
 const TeacherClassPage = lazy(() => import('../pages/guru/TeacherClassPage'))
 const DirectGradingPage = lazy(() => import('../pages/guru/DirectGradingPage'))
@@ -58,6 +61,12 @@ const MonitoringPage = lazy(() => import('../pages/monitoring/MonitoringPage'))
 const MonitoringPrintPage = lazy(() => import('../pages/monitoring/MonitoringPrintPage'))
 const MyLettersPage = lazy(() => import('../pages/monitoring/MyLettersPage'))
 const LetterPrintPage = lazy(() => import('../pages/monitoring/LetterPrintPage'))
+const RaporPage = lazy(() => import('../pages/rapor/RaporPage'))
+const ReportPrintPage = lazy(() => import('../pages/rapor/print/ReportPrintPage'))
+const PklPrintPage = lazy(() => import('../pages/rapor/print/PklPrintPage'))
+const LegerPrintPage = lazy(() => import('../pages/rapor/print/LegerPrintPage'))
+const GraduationPrintPage = lazy(() => import('../pages/rapor/print/GraduationPrintPage'))
+const BukuIndukPrintPage = lazy(() => import('../pages/rapor/print/BukuIndukPrintPage'))
 const SessionsPage = lazy(() => import('../pages/SessionsPage'))
 const TimetablePage = lazy(() => import('../pages/TimetablePage'))
 const AssessmentEditorPage = lazy(() => import('../pages/guru/AssessmentEditorPage'))
@@ -110,6 +119,9 @@ export default function AppRoutes() {
       <Routes>
         <Route path="/" element={<HomeRedirect />} />
         <Route path="/login" element={<LoginPage />} />
+        {/* verifikasi keaslian dokumen rapor: publik, tanpa login (RPT-H11) */}
+        <Route path="/verifikasi" element={<VerifyDocumentPage />} />
+        <Route path="/verifikasi/:code" element={<VerifyDocumentPage />} />
 
         <Route element={<ProtectedRoute />}>
           {/* Halaman cetak tanpa header & menu agar hasil cetaknya bersih. */}
@@ -122,6 +134,24 @@ export default function AppRoutes() {
               <Route path="cetak/rekap-ujian" element={<ExamRecapPrintPage />} />
               <Route path="cetak/daftar-remedial" element={<RemedialListPrintPage />} />
               <Route path="cetak/dokumen-ujian" element={<ExamDocumentsPrintPage />} />
+              <Route path="cetak/rapor/:id" element={<ReportPrintPage />} />
+              <Route path="cetak/rapor-pkl/:id" element={<PklPrintPage />} />
+              <Route path="cetak/leger/:id" element={<LegerPrintPage />} />
+              {['transkrip-rapor', 'transkrip-nilai', 'skl', 'hasil-belajar'].map((kind) => (
+                <Route
+                  key={kind}
+                  path={`cetak/${kind}/:id`}
+                  element={<GraduationPrintPage kind={kind} />}
+                />
+              ))}
+              <Route
+                path="cetak/buku-induk/:id"
+                element={<BukuIndukPrintPage kind="buku-induk" />}
+              />
+              <Route
+                path="cetak/cover-buku-induk/:id"
+                element={<BukuIndukPrintPage kind="cover" />}
+              />
               <Route path="cetak/bank-soal/:id" element={<QuestionBankPrintPage />} />
             </Route>
           </Route>
@@ -129,6 +159,9 @@ export default function AppRoutes() {
             <Route element={<SchoolRoute />}>
               <Route path="cetak/kartu-akun" element={<AccountCardsPrintPage />} />
             </Route>
+          </Route>
+          <Route element={<ProtectedRoute roles={[ROLES.STUDENT]} />}>
+            <Route path="cetak/rapor-saya" element={<MyReportPrintPage />} />
           </Route>
           <Route element={<SchoolRoute />}>
             <Route path="cetak/ringkasan-media/:id" element={<MediaSummaryPrintPage />} />
@@ -232,6 +265,7 @@ export default function AppRoutes() {
               <Route path="jadwal" element={<TimetablePage />} />
               <Route path="sesi" element={<SessionsPage />} />
               <Route path="presensi" element={<StudentAttendancePage />} />
+              <Route path="rapor" element={<MyReportsPage />} />
             </Route>
 
             <Route path="profil" element={<ProfilePage />} />
@@ -245,6 +279,8 @@ export default function AppRoutes() {
               <Route element={<SchoolRoute />}>
                 <Route path="monitoring" element={<MonitoringPage />} />
                 <Route path="surat" element={<MyLettersPage />} />
+                {/* Rapor & Buku Induk: admin & guru; fitur `rapor` + hak akses dicek backend. */}
+                <Route path="rapor" element={<RaporPage />} />
               </Route>
             </Route>
           </Route>

@@ -29,6 +29,7 @@ urlpatterns = [
     path("api/", include("apps.grading.urls")),
     path("api/", include("apps.qr_quiz.urls")),
     path("api/", include("apps.monitoring.urls")),
+    path("api/", include("apps.rapor.urls")),
 ]
 
 # Sengaja TIDAK menyajikan MEDIA_ROOT secara publik: file materi & tugas hanya boleh
