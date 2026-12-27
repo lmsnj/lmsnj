@@ -22,7 +22,8 @@ from .views import SchoolScopedViewSet
 
 
 class StudentViewSet(SchoolScopedViewSet):
-    """Baca: semua staf (data pribadi hanya untuk operator & wali kelas siswa itu). Tulis & impor: operator."""
+    """Baca: operator & pimpinan semua siswa, guru hanya siswa perwaliannya (data pribadi hanya untuk operator & wali
+    kelas siswa itu). Tulis & impor: operator."""
 
     queryset = Student.objects.select_related("user")
     serializer_class = StudentSerializer
@@ -68,7 +69,9 @@ class StudentViewSet(SchoolScopedViewSet):
         if params.get("without_group_in"):
             # Pilihan "Tambah anggota": siswa yang belum masuk rombel mana pun di tahun ajaran itu.
             queryset = queryset.exclude(memberships__class_group__academic_year=params["without_group_in"])
-        if params.get("mine") and not access.is_operator(self.request.user):
+        if not access.sees_all_grades(self.request.user, self.school()) or (
+            params.get("mine") and not access.is_operator(self.request.user)
+        ):
             queryset = queryset.filter(pk__in=self.homeroom_student_ids())
         return queryset.order_by("full_name", "id")
 

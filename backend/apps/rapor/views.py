@@ -170,7 +170,8 @@ class ClassGroupViewSet(SchoolScopedViewSet):
     protected_message = "Rombel ini tidak dapat dihapus karena sudah ada nilai rapor."
 
     def get_queryset(self):
-        queryset = super().get_queryset().annotate(member_count=Count("members"))
+        queryset = access.visible_class_groups(self.request.user, self.school(), super().get_queryset())
+        queryset = queryset.annotate(member_count=Count("members"))
         year = self.request.query_params.get("academic_year")
         if year:
             queryset = queryset.filter(academic_year=year)
@@ -178,8 +179,7 @@ class ClassGroupViewSet(SchoolScopedViewSet):
 
     @action(detail=True, methods=["get"])
     def members(self, request, pk=None):
-        # Semua staf boleh melihat daftar nama (guru mapel perlu untuk mengisi nilai); data pribadi
-        # siswa tidak ikut di sini.
+        # Hanya daftar nama; data pribadi siswa tidak ikut di sini.
         group = self.get_object()
         members = group.members.select_related("student").order_by("number", "student__full_name")
         return Response(ClassMemberSerializer(members, many=True).data)

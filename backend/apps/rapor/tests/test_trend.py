@@ -83,7 +83,7 @@ class TrendTests(RaporFixture, APITestCase):
         self.assertEqual(self.trend(self.waka, versi="dinas").status_code, 400)
 
     def test_access(self):
-        self.assertEqual(self.trend(self.guru).status_code, 403)
+        self.assertEqual(self.trend(self.guru).status_code, 404)
         self.assertEqual(self.trend(self.wali).status_code, 200)  # wali kelas siswa ini
         self.assertEqual(self.trend(self.admin).status_code, 200)
         self.client.force_authenticate(self.guru)
@@ -125,7 +125,7 @@ class TrendTests(RaporFixture, APITestCase):
         self.assertEqual([r["semester_number"] for r in self.reports(self.waka).data], [1])  # tanpa nilai
 
     def test_report_list_access_matches_print(self):
-        self.assertEqual(self.reports(self.guru).status_code, 403)
+        self.assertEqual(self.reports(self.guru).status_code, 404)
         # wali kelas tahun lain melihat daftarnya, tetapi hanya boleh membuka rapor rombelnya sendiri
         other = ClassGroup.objects.create(school=self.school, academic_year="2030/2031", name="Lain", grade="XII",
                                           program=self.program, homeroom_teacher=self.guru)  # fmt: skip

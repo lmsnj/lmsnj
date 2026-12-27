@@ -63,6 +63,12 @@ def can_view_class_group(user, school, class_group):
     return sees_all_grades(user, school) or class_group.homeroom_teacher_id == user.id
 
 
+def visible_class_groups(user, school, queryset):
+    """Daftar rombel (Buku Induk, Pengaturan > Rombel): guru hanya rombel perwaliannya (tahun mana pun). Guru mapel
+    memilih rombel yang ia ajar lewat /grades/class-groups/."""
+    return queryset if sees_all_grades(user, school) else queryset.filter(homeroom_teacher=user)
+
+
 def can_edit_homeroom(user, class_group):
     """Data wali kelas (kokurikuler, ekskul, ketidakhadiran, catatan): wali kelasnya, atau operator."""
     return is_operator(user) or class_group.homeroom_teacher_id == user.id

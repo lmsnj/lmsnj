@@ -11,6 +11,7 @@ from openpyxl import Workbook, load_workbook
 from rest_framework.test import APITestCase
 
 from apps.accounts.models import Role
+from apps.monitoring.models import LeadershipAccess
 
 from .. import student_import, students
 from ..models import ClassGroup, ClassMember, Student
@@ -297,14 +298,20 @@ class StudentApiTests(RaporFixture, APITestCase):
         )
         self.assertEqual(res.status_code, 201, res.data)
 
+    def names(self, user, **params):
+        self.client.force_authenticate(user)
+        return {
+            r["full_name"]: r for r in self.client.get(reverse("rpt-student-list"), params).data["results"]
+        }
+
     def test_private_data_only_for_operator_and_homeroom(self):
-        self.client.force_authenticate(self.guru)
-        rows = {r["full_name"]: r for r in self.client.get(reverse("rpt-student-list")).data["results"]}
+        lead = make_user("waka1", Role.TEACHER)
+        LeadershipAccess.objects.create(school=self.school, user=lead, position="waka_kurikulum")
+        rows = self.names(lead)  # pimpinan: semua siswa, tanpa data pribadi
+        self.assertEqual(set(rows), {"Ani", "Budi"})
         self.assertNotIn("address", rows["Ani"])
-        self.client.force_authenticate(self.wali)
-        rows = {r["full_name"]: r for r in self.client.get(reverse("rpt-student-list")).data["results"]}
+        rows = self.names(self.wali)
         self.assertEqual(rows["Ani"]["address"], "Rahasia")
-        self.assertNotIn("address", rows["Budi"])
         self.assertEqual(rows["Ani"]["class_group_name"], "X-RPL")
         res = self.client.get(reverse("rpt-student-detail", args=[self.ani.pk]))
         self.assertEqual(res.data["history"][0]["name"], "X-RPL")
@@ -314,6 +321,27 @@ class StudentApiTests(RaporFixture, APITestCase):
             ).status_code,
             403,
         )
+
+    def test_teacher_only_sees_own_homeroom_groups(self):
+        other = ClassGroup.objects.create(
+            school=self.school, academic_year=YEAR, name="X-TKJ", grade="X", program=self.program,
+            homeroom_teacher=self.other_teacher, classroom=None,
+        )  # fmt: skip
+        ClassMember.objects.create(school=self.school, class_group=other, student=self.budi, number=1)
+        self.assertEqual(set(self.names(self.wali)), {"Ani"})
+        self.assertEqual(self.names(self.wali, class_group=other.pk), {})
+        self.assertEqual(self.names(self.guru), {})  # guru mapel bukan wali kelas
+        self.assertEqual(set(self.names(self.admin)), {"Ani", "Budi"})
+        self.client.force_authenticate(self.wali)
+        self.assertEqual(self.client.get(reverse("rpt-student-detail", args=[self.budi.pk])).status_code, 404)
+
+        url = "/api/rapor/class-groups/"
+        self.assertEqual([g["name"] for g in self.client.get(url).data], ["X-RPL"])
+        self.assertEqual(self.client.get(f"{url}{other.pk}/members/").status_code, 404)
+        self.client.force_authenticate(self.guru)
+        self.assertEqual(self.client.get(url).data, [])
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(len(self.client.get(url).data), 2)
 
     def test_link_account_validation(self):
         self.client.force_authenticate(self.admin)

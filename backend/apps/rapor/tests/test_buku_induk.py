@@ -97,7 +97,7 @@ class PhotoTests(RaporFixture, APITestCase):
             403,
         )
         self.client.force_authenticate(self.other_teacher)
-        self.assertEqual(self.client.get(self.url(self.ani)).status_code, 403)
+        self.assertEqual(self.client.get(self.url(self.ani)).status_code, 404)
         self.client.force_authenticate(self.admin)
         second = self.ani.photo.path
         self.assertEqual(self.client.delete(self.url(self.ani)).status_code, 200)

@@ -239,7 +239,9 @@ export default function StudentsTab({ access }) {
             <p className="px-4 py-10 text-center text-sm text-slate-500">
               {Object.values(filters).some(Boolean)
                 ? 'Tidak ada siswa yang cocok dengan penyaring.'
-                : 'Belum ada siswa di buku induk. Tambahkan satu per satu atau impor dari Excel.'}
+                : canEdit
+                  ? 'Belum ada siswa di buku induk. Tambahkan satu per satu atau impor dari Excel.'
+                  : 'Buku induk hanya menampilkan siswa di rombel yang Anda walikan.'}
             </p>
           ) : (
             <ul
