@@ -104,5 +104,7 @@ test('remedialWaiting: remedial berjadwal belum dibuka', () => {
     remedialWaiting(result('failed', { remedial_opens_at: later.remedial_opens_at }), now),
     false,
   )
-  assert.match(resultDisplay(later).title, /jadwal/)
+  // resultDisplay memakai jam sekarang: jadwalnya harus selalu di masa depan.
+  const future = { ...later, remedial_opens_at: '2999-01-01T07:00:00+07:00' }
+  assert.match(resultDisplay(future).title, /jadwal/)
 })
