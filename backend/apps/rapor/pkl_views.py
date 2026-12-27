@@ -102,7 +102,7 @@ class PklSheetView(APIView):
                 "class_group": {"id": ctx.group.id, "name": ctx.group.name, "program": ctx.group.program.code,
                                 "program_id": ctx.group.program_id},
                 "term": {"id": ctx.term.id, "academic_year": ctx.term.academic_year, "semester": ctx.term.semester,
-                         "report_date": ctx.term.report_date},
+                         "report_date": services.report_date_of(ctx.group, ctx.term)},
                 "semester_number": services.semester_number(ctx.group, ctx.term),
                 "state": locks.state_of(ctx.group, ctx.term),
                 "can_edit": editable and (ctx.full_edit or ctx.mentor),

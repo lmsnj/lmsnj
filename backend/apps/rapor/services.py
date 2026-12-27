@@ -82,9 +82,34 @@ def archive_of(class_group, term):
     return ReportArchive.objects.filter(class_group=class_group, term=term).first()
 
 
+def term_report_date(term):
+    """Tanggal rapor semester. Belum diisi admin = tanggal semester yang sama dari tahun ajaran terakhir yang punya
+    tanggal, digeser ke tahun ini (19-12-2025 -> 19-12-2026). None jika belum pernah ada."""
+    if term.report_date:
+        return term.report_date
+    previous = (
+        AcademicTerm.objects.filter(
+            school=term.school_id,
+            semester=term.semester,
+            academic_year__lt=term.academic_year,
+            report_date__isnull=False,
+        )
+        .order_by("-academic_year")
+        .first()
+    )
+    if previous is None:
+        return None
+    day = previous.report_date
+    year = day.year + term.start_year - previous.start_year
+    try:
+        return day.replace(year=year)
+    except ValueError:  # 29 Februari
+        return day.replace(year=year, day=28)
+
+
 def report_date_of(class_group, term):
     archive = archive_of(class_group, term)
-    return (archive.report_date if archive else None) or term.report_date
+    return (archive.report_date if archive else None) or term_report_date(term)
 
 
 def signatory_on(school, position, date):

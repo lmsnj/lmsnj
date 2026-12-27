@@ -117,6 +117,11 @@ class SignatorySerializer(SchoolOwnedSerializer):
 class AcademicTermSerializer(SchoolOwnedSerializer):
     semester_label = serializers.CharField(source="get_semester_display", read_only=True)
     grade_count = serializers.IntegerField(read_only=True, default=0)
+    # tanggal yang benar-benar dicetak: isian admin, atau otomatis mengikuti tahun lalu
+    effective_report_date = serializers.SerializerMethodField()
+
+    def get_effective_report_date(self, term):
+        return services.term_report_date(term)
 
     class Meta:
         model = AcademicTerm
@@ -127,6 +132,7 @@ class AcademicTermSerializer(SchoolOwnedSerializer):
             "semester",
             "semester_label",
             "report_date",
+            "effective_report_date",
             "is_active",
             "grade_count",
         ]

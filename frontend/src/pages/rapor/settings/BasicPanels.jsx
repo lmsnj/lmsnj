@@ -136,7 +136,13 @@ export function TermsPanel({ canEdit, onChanged }) {
       fields={[
         { name: 'academic_year', label: 'Tahun ajaran', required: true, hint: 'Contoh: 2026/2027' },
         { name: 'semester', label: 'Semester', type: 'select', options: SEMESTERS },
-        { name: 'report_date', label: 'Tanggal rapor', type: 'date', nullable: true },
+        {
+          name: 'report_date',
+          label: 'Tanggal rapor',
+          type: 'date',
+          nullable: true,
+          hint: 'Kosong = otomatis mengikuti tanggal semester yang sama tahun lalu.',
+        },
       ]}
       rowActions={(row, reload, notify) =>
         canEdit && !row.is_active ? (
@@ -153,7 +159,16 @@ export function TermsPanel({ canEdit, onChanged }) {
         { header: 'Semester', cell: (row) => row.semester_label },
         {
           header: 'Tanggal rapor',
-          cell: (row) => (row.report_date ? formatDay(row.report_date) : '-'),
+          cell: (row) =>
+            row.report_date ? (
+              formatDay(row.report_date)
+            ) : row.effective_report_date ? (
+              <>
+                {formatDay(row.effective_report_date)} <Badge color="amber">Otomatis</Badge>
+              </>
+            ) : (
+              '-'
+            ),
         },
         { header: 'Nilai', cell: (row) => row.grade_count },
         {

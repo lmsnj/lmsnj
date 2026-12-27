@@ -7,6 +7,7 @@ Setiap masalah membawa `code` tetap (untuk konfirmasi peringatan) dan `link` ke 
 from collections import Counter
 
 from . import grades, homeroom, printing, services, students
+from .leger import long_date
 from .models import Student
 
 BLOCKER = "blocker"
@@ -34,13 +35,19 @@ def check(class_group, term):
     if class_group.homeroom_teacher_id is None:
         result.append(issue(BLOCKER, "no_homeroom", "Wali kelas rombel belum diisi.",
                             {"tab": "pengaturan", "bagian": "rombel"}))  # fmt: skip
-    if term.report_date is None:
+    report_date = services.term_report_date(term)
+    if report_date is None:
         result.append(issue(BLOCKER, "no_report_date", "Tanggal rapor semester ini belum diisi.",
                             {"tab": "pengaturan", "bagian": "semester"}))  # fmt: skip
-    elif services.signatory_on(school, headmaster, term.report_date) is None:
+    elif services.signatory_on(school, headmaster, report_date) is None:
         result.append(issue(BLOCKER, "no_headmaster",
                             f"Belum ada penanda tangan berjabatan {headmaster} pada tanggal rapor (Penanda Tangan).",
                             {"tab": "pengaturan", "bagian": "penanda-tangan"}))  # fmt: skip
+    if report_date and not term.report_date:
+        # tanggal ikut di kode: konfirmasi Waka Kurikulum gugur bila tanggal otomatisnya berubah
+        result.append(issue(WARNING, f"auto_report_date:{report_date}",
+                            f"Tanggal rapor belum diisi admin; dipakai {long_date(report_date)} mengikuti tahun lalu.",
+                            {"tab": "pengaturan", "bagian": "semester"}))  # fmt: skip
 
     result += _grade_issues(class_group, term, curricula)
     result += _homeroom_issues(class_group, term)

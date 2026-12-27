@@ -41,7 +41,7 @@ def export(class_group, term):
     ws["A1"].font = Font(bold=True, size=12)
     info = [("Kelas", class_group.name), ("Tahun Ajaran", term.academic_year),
             ("Program Keahlian", program.program_name), ("Konsentrasi Keahlian", program.concentration),
-            ("Tanggal Rapor", long_date(term.report_date))]  # fmt: skip
+            ("Tanggal Rapor", long_date(services.report_date_of(class_group, term)))]  # fmt: skip
     for row, (label, value) in enumerate(info, start=2):
         ws.cell(row, 1, label)
         ws.cell(row, 3, value)

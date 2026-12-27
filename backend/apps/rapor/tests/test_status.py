@@ -8,6 +8,7 @@ from apps.monitoring.models import LeadershipAccess
 
 from .. import services
 from ..models import (
+    AcademicTerm,
     AuditLog,
     ClassMember,
     DescriptionBank,
@@ -85,6 +86,31 @@ class ReportStatusTests(RaporFixture, APITestCase):
         self.assertIn("missing_co_curricular", codes)
         self.assertFalse(data["can"]["submit"])
         self.assertEqual(self.act(self.wali, "submit").status_code, 400)
+
+    def test_report_date_follows_previous_year(self):
+        self.complete()
+        AcademicTerm.objects.filter(pk=self.term.pk).update(report_date=None)  # 2025/2026 Genap
+        last = AcademicTerm.objects.create(
+            school=self.school, academic_year="2023/2024", semester=2, report_date=date(2024, 6, 24)
+        )
+        AcademicTerm.objects.create(  # semester lain tidak dipakai
+            school=self.school, academic_year="2024/2025", semester=1, report_date=date(2024, 12, 21)
+        )
+        codes = {i["code"]: i for i in self.status(self.wali)["issues"]}
+        self.assertNotIn("no_report_date", codes)
+        self.assertEqual(codes["auto_report_date:2026-06-24"]["level"], "warning")
+        self.assertIn("24 Juni 2026", codes["auto_report_date:2026-06-24"]["message"])
+        self.client.force_authenticate(self.admin)
+        row = self.client.get(f"/api/rapor/terms/{self.term.pk}/").data
+        self.assertEqual((row["report_date"], str(row["effective_report_date"])), (None, "2026-06-24"))
+        # tahun kabisat, lalu isian admin selalu didahulukan
+        AcademicTerm.objects.filter(pk=last.pk).update(report_date=date(2024, 2, 29))
+        self.term.refresh_from_db()
+        self.assertEqual(services.term_report_date(self.term), date(2026, 2, 28))
+        self.term.report_date = date(2026, 7, 1)
+        self.term.save()
+        self.assertEqual(services.term_report_date(self.term), date(2026, 7, 1))
+        self.assertFalse([i for i in self.status(self.wali)["issues"] if "report_date" in i["code"]])
 
     def test_duplicate_student_numbers_block(self):
         self.complete()

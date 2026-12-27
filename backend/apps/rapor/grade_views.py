@@ -87,7 +87,7 @@ class GradeSheetView(APIView):
                     "academic_year": ctx.term.academic_year,
                     "semester": ctx.term.semester,
                     "semester_label": ctx.term.get_semester_display(),
-                    "report_date": ctx.term.report_date,
+                    "report_date": services.report_date_of(ctx.group, ctx.term),
                 },
                 "semester_number": services.semester_number(ctx.group, ctx.term),
                 "state": locks.state_of(ctx.group, ctx.term),  # selain draft = tabel nilai tidak bisa diisi
