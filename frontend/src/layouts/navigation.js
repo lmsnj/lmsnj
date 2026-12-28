@@ -4,6 +4,7 @@ import {
   BookOpenText,
   BookOpen,
   BookOpenCheck,
+  BookUser,
   CalendarClock,
   CalendarDays,
   CalendarSync,
@@ -97,13 +98,20 @@ const MONITORING = {
   access: 'monitoring',
   info: 'Keaktifan mengajar setiap guru',
 }
-// Rapor & Buku Induk (docs/PRD-rapor.md): hanya tampil jika fitur `rapor` menyala.
+// Rapor dan Buku Induk (docs/PRD-rapor.md): dua menu terpisah, hanya tampil jika fitur `rapor` menyala.
 const RAPOR = {
-  label: 'Rapor & Buku Induk',
+  label: 'Rapor',
   icon: NotebookPen,
   to: '/rapor',
   feature: 'rapor',
-  info: 'Isi nilai rapor, biodata siswa, dan cetak',
+  info: 'Isi nilai, periksa, dan cetak rapor',
+}
+const BUKU_INDUK = {
+  label: 'Buku Induk',
+  icon: BookUser,
+  to: '/buku-induk',
+  feature: 'rapor',
+  info: 'Identitas, orang tua, foto, dan riwayat siswa',
 }
 
 const communication = (...items) => ({
@@ -168,7 +176,7 @@ const adminNavigation = (foundation = false) => ({
     {
       id: 'data',
       label: 'Data Sekolah',
-      info: 'Akun, kelas, mapel, dan guru',
+      info: 'Akun, buku induk, kelas, dan mapel',
       icon: School,
       color: 'orange',
       items: [
@@ -178,6 +186,7 @@ const adminNavigation = (foundation = false) => ({
           to: '/admin/pengguna',
           info: 'Akun siswa, guru, dan admin',
         },
+        BUKU_INDUK,
         {
           label: 'Ruang Kelas',
           icon: School,
@@ -251,7 +260,7 @@ const adminNavigation = (foundation = false) => ({
     {
       id: 'nilai',
       label: 'Nilai & Rapor',
-      info: 'Rapor, buku induk, dan rekap nilai',
+      info: 'Rapor dan rekap nilai',
       icon: NotebookPen,
       color: 'blue',
       items: [
@@ -448,11 +457,12 @@ const TEACHER_NAVIGATION = {
     {
       id: 'nilai',
       label: 'Rapor & Wali Kelas',
-      info: 'Nilai rapor dan kelas perwalian',
+      info: 'Rapor, buku induk, dan kelas perwalian',
       icon: NotebookPen,
       color: 'blue',
       items: [
         RAPOR,
+        BUKU_INDUK,
         {
           label: 'Laporan Kelas Wali',
           icon: ChartColumn,

@@ -122,7 +122,7 @@ export default function LmsSyncModal({ onClose, onSaved }) {
           Jurusan, kelas, wali kelas, dan siswa diambil dari data LMS (hanya dibaca). Aman diulang
           kapan saja (mis. ada siswa baru atau pindah kelas): data yang sudah ada hanya dilengkapi,
           tidak ditimpa. Data pribadi buku induk (NISN, lahir, orang tua) tetap dari Impor Excel di
-          tab Buku Induk.
+          menu Buku Induk.
         </p>
         <Alert type="error">{info.error || error}</Alert>
         {!info.data ? (

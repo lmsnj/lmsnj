@@ -19,7 +19,7 @@ from .models import ClassGroup, ReportGrade, ReportState, ReportStatus
 MESSAGE_LIMIT = 2000
 HOMEROOM_FIELDS = 3  # kokurikuler, ketidakhadiran, catatan wali kelas
 DEFAULT_MESSAGE = (
-    "Assalamu'alaikum {nama}, mohon bantuannya melengkapi rapor semester ini di menu Rapor & Buku Induk:\n"
+    "Assalamu'alaikum {nama}, mohon bantuannya melengkapi rapor semester ini di menu Rapor:\n"
     "{rincian}\nTerima kasih."
 )
 

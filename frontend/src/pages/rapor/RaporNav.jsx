@@ -1,8 +1,8 @@
 import {
-  BookUser,
   ChartNoAxesCombined,
   ClipboardCheck,
   FileBadge,
+  FileUser,
   Gauge,
   GraduationCap,
   Handshake,
@@ -29,6 +29,7 @@ const GROUPS = [
   {
     title: 'Periksa & sahkan',
     items: [
+      { id: 'siswa', label: 'Rapor Siswa', icon: FileUser },
       { id: 'leger', label: 'Leger', icon: Table2 },
       { id: 'analisis', label: 'Analisis & Remedial', icon: ChartNoAxesCombined },
       { id: 'status', label: 'Status & Validasi', icon: ShieldCheck },
@@ -43,11 +44,8 @@ const GROUPS = [
     ],
   },
   {
-    title: 'Data',
-    items: [
-      { id: 'buku-induk', label: 'Buku Induk', icon: BookUser },
-      { id: 'pengaturan', label: 'Pengaturan', icon: Settings2 },
-    ],
+    title: 'Atur',
+    items: [{ id: 'pengaturan', label: 'Pengaturan', icon: Settings2 }],
   },
 ]
 
@@ -62,7 +60,7 @@ export default function RaporNav({ tabs, active, onSelect }) {
   return (
     <nav
       ref={bar}
-      aria-label="Bagian Rapor & Buku Induk"
+      aria-label="Bagian Rapor"
       className="flex overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200 [scrollbar-width:none]"
     >
       {GROUPS.map((group, index) => (

@@ -61,6 +61,7 @@ const MonitoringPage = lazy(() => import('../pages/monitoring/MonitoringPage'))
 const MonitoringPrintPage = lazy(() => import('../pages/monitoring/MonitoringPrintPage'))
 const MyLettersPage = lazy(() => import('../pages/monitoring/MyLettersPage'))
 const LetterPrintPage = lazy(() => import('../pages/monitoring/LetterPrintPage'))
+const BukuIndukPage = lazy(() => import('../pages/buku-induk/BukuIndukPage'))
 const RaporPage = lazy(() => import('../pages/rapor/RaporPage'))
 const ReportPrintPage = lazy(() => import('../pages/rapor/print/ReportPrintPage'))
 const PklPrintPage = lazy(() => import('../pages/rapor/print/PklPrintPage'))
@@ -283,6 +284,7 @@ export default function AppRoutes() {
                 <Route path="surat" element={<MyLettersPage />} />
                 {/* Rapor & Buku Induk: admin & guru; fitur `rapor` + hak akses dicek backend. */}
                 <Route path="rapor" element={<RaporPage />} />
+                <Route path="buku-induk" element={<BukuIndukPage />} />
               </Route>
             </Route>
           </Route>

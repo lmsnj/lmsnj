@@ -210,8 +210,11 @@ export const VALIDATION_RESULTS = {
   blocked: { label: 'Harus diperbaiki', color: 'red' },
 }
 
-/** Alamat layar perbaikan dari `link` masalah validasi: { tab, bagian?, student? } -> "?tab=...&bagian=...&siswa=...". */
+/** Alamat layar perbaikan dari `link` masalah validasi: { tab, bagian?, student? } -> "?tab=...&bagian=...&siswa=...".
+ * Buku Induk halaman tersendiri: "/buku-induk?ubah=<siswa>" langsung membuka formulirnya. */
 export function issueHref(link) {
+  if (link.tab === 'buku-induk')
+    return link.student ? `/buku-induk?ubah=${link.student}` : '/buku-induk'
   const params = new URLSearchParams({ tab: link.tab })
   if (link.bagian) params.set('bagian', link.bagian)
   if (link.student) params.set('siswa', link.student)

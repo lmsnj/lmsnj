@@ -136,7 +136,8 @@ test('ringkasan tarik presensi', () => {
 
 test('tautan perbaikan validasi', () => {
   assert.equal(issueHref({ tab: 'nilai' }), '?tab=nilai')
-  assert.equal(issueHref({ tab: 'buku-induk', student: 7 }), '?tab=buku-induk&siswa=7')
+  assert.equal(issueHref({ tab: 'buku-induk', student: 7 }), '/buku-induk?ubah=7')
+  assert.equal(issueHref({ tab: 'buku-induk' }), '/buku-induk')
   assert.equal(
     issueHref({ tab: 'pengaturan', bagian: 'semester' }),
     '?tab=pengaturan&bagian=semester',

@@ -113,6 +113,7 @@ class StudentViewSet(SchoolScopedViewSet):
         student = self.get_object()
         serializer = StudentSerializer if self.full_access(student) else StudentPublicSerializer
         data = serializer(student, context=self.get_serializer_context()).data
+        data["can_view_grades"] = self.can_view_grades(student)
         data["history"] = [
             {
                 "class_group": m.class_group_id,

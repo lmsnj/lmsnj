@@ -1,4 +1,4 @@
-import { STUDENT_SECTIONS } from './rapor.js'
+import { formatDay, STUDENT_SECTIONS } from './rapor.js'
 
 // Fungsi murni profil siswa di Buku Induk (RPT-B07): kelengkapan biodata, urutan semester, dan sorotan nilai.
 
@@ -21,6 +21,15 @@ export function completeness(student) {
   if (!student.has_photo) missing.push('Pas foto')
   const total = fields.length + 1
   return { percent: Math.round(((total - missing.length) * 100) / total), missing }
+}
+
+/** Isi satu kolom biodata (`field` dari STUDENT_SECTIONS) sebagai teks; null = belum diisi. */
+export function fieldText(student, [name, , type]) {
+  const value = student[name]
+  if (!isFilled(value)) return null
+  if (type === 'date') return formatDay(value)
+  if (type === 'gender') return value === 'L' ? 'Laki-laki' : 'Perempuan'
+  return String(value)
 }
 
 export function completenessTone(percent) {

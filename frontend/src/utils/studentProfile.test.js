@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   completeness,
   completenessTone,
+  fieldText,
   highlights,
   neighbour,
   reportTimeline,
@@ -81,4 +82,12 @@ test('subjectChange', () => {
   assert.equal(subjectChange(trend, '1-1', 'MTK'), null)
   assert.equal(subjectChange(trend, '1-2', 'BIN'), null)
   assert.equal(subjectChange(null, '1-2', 'BIN'), null)
+})
+
+test('fieldText: tanggal & jenis kelamin jadi teks, kosong = null', () => {
+  const student = { birth_date: '2010-03-04', gender: 'P', child_order: 0, religion: '' }
+  assert.equal(fieldText(student, ['birth_date', 'Tanggal lahir', 'date']), '4 Maret 2010')
+  assert.equal(fieldText(student, ['gender', 'Jenis kelamin', 'gender']), 'Perempuan')
+  assert.equal(fieldText(student, ['child_order', 'Anak ke', 'number']), '0')
+  assert.equal(fieldText(student, ['religion', 'Agama']), null)
 })

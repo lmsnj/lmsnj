@@ -1,4 +1,5 @@
 import { NotebookPen } from 'lucide-react'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { raporApi } from '../../api/rapor'
 import Alert from '../../components/Alert'
 import Spinner from '../../components/Spinner'
@@ -16,12 +17,13 @@ import PklTab from './pkl/PklTab'
 import RaporNav from './RaporNav'
 import ProgressTab from './progress/ProgressTab'
 import StatusTab from './status/StatusTab'
-import StudentsTab from './students/StudentsTab'
+import StudentReportsTab from './students/StudentReportsTab'
 
-// Rapor & Buku Induk (docs/PRD-rapor.md, progres di docs/rapor-progress.md).
+// Rapor (docs/PRD-rapor.md, progres di docs/rapor-progress.md). Buku Induk = halaman tersendiri `/buku-induk`.
 const PROGRESS_TAB = { id: 'progres', label: 'Dasbor Progres' }
 const TABS = [
   { id: 'nilai', label: 'Nilai' },
+  { id: 'siswa', label: 'Rapor Siswa' },
   { id: 'wali-kelas', label: 'Wali Kelas' },
   { id: 'leger', label: 'Leger' },
   { id: 'pkl', label: 'PKL' },
@@ -29,7 +31,6 @@ const TABS = [
   { id: 'status', label: 'Status & Validasi' },
   { id: 'kenaikan', label: 'Kenaikan Kelas' },
   { id: 'kelulusan', label: 'Kelulusan' },
-  { id: 'buku-induk', label: 'Buku Induk' },
   { id: 'dokumen', label: 'Dokumen Terbit' },
   { id: 'pengaturan', label: 'Pengaturan' },
 ]
@@ -39,6 +40,13 @@ export default function RaporPage() {
   // Dasbor Progres hanya untuk pimpinan & admin (yang melihat nilai semua rombel); bagi mereka jadi tab pertama.
   const tabs = access.data?.all_grades ? [PROGRESS_TAB, ...TABS] : TABS
   const [tab, , selectTab] = useTabs(tabs)
+
+  const [params] = useSearchParams()
+  // Alamat lama Buku Induk (sebelum dipisah) tetap berlaku.
+  if (params.get('tab') === 'buku-induk') {
+    const student = params.get('siswa')
+    return <Navigate to={student ? `/buku-induk?siswa=${student}` : '/buku-induk'} replace />
+  }
 
   let body
   if (access.error) body = <Alert type="error">{access.error}</Alert>
@@ -59,7 +67,7 @@ export default function RaporPage() {
   else if (tab === 'status') body = <StatusTab />
   else if (tab === 'kenaikan') body = <PromotionTab />
   else if (tab === 'kelulusan') body = <GraduationTab />
-  else if (tab === 'buku-induk') body = <StudentsTab access={access.data} />
+  else if (tab === 'siswa') body = <StudentReportsTab />
   else if (tab === 'dokumen')
     body = access.data.all_grades ? (
       <DocumentsTab access={access.data} />
@@ -75,9 +83,9 @@ export default function RaporPage() {
           <NotebookPen className="size-6" aria-hidden="true" />
         </span>
         <div>
-          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Rapor &amp; Buku Induk</h1>
+          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Rapor</h1>
           <p className="text-sm text-slate-500">
-            Biodata siswa, nilai, dan rapor semua semester dalam satu tempat.
+            Isi nilai, periksa, sahkan, lalu cetak rapor setiap semester.
           </p>
         </div>
       </header>
