@@ -442,6 +442,7 @@ class GradeSource(models.TextChoices):
     LMS = "lms", "Asesmen LMS"
     MANUAL = "manual", "Manual"
     IMPORT = "import", "Impor"
+    FORM = "form", "Form Nilai Guru"
     PKL = "pkl", "Rata-rata PKL"
 
 

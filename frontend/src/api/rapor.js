@@ -49,6 +49,10 @@ export const curriculaApi = {
   // { years: [{academic_year, curricula}], default, locked_by: [nama rombel Final] }
   years: (params) => api.get('/rapor/curricula/years/', { params }).then((res) => res.data),
   copyYear: (data) => api.post('/rapor/curricula/copy-year/', data).then((res) => res.data),
+  // Guru per Mapel: { term, rows: [{ grade, subject_name, curricula, programs, teachers, lms_teachers, missing }] }
+  subjectTeachers: () => api.get('/rapor/curricula/subject-teachers/').then((res) => res.data),
+  assignTeacher: (data) =>
+    api.post('/rapor/curricula/subject-teachers/', data).then((res) => res.data),
 }
 export const predicatesApi = {
   ...crud('predicates'),
@@ -133,6 +137,24 @@ export const gradesApi = {
     data.append('file', file)
     data.append('dry_run', dryRun ? 'true' : 'false')
     return api.post('/rapor/grades/import/', data).then((res) => res.data)
+  },
+}
+
+// Form Nilai Guru (RPT-C07): satu Excel berisi semua kelas milik guru, diisi lalu diunggah lagi.
+export const gradeFormApi = {
+  // { term, rules, subjects: [{ id, name, students, graded, from_form, class_groups }] }
+  overview: (params) => api.get('/rapor/grade-form/', { params }).then((res) => res.data),
+  download: (params) =>
+    api
+      .get('/rapor/grade-form/download/', { params, responseType: 'blob' })
+      .then((res) => res.data),
+  // { dry_run, ready, sheets: [{ sheet, class_group, subject, ready, empty, incomplete, locked, scores }] }
+  import: ({ term, file, dryRun }) => {
+    const data = new FormData()
+    data.append('term', term)
+    data.append('file', file)
+    data.append('dry_run', dryRun ? 'true' : 'false')
+    return api.post('/rapor/grade-form/import/', data).then((res) => res.data)
   },
 }
 

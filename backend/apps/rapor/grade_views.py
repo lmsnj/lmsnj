@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from apps.common.excel import HEADER_FILL, is_dry_run, open_workbook, template_response
 from apps.schools.context import require_school
 
-from . import access, analysis, conversion, grades, leger, locks, services, students
+from . import access, analysis, conversion, grade_form, grades, leger, locks, services, students
 from .access import RaporAccess
 from .models import AcademicTerm, ClassGroup, GradeSource
 
@@ -280,6 +280,52 @@ class GradeImportView(APIView):
         if not is_dry_run(request):
             grades.save_records(ctx.group, ctx.term, ctx.editable, records, request.user)
         return Response({"dry_run": is_dry_run(request), "rows": report})
+
+
+class GradeFormView(APIView):
+    """GET ?term= : mapel & kelas yang bisa diisi pengguna lewat Form Nilai Guru + aturan pengolahannya (RPT-C07)."""
+
+    permission_classes = [RaporAccess]
+
+    def get(self, request):
+        school = require_school(request)
+        term = resolve_term(school, request.query_params.get("term"))
+        return Response(
+            {
+                "term": term.id,
+                "rules": grade_form.rules_for(school),
+                "subjects": grade_form.overview(request.user, school, term),
+            }
+        )
+
+
+class GradeFormDownloadView(APIView):
+    """GET ?term=&subject= : Excel form nilai, satu lembar per kelas. `subject` kosong = semua mapel guru itu."""
+
+    permission_classes = [RaporAccess]
+
+    def get(self, request):
+        school = require_school(request)
+        term = resolve_term(school, request.query_params.get("term"))
+        subject = request.query_params.get("subject") or ""
+        if (subject and not subject.isdigit()) or (not subject and access.is_operator(request.user)):
+            raise ValidationError({"subject": "Pilih mapel."})
+        return template_response(
+            *grade_form.build(request.user, school, term, int(subject) if subject else None)
+        )
+
+
+class GradeFormImportView(APIView):
+    """POST multipart {term, file, dry_run}: periksa / simpan form nilai (semua lembar di file)."""
+
+    permission_classes = [RaporAccess]
+
+    def post(self, request):
+        school = require_school(request)
+        term = resolve_term(school, request.data.get("term"))
+        return Response(
+            grade_form.run_import(request.user, school, term, request.FILES.get("file"), is_dry_run(request))
+        )
 
 
 class LegerContext:

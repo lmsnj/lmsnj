@@ -383,6 +383,44 @@ SETTINGS = [
             ("dua_desimal", "Dua desimal"),
         ),
     ),
+    # --- Form Nilai Guru modul Rapor (RPT-C07) ---
+    Setting(
+        "rapor.form_bobot",
+        "penilaian",
+        "Form Nilai Rapor: bobot nilai akhir",
+        "weights",
+        _weights(("Formatif", 30), ("STS", 30), ("SAS", 40)),
+        fixed=True,
+        help="Dipakai Form Nilai Guru di menu Rapor. Unduh ulang form setelah mengubahnya.",
+    ),
+    Setting(
+        "rapor.nilai_tertinggi",
+        "penilaian",
+        "Form Nilai Rapor: nilai tertinggi",
+        "int",
+        98,
+        min=1,
+        max=100,
+        help="Nilai akhir dari form tidak akan melebihi angka ini.",
+    ),
+    Setting(
+        "rapor.sas_terendah",
+        "penilaian",
+        "Form Nilai Rapor: SAS olahan terendah",
+        "int",
+        0,
+        min=0,
+        max=100,
+        help="0 = SAS disalin apa adanya. Mis. 70 = SAS asli 0-100 dipetakan ke 70 sampai nilai tertinggi.",
+    ),
+    Setting(
+        "rapor.sts_wajib",
+        "penilaian",
+        "Form Nilai Rapor: STS wajib diisi",
+        "bool",
+        True,
+        help="Jika dimatikan, bobot STS yang kosong dibagi ke formatif dan SAS.",
+    ),
     # --- Kuis kartu QR (Tahap 5) ---
     Setting(
         "kuis_qr.jumlah_opsi",
@@ -528,7 +566,9 @@ FEATURES = [
         "Monitoring Progres Guru",
         "Kepala Sekolah & Waka melihat keaktifan guru, kelas, dan siswa; aktivitas mulai dicatat.",
     ),
-    Feature("rapor", "Rapor & Buku Induk", "Buku induk siswa, nilai rapor dari asesmen LMS, dan leger semester."),
+    Feature(
+        "rapor", "Rapor & Buku Induk", "Buku induk siswa, nilai rapor dari asesmen LMS, dan leger semester."
+    ),
 ]
 
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}

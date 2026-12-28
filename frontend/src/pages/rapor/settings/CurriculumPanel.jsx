@@ -1,4 +1,4 @@
-import { Copy, Plus, Trash2 } from 'lucide-react'
+import { Copy, Plus, Trash2, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { curriculaApi } from '../../../api/rapor'
 import Alert from '../../../components/Alert'
@@ -9,6 +9,7 @@ import useFetch from '../../../hooks/useFetch'
 import { getErrorMessage } from '../../../utils/errors'
 import { weightsSummary, weightsTotal } from '../../../utils/rapor'
 import StructureYearBar from './StructureYearBar'
+import SubjectTeachersModal from './SubjectTeachersModal'
 
 // Struktur kurikulum per tahun ajaran x jurusan x semester ke-n (RPT-A07, A09) + rumus bobot nilai dari asesmen LMS (RPT-C01).
 
@@ -103,6 +104,7 @@ export default function CurriculumPanel({
   })
   const [version, setVersion] = useState(0) // naik setelah salin tahun: tabel dimuat ulang
   const [copyFrom, setCopyFrom] = useState('')
+  const [assigning, setAssigning] = useState(false)
   const program = filter.program || (programs?.[0] ? String(programs[0].id) : '')
   const years = useFetch(curriculaApi.years, { ...filter, program })
   const year = filter.academic_year || years.data?.default || ''
@@ -157,6 +159,18 @@ export default function CurriculumPanel({
         }}
       />
       <Alert type="error">{years.error}</Alert>
+      {allowed && (
+        <Button size="sm" variant="secondary" onClick={() => setAssigning(true)}>
+          <UserCheck className="size-4" aria-hidden="true" /> Guru per Mapel (semua jurusan)
+        </Button>
+      )}
+      {assigning && (
+        <SubjectTeachersModal
+          teachers={options?.teachers ?? []}
+          onClose={() => setAssigning(false)}
+          onSaved={() => setVersion((v) => v + 1)}
+        />
+      )}
       {!program ? (
         <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-500 ring-1 ring-slate-200">
           Tambahkan program keahlian terlebih dahulu.

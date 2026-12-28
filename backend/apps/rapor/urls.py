@@ -63,6 +63,13 @@ urlpatterns = [
     path("rapor/official-grades/", conversion_views.OfficialGradeView.as_view(), name="rpt-official-grades"),
     path("rapor/grades/", grade_views.GradeSheetView.as_view(), name="rpt-grades"),
     path("rapor/grades/pull/", grade_views.GradePullView.as_view(), name="rpt-grades-pull"),
+    path("rapor/grade-form/", grade_views.GradeFormView.as_view(), name="rpt-grade-form"),
+    path(
+        "rapor/grade-form/download/",
+        grade_views.GradeFormDownloadView.as_view(),
+        name="rpt-grade-form-download",
+    ),
+    path("rapor/grade-form/import/", grade_views.GradeFormImportView.as_view(), name="rpt-grade-form-import"),
     path("rapor/grades/class-groups/", grade_views.GradeClassGroupsView.as_view(), name="rpt-grades-groups"),
     path("rapor/grades/template/", grade_views.GradeTemplateView.as_view(), name="rpt-grades-template"),
     path("rapor/grades/import/", grade_views.GradeImportView.as_view(), name="rpt-grades-import"),

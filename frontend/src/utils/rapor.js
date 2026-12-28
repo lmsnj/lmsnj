@@ -252,6 +252,25 @@ export function mergedMajors(majors, codes) {
 }
 
 /** Petunjuk bila semester terpilih tidak punya rombel yang bisa dibuka (data dari /rapor/grades/class-groups/). */
+// Keterangan nilai yang berbeda dari hasil tarik LMS (diubah di tabel atau lewat Form Nilai Guru).
+export function overriddenText(cell) {
+  const label = cell.source === 'form' ? 'Dari Form Nilai Guru' : 'Diubah manual'
+  return cell.lms_score === null ? label : `${label}, nilai LMS ${cell.lms_score}`
+}
+
+// Keterangan guru satu baris "Guru per Mapel": { text, warning }.
+export function subjectTeacherText(row) {
+  const names = [...row.teachers, ...row.lms_teachers.map((name) => `${name} (kelas LMS)`)]
+  const missing = row.missing ? `${row.missing} kelas belum ada guru` : ''
+  return { text: names.join(', '), warning: missing }
+}
+
+// Aturan pengolahan Form Nilai Guru dalam satu kalimat.
+export function gradeFormRuleText(rules) {
+  const sts = rules.sts_required ? '' : ' STS boleh kosong.'
+  return `Nilai akhir = ${rules.formative}% formatif + ${rules.sts}% STS + ${rules.sas}% SAS, paling tinggi ${rules.max_score}.${sts}`
+}
+
 export function noGroupsHint(data) {
   if (!data?.term || data.class_groups?.length) return ''
   const term = data.terms.find((t) => t.id === data.term)

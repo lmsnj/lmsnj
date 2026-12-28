@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import * as rapor from './rapor.js'
 import { test } from 'node:test'
 import {
   isLocalHost,
@@ -457,4 +458,19 @@ test('isLocalHost', () => {
     assert.equal(isLocalHost(host), true, host)
   for (const host of ['smknj.sigmateknologi.my.id', '172.40.0.1', 'localhost.com'])
     assert.equal(isLocalHost(host), false, host)
+})
+
+test('Form Nilai Guru: keterangan nilai, aturan, dan guru per mapel', () => {
+  assert.equal(
+    rapor.overriddenText({ source: 'form', lms_score: 100 }),
+    'Dari Form Nilai Guru, nilai LMS 100',
+  )
+  assert.equal(rapor.overriddenText({ source: 'form', lms_score: null }), 'Dari Form Nilai Guru')
+  const rules = { formative: 30, sts: 30, sas: 40, max_score: 98, sts_required: true }
+  assert.match(rapor.gradeFormRuleText(rules), /paling tinggi 98\.$/)
+  assert.match(rapor.gradeFormRuleText({ ...rules, sts_required: false }), /STS boleh kosong/)
+  assert.deepEqual(rapor.subjectTeacherText({ teachers: ['A'], lms_teachers: ['B'], missing: 2 }), {
+    text: 'A, B (kelas LMS)',
+    warning: '2 kelas belum ada guru',
+  })
 })

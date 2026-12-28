@@ -6,6 +6,8 @@ from django.apps import apps
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
+from apps.academics.models import TeachingAssignment
+
 from .. import grades, services
 from ..models import (
     AcademicTerm,
@@ -22,6 +24,44 @@ from ..models import (
 from .helpers import YEAR, RaporFixture
 
 NEXT = "2026/2027"
+
+
+class SubjectTeacherTests(RaporFixture, APITestCase):
+    """Guru per Mapel (RPT-A10): satu guru untuk mapel yang sama di semua jurusan."""
+
+    def setUp(self):
+        self.make_base()
+        self.pai = self.make_curriculum("PAI", "Agama")
+        self.pjok = self.make_curriculum("PJOK", "Olahraga")
+        self.client.force_authenticate(self.admin)
+
+    def test_list_and_assign(self):
+        url = reverse("rpt-curriculum-subject-teachers")
+        TeachingAssignment.objects.create(
+            teacher=self.other_teacher, subject=self.pjok.subject, classroom=self.classroom
+        )
+        rows = {r["subject_name"]: r for r in self.client.get(url).data["rows"]}
+        self.assertEqual((rows["Agama"]["missing"], rows["Olahraga"]["missing"]), (1, 0))
+        res = self.client.post(
+            url, {"curricula": [self.pai.id, self.pjok.id], "teacher": self.guru.id}, format="json"
+        )
+        self.assertEqual(res.data["updated"], 2)
+        self.pai.refresh_from_db()
+        self.assertEqual(self.pai.teacher, self.guru)
+        rows = self.client.get(url).data["rows"]
+        self.assertEqual([r["missing"] for r in rows], [0, 0])
+
+    def test_rejects_wrong_input_and_ordinary_teacher(self):
+        url = reverse("rpt-curriculum-subject-teachers")
+        body = {"curricula": [self.pai.id, 99999], "teacher": self.guru.id}
+        self.assertEqual(self.client.post(url, body, format="json").status_code, 400)
+        body = {"curricula": [self.pai.id], "teacher": self.admin.id}
+        self.assertEqual(self.client.post(url, body, format="json").status_code, 400)
+        self.client.force_authenticate(self.guru)
+        body = {"curricula": [self.pai.id], "teacher": self.guru.id}
+        self.assertEqual(self.client.post(url, body, format="json").status_code, 403)
+        self.pai.refresh_from_db()
+        self.assertIsNone(self.pai.teacher)
 
 
 class StructureYearTests(RaporFixture, APITestCase):

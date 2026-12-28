@@ -4,6 +4,8 @@ from django.db import transaction
 from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 
+from apps.academics.models import TeachingAssignment
+
 from . import locks
 from .models import (
     AcademicTerm,
@@ -302,6 +304,65 @@ def final_groups(program, semester_number, year):
     names = dict(groups.values_list("id", "name"))
     states = locks.state_map(class_group__in=groups, term__semester=2 - semester_number % 2)
     return sorted({names[group] for (group, _), state in states.items() if state == ReportState.FINAL})
+
+
+def subject_teachers(school, term):
+    """Guru tiap mapel per tingkat di semester itu, semua jurusan digabung (RPT-A10). `teachers` = guru di struktur
+    kurikulum; `lms_teachers` = pengampu di kelas LMS, dipakai untuk baris struktur yang gurunya kosong."""
+    levels = list(school.grades)
+    groups = {}
+    for group in ClassGroup.objects.filter(school=school, academic_year=term.academic_year):
+        groups.setdefault((group.program_id, group.grade), []).append(group.classroom_id)
+    taught = {}
+    for classroom, subject, name in TeachingAssignment.objects.filter(classroom__school=school).values_list(
+        "classroom_id", "subject_id", "teacher__full_name"
+    ):
+        taught.setdefault((classroom, subject), set()).add(name)
+    rows = {}
+    for item in (
+        Curriculum.objects.filter(school=school, academic_year=term.academic_year)
+        .select_related("subject", "teacher", "program")
+        .order_by("semester_number", "subject__name", "program__order", "id")
+    ):
+        index = (item.semester_number - 1) // 2
+        if item.semester_number % 2 != term.semester % 2 or index >= len(levels):
+            continue
+        classrooms = groups.get((item.program_id, levels[index]))
+        if not classrooms:
+            continue  # jurusan tanpa rombel di tingkat ini
+        row = rows.setdefault(
+            (item.semester_number, item.subject_id),
+            {"grade": levels[index], "semester_number": item.semester_number, "subject_name": item.subject.name,
+             "curricula": [], "programs": [], "teachers": set(), "lms_teachers": set(), "missing": 0},
+        )  # fmt: skip
+        row["curricula"].append(item.id)
+        row["programs"].append(item.program.code)
+        if item.teacher:
+            row["teachers"].add(item.teacher.full_name)
+            continue
+        for classroom in classrooms:
+            names = taught.get((classroom, item.subject_id), set())
+            row["lms_teachers"] |= names
+            row["missing"] += not names
+    return [
+        {**row, "teachers": sorted(row["teachers"]), "lms_teachers": sorted(row["lms_teachers"])}
+        for row in rows.values()
+    ]
+
+
+@transaction.atomic
+def assign_teacher(school, curriculum_ids, teacher):
+    """Isi guru banyak baris struktur sekaligus (teacher None = ikut kelas LMS). Semua atau tidak sama sekali."""
+    items = list(Curriculum.objects.filter(school=school, pk__in=curriculum_ids).select_related("program"))
+    if not items or len(items) != len(set(curriculum_ids)):
+        raise ValidationError({"curricula": "Pilih mapel dari struktur kurikulum sekolah ini."})
+    for program, number, year in {(i.program, i.semester_number, i.academic_year) for i in items}:
+        ensure_structure_editable(program, number, year)
+    for item in items:
+        if item.teacher_id != (teacher.id if teacher else None):
+            item.teacher = teacher
+            item.save(update_fields=["teacher"])
+    return len(items)
 
 
 def ensure_structure_editable(program, semester_number, year):

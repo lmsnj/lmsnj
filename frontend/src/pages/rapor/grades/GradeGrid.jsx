@@ -21,7 +21,13 @@ import {
   pasteSummary,
   pasteTargets,
 } from '../../../utils/gradeGrid'
-import { compareCell, formatAverage, parseScore, weightsSummary } from '../../../utils/rapor'
+import {
+  compareCell,
+  formatAverage,
+  overriddenText,
+  parseScore,
+  weightsSummary,
+} from '../../../utils/rapor'
 
 // Tabel isian nilai gaya lembar kerja (RPT-C06): Enter / panah pindah sel, tempel dari Excel, simpan otomatis, Urungkan.
 // Diberi `key` rombel + semester oleh pemanggil.
@@ -241,7 +247,7 @@ export default function GradeGrid({ data, locked, onReload, onNotice, onError, o
                               draft?.status === 'invalid'
                                 ? 'Isi bilangan bulat 0-100'
                                 : cell.is_overridden
-                                  ? `Diubah manual, nilai LMS ${cell.lms_score}`
+                                  ? overriddenText(cell)
                                   : undefined
                             }
                             inputMode="numeric"

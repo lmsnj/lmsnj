@@ -54,6 +54,11 @@ def teaches(user, class_group, curriculum):
     ).exists()
 
 
+def taught_pairs(user):
+    """{(id kelas LMS, id mapel)} pengampu pengguna: aturan sama dengan `teaches`, untuk banyak rombel sekaligus."""
+    return set(TeachingAssignment.objects.filter(teacher=user).values_list("classroom_id", "subject_id"))
+
+
 def can_edit_grade(user, class_group, curriculum):
     return is_operator(user) or (user.role == Role.TEACHER and teaches(user, class_group, curriculum))
 

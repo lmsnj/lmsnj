@@ -1,4 +1,4 @@
-import { CloudDownload, FileUp } from 'lucide-react'
+import { CloudDownload, FileSpreadsheet, FileUp } from 'lucide-react'
 import { useState } from 'react'
 import { gradesApi } from '../../../api/rapor'
 import Alert from '../../../components/Alert'
@@ -11,6 +11,7 @@ import { getErrorMessage } from '../../../utils/errors'
 import { noGroupsHint, pullSummaryText, REPORT_STATES, termLabel } from '../../../utils/rapor'
 import GradeCellModal from './GradeCellModal'
 import GradeGrid from './GradeGrid'
+import GradeFormModal from './GradeFormModal'
 import GradeImportModal from './GradeImportModal'
 
 // Nilai rapor per rombel (RPT-C01..C05): tarik dari asesmen LMS, isi/ubah manual (ditandai), deskripsi
@@ -29,6 +30,7 @@ export default function GradesTab() {
   const [busy, setBusy] = useState(false)
   const [detail, setDetail] = useState(null) // { student, curriculum }
   const [importing, setImporting] = useState(false)
+  const [formOpen, setFormOpen] = useState(false)
 
   const data = sheet.data
   const state = REPORT_STATES[data?.state] ?? REPORT_STATES.draft
@@ -107,18 +109,32 @@ export default function GradesTab() {
               : [{ value: '', label: 'Tidak ada rombel untuk Anda' }]
           }
         />
-        {editable.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            <Tooltip text="Ambil nilai akhir asesmen terbit semester ini sesuai rumus bobot tiap mapel. Nilai yang sudah diubah manual tidak ditimpa.">
-              <Button onClick={pull} loading={busy} disabled={!data?.class_group.has_classroom}>
-                <CloudDownload className="size-4" aria-hidden="true" /> Tarik nilai dari LMS
+        <div className="flex flex-wrap gap-2">
+          {term && groups.data.class_groups.length > 0 && (
+            <Tooltip text="Unduh satu file Excel berisi semua kelas dan mapel Anda, isi formatif, STS, dan SAS, lalu unggah lagi.">
+              <Button onClick={() => setFormOpen(true)}>
+                <FileSpreadsheet className="size-4" aria-hidden="true" /> Form Nilai Guru
               </Button>
             </Tooltip>
-            <Button variant="secondary" onClick={() => setImporting(true)}>
-              <FileUp className="size-4" aria-hidden="true" /> Impor Excel
-            </Button>
-          </div>
-        )}
+          )}
+          {editable.length > 0 && (
+            <>
+              <Tooltip text="Ambil nilai akhir asesmen terbit semester ini sesuai rumus bobot tiap mapel. Nilai yang sudah diubah manual tidak ditimpa.">
+                <Button
+                  variant="secondary"
+                  onClick={pull}
+                  loading={busy}
+                  disabled={!data?.class_group.has_classroom}
+                >
+                  <CloudDownload className="size-4" aria-hidden="true" /> Tarik nilai dari LMS
+                </Button>
+              </Tooltip>
+              <Button variant="secondary" onClick={() => setImporting(true)}>
+                <FileUp className="size-4" aria-hidden="true" /> Impor Excel
+              </Button>
+            </>
+          )}
+        </div>
       </div>
       <Alert type={message.type}>{message.text}</Alert>
       <Alert type="error">{sheet.error}</Alert>
@@ -144,8 +160,8 @@ export default function GradesTab() {
             {data.class_group.name} · Semester {data.semester_number} ({termLabel(data.term)}). Yang
             diisi di sini adalah <b>nilai murni</b>; nilai resmi untuk rapor dihitung otomatis dan
             tampil di bawah kotak bila berbeda. Latar{' '}
-            <span className="rounded bg-amber-100 px-1 text-amber-800">kuning</span> = diubah manual
-            dari nilai LMS.
+            <span className="rounded bg-amber-100 px-1 text-amber-800">kuning</span> = bukan nilai
+            asli LMS (diubah manual atau dari Form Nilai Guru).
           </p>
           <GradeGrid
             key={`${data.class_group.id}-${data.term.id}`}
@@ -165,6 +181,16 @@ export default function GradesTab() {
           cell={detail.student.cells[String(detail.curriculum.id)]}
           onClose={() => setDetail(null)}
           onSave={save}
+        />
+      )}
+      {formOpen && (
+        <GradeFormModal
+          term={term}
+          onClose={() => setFormOpen(false)}
+          onSaved={(text) => {
+            setMessage({ type: 'success', text })
+            if (classGroup) sheet.reload()
+          }}
         />
       )}
       {importing && data && (

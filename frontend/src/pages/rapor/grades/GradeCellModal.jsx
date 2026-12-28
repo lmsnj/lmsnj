@@ -43,7 +43,11 @@ export default function GradeCellModal({ student, curriculum, cell, onClose, onS
     >
       <div className="flex flex-wrap gap-2 text-sm">
         {cell.lms_score !== null && <Badge color="blue">Nilai LMS: {cell.lms_score}</Badge>}
-        {cell.is_overridden && <Badge color="amber">Diubah manual</Badge>}
+        {cell.source === 'form' ? (
+          <Badge color="amber">Dari Form Nilai Guru</Badge>
+        ) : (
+          cell.is_overridden && <Badge color="amber">Diubah manual</Badge>
+        )}
         {cell.source === 'import' && <Badge>Dari impor Excel</Badge>}
         {cell.predicate && <Badge color="green">{cell.predicate}</Badge>}
       </div>
@@ -54,7 +58,7 @@ export default function GradeCellModal({ student, curriculum, cell, onClose, onS
         error={scoreError || errors.score}
         onChange={(e) => setScore(e.target.value)}
       />
-      {canEdit && cell.is_overridden && (
+      {canEdit && cell.is_overridden && cell.lms_score !== null && (
         <Button size="sm" variant="secondary" onClick={reset}>
           <RotateCcw className="size-3.5" aria-hidden="true" /> Kembalikan ke nilai LMS (
           {cell.lms_score})

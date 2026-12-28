@@ -346,6 +346,26 @@ class CurriculumViewSet(StructureViewSet):
                 raise ValidationError({field: "Pilih tahun ajaran."})
         return Response(services.copy_year(school, request.data["from_year"], request.data["to_year"]))
 
+    @action(detail=False, methods=["get", "post"], url_path="subject-teachers")
+    def subject_teachers(self, request):
+        """GET ?term= : guru tiap mapel per tingkat (semua jurusan). POST {curricula: [id], teacher: id|null}."""
+        school = self.school()
+        if request.method == "POST":
+            ids, teacher = request.data.get("curricula"), None
+            if not isinstance(ids, list) or not all(type(i) is int for i in ids):
+                raise ValidationError({"curricula": "Pilih minimal satu mapel."})
+            if request.data.get("teacher"):
+                teacher = User.objects.filter(
+                    pk=request.data["teacher"], role=Role.TEACHER, is_active=True, schools=school
+                ).first()
+                if teacher is None:
+                    raise ValidationError({"teacher": "Pilih guru aktif di sekolah ini."})
+            return Response({"updated": services.assign_teacher(school, ids, teacher)})
+        term = services.active_term(school)
+        if term is None:
+            return Response({"term": None, "rows": []})
+        return Response({"term": str(term), "rows": services.subject_teachers(school, term)})
+
     @action(detail=False, methods=["post"], url_path="copy-semester")
     @transaction.atomic
     def copy_semester(self, request):

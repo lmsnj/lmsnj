@@ -6,9 +6,11 @@ Setiap masalah membawa `code` tetap (untuk konfirmasi peringatan) dan `link` ke 
 
 from collections import Counter
 
+from apps.school_settings.services import get_setting
+
 from . import grades, homeroom, printing, services, students
 from .leger import long_date
-from .models import Student
+from .models import GradeSource, Student
 
 BLOCKER = "blocker"
 WARNING = "warning"
@@ -58,6 +60,7 @@ def check(class_group, term):
 def _grade_issues(class_group, term, curricula):
     result = []
     rows, _ = grades.sheet(class_group, term, curricula)
+    top = get_setting(class_group.school, "rapor.nilai_tertinggi")
     for curriculum in curricula:
         key = str(curriculum.id)
         missing = [r["full_name"] for r in rows if r["cells"][key]["score"] is None]
@@ -67,6 +70,12 @@ def _grade_issues(class_group, term, curricula):
                                 {"tab": "nilai"}))  # fmt: skip
         no_text = [r["full_name"] for r in rows
                    if r["cells"][key]["score"] is not None and not r["cells"][key]["description"]]  # fmt: skip
+        above = [r["full_name"] for r in rows if (r["cells"][key]["official_score"] or 0) > top]
+        if above:
+            result.append(issue(WARNING, f"above_max:{curriculum.id}:{len(above)}",
+                                f"{curriculum.subject.name}: nilai rapor di atas {top} untuk {len(above)} siswa "
+                                f"({_names(above)}). Olah lewat Form Nilai Guru.",
+                                {"tab": "nilai"}))  # fmt: skip
         if no_text:
             result.append(issue(BLOCKER, f"missing_description:{curriculum.id}",
                                 f"{curriculum.subject.name}: deskripsi capaian kosong untuk {len(no_text)} siswa "
@@ -78,7 +87,8 @@ def _grade_issues(class_group, term, curricula):
                 result.append(issue(WARNING, f"low_score:{row['id']}:{curriculum.id}:{cell['score']}",
                                     f"{row['full_name']} – {curriculum.subject.name}: nilai {cell['score']} di bawah {LOW_SCORE}.",
                                     {"tab": "nilai"}, row["id"]))  # fmt: skip
-            if cell["is_overridden"]:
+            # nilai dari Form Nilai Guru memang olahan guru, jadi bukan hal yang perlu dikonfirmasi satu per satu
+            if cell["is_overridden"] and cell["source"] != GradeSource.FORM:
                 result.append(issue(WARNING, f"overridden:{row['id']}:{curriculum.id}:{cell['score']}",
                                     f"{row['full_name']} – {curriculum.subject.name}: nilai diubah manual "
                                     f"({cell['lms_score']} dari LMS menjadi {cell['score']}).",

@@ -49,6 +49,7 @@ CHANGE_REASONS = {
     "reset": "Dikembalikan ke nilai LMS",
     "lms": "Tarik ulang dari LMS",
     "import": "Impor Excel",
+    "form": "Form Nilai Guru",
     "pkl": "Rata-rata PKL",
     "remedial": "Remedial LMS",
 }
@@ -444,7 +445,10 @@ def save_records(class_group, term, curricula_by_id, records, user):
             elif "score" in record:
                 score = record["score"] if record["score"] not in ("",) else None
                 grade.score = score
-                if grade.lms_score is not None and score == grade.lms_score:
+                if record.get("source") == GradeSource.FORM:
+                    # nilai olahan guru: tarik ulang dari LMS tidak boleh menimpanya, walau angkanya kebetulan sama
+                    grade.is_overridden, grade.source = True, GradeSource.FORM
+                elif grade.lms_score is not None and score == grade.lms_score:
                     grade.is_overridden, grade.source = False, GradeSource.LMS
                 else:
                     grade.is_overridden = grade.lms_score is not None
