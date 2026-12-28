@@ -4,10 +4,13 @@
 - Waka Kurikulum & Kepala Sekolah = jabatan LeadershipAccess yang SUDAH ADA (dibaca saja, tabel tidak
   diubah). Waka Kurikulum boleh mengatur kurikulum, predikat, bank deskripsi; keduanya melihat nilai &
   leger semua rombel.
-- Guru mapel = guru di struktur kurikulum, atau guru pengampu mapel itu di kelas LMS rombelnya.
+- Guru mapel = guru pengampu mapel itu di kelas LMS rombelnya; guru di struktur kurikulum hanya jika kelas itu belum
+  punya pengampu (`owners_of`).
 - Wali kelas = wali di rombel rapor. Data pribadi siswa hanya untuk operator & wali kelas.
 - Seluruh modul hanya terbuka jika fitur `rapor` menyala di sekolah aktif.
 """
+
+from collections import defaultdict
 
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import SAFE_METHODS, BasePermission
@@ -44,19 +47,29 @@ def sees_all_grades(user, school):
     return is_operator(user) or bool(positions_of(user, school) & {HEADMASTER, CURRICULUM})
 
 
+def class_teachers(classroom_ids):
+    """{(id kelas LMS, id mapel): [guru pengampu aktif]}."""
+    result = defaultdict(list)
+    assignments = TeachingAssignment.objects.filter(
+        classroom_id__in=[pk for pk in classroom_ids if pk], teacher__is_active=True
+    ).select_related("teacher")
+    for item in assignments.order_by("teacher__full_name", "id"):
+        result[(item.classroom_id, item.subject_id)].append(item.teacher)
+    return result
+
+
+def owners_of(class_group, curriculum, teachers):
+    """Guru yang mengisi nilai mapel ini di rombel ini (RPT-C10). `teachers` = hasil `class_teachers`.
+
+    Pengampu di kelas LMS didahulukan: struktur kurikulum berlaku per jurusan, jadi gurunya belum tentu mengajar di
+    semua kelas paralel, padahal nilai beberapa guru dirata-rata. Guru struktur dipakai jika kelas tanpa pengampu.
+    """
+    found = teachers.get((class_group.classroom_id, curriculum.subject_id))
+    return found or ([curriculum.teacher] if curriculum.teacher_id else [])
+
+
 def teaches(user, class_group, curriculum):
-    if curriculum.teacher_id == user.id:
-        return True
-    if class_group.classroom_id is None:
-        return False
-    return TeachingAssignment.objects.filter(
-        teacher=user, classroom_id=class_group.classroom_id, subject_id=curriculum.subject_id
-    ).exists()
-
-
-def taught_pairs(user):
-    """{(id kelas LMS, id mapel)} pengampu pengguna: aturan sama dengan `teaches`, untuk banyak rombel sekaligus."""
-    return set(TeachingAssignment.objects.filter(teacher=user).values_list("classroom_id", "subject_id"))
+    return user in owners_of(class_group, curriculum, class_teachers([class_group.classroom_id]))
 
 
 def can_edit_grade(user, class_group, curriculum):

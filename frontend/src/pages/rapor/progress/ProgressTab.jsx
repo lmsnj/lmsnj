@@ -284,9 +284,10 @@ export default function ProgressTab() {
                 </div>
               </div>
               <p className="text-xs text-slate-500">
-                Paling tertinggal di atas. Penanggung jawab = guru di Struktur Kurikulum, atau guru
-                pengampu mapel itu di kelas LMS rombelnya. &quot;Pilih yang belum lengkap&quot; juga
-                memilih wali kelas yang datanya belum lengkap.
+                Paling tertinggal di atas. Penanggung jawab = guru pengampu mapel itu di kelas LMS
+                rombelnya, atau guru di Struktur Kurikulum jika kelasnya belum punya pengampu.
+                &quot;Pilih yang belum lengkap&quot; juga memilih wali kelas yang datanya belum
+                lengkap.
               </p>
               {data.teachers.length ? (
                 <ul className="space-y-2">

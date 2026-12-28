@@ -1,4 +1,6 @@
-"""API Dasbor Progres Rapor (RPT-J01..J03): /api/rapor/progress/ dan /api/rapor/progress/remind/."""
+"""API Dasbor Progres Rapor (RPT-J01..J03): /api/rapor/progress/ dan /api/rapor/progress/remind/.
+
+Pengumpulan Nilai (RPT-J05): /api/rapor/collection/ dan /api/rapor/collection/remind/."""
 
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -7,7 +9,7 @@ from rest_framework.views import APIView
 from apps.accounts.views import impersonator_id
 from apps.schools.context import require_school
 
-from . import access, progress
+from . import access, collection, progress
 from .access import RaporAccess
 from .grade_views import resolve_term
 
@@ -33,10 +35,21 @@ class ProgressView(APIView):
         return Response(progress.build(school, term))
 
 
+class CollectionView(APIView):
+    """GET ?term= : guru yang sudah / belum mengumpulkan nilai, per mapel-kelas."""
+
+    permission_classes = [RaporAccess]
+
+    def get(self, request):
+        school, term = _context(request, request.query_params)
+        return Response(collection.build(school, term))
+
+
 class ProgressRemindView(APIView):
     """POST {term, users: [id], message} : pengingat lewat Ruang Obrolan berisi rincian yang belum lengkap."""
 
     permission_classes = [RaporAccess]
+    default_message = progress.DEFAULT_MESSAGE
 
     def post(self, request):
         school, term = _context(request, request.data)
@@ -47,8 +60,24 @@ class ProgressRemindView(APIView):
             raise ValidationError({"users": "Pilih minimal satu guru."})
         if len(users) > MAX_RECIPIENTS:
             raise ValidationError({"users": f"Maksimal {MAX_RECIPIENTS} penerima sekali kirim."})
-        message = (request.data.get("message") or "").strip() or progress.DEFAULT_MESSAGE
+        message = (request.data.get("message") or "").strip() or self.default_message
         if len(message) > 1000:
             raise ValidationError({"message": "Pesan maksimal 1000 karakter."})
+        return Response(progress.remind(request.user, users, message, self.lines_for(school, term)))
+
+    def lines_for(self, school, term):
         data = progress.build(school, term)
-        return Response(progress.remind(request.user, data, users, message))
+        return lambda user_id: progress.details_for(data, user_id)
+
+
+class CollectionRemindView(ProgressRemindView):
+    """POST {term, users, message, grades?: ["X"]} : pengingat khusus nilai yang belum dikumpulkan."""
+
+    default_message = collection.DEFAULT_MESSAGE
+
+    def lines_for(self, school, term):
+        names = self.request.data.get("grades")
+        if names is not None and not (isinstance(names, list) and all(isinstance(n, str) for n in names)):
+            raise ValidationError({"grades": "Tingkat tidak dikenal."})
+        data = collection.build(school, term)
+        return lambda user_id: collection.details_for(data, user_id, names)

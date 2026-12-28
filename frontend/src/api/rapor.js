@@ -199,6 +199,14 @@ export const progressApi = {
   remind: (data) => api.post('/rapor/progress/remind/', data).then((res) => res.data),
 }
 
+// Pengumpulan Nilai (RPT-J05): guru yang sudah / belum mengumpulkan nilai.
+export const collectionApi = {
+  // { term, grades, graded, teachers: [{ id, name, last_upload, items }], outside, default_message }
+  get: (params) => api.get('/rapor/collection/', { params }).then((res) => res.data),
+  // { term, users: [id], message, grades } -> { sent, skipped }
+  remind: (data) => api.post('/rapor/collection/remind/', data).then((res) => res.data),
+}
+
 export const analysisApi = {
   // { subjects: [{ average, highest, lowest, predicates, top_students }], ranking, class_average, ... }
   get: (params) => api.get('/rapor/analysis/', { params }).then((res) => res.data),

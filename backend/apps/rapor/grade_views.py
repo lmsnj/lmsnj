@@ -50,7 +50,7 @@ class GradeContext:
         self.editable = {c.id: c for c in self.curricula if access.can_edit_grade(self.user, self.group, c)}
 
 
-def curriculum_info(curriculum, editable):
+def curriculum_info(curriculum, editable, owners):
     return {
         "id": curriculum.id,
         "subject_name": curriculum.subject.name,
@@ -58,7 +58,7 @@ def curriculum_info(curriculum, editable):
         "subject_group": curriculum.subject_group.name,
         "subject_group_id": curriculum.subject_group_id,
         "weights": curriculum.weights,
-        "teacher_name": curriculum.teacher.full_name if curriculum.teacher else "",
+        "teacher_name": ", ".join(owner.full_name for owner in owners),
         "can_edit": curriculum.id in editable,
     }
 
@@ -71,6 +71,7 @@ class GradeSheetView(APIView):
     def get(self, request):
         ctx = GradeContext(request, request.query_params)
         rows, predicates = grades.sheet(ctx.group, ctx.term, ctx.curricula)
+        teachers = access.class_teachers([ctx.group.classroom_id])
         return Response(
             {
                 "class_group": {
@@ -91,7 +92,10 @@ class GradeSheetView(APIView):
                 },
                 "semester_number": services.semester_number(ctx.group, ctx.term),
                 "state": locks.state_of(ctx.group, ctx.term),  # selain draft = tabel nilai tidak bisa diisi
-                "curricula": [curriculum_info(c, ctx.editable) for c in ctx.curricula],
+                "curricula": [
+                    curriculum_info(c, ctx.editable, access.owners_of(ctx.group, c, teachers))
+                    for c in ctx.curricula
+                ],
                 "predicates": [
                     {"name": p.name, "min_score": p.min_score, "max_score": p.max_score} for p in predicates
                 ],

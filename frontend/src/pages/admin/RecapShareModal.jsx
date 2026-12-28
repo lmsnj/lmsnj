@@ -10,7 +10,7 @@ const WA_URL_LIMIT = 6000
 
 /**
  * Bagikan rekap ke grup WhatsApp sekolah: teks siap kirim (bisa diubah dulu), tombol Salin,
- * Kirim lewat WhatsApp (pilih grup di WhatsApp), dan Unduh PDF (halaman cetak ber-kop).
+ * Kirim lewat WhatsApp (pilih grup di WhatsApp), dan Unduh PDF (halaman cetak ber-kop, jika `printUrl` diisi).
  */
 export default function RecapShareModal({ title, text: initialText, printUrl, onClose }) {
   const [text, setText] = useState(initialText)
@@ -36,10 +36,12 @@ export default function RecapShareModal({ title, text: initialText, printUrl, on
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={() => window.open(printUrl, '_blank')}>
-            <FileDown className="size-4" aria-hidden="true" />
-            Unduh PDF
-          </Button>
+          {printUrl && (
+            <Button variant="secondary" onClick={() => window.open(printUrl, '_blank')}>
+              <FileDown className="size-4" aria-hidden="true" />
+              Unduh PDF
+            </Button>
+          )}
           <Button variant="secondary" onClick={copy}>
             {copied ? (
               <Check className="size-4 text-brand-600" aria-hidden="true" />
@@ -57,13 +59,18 @@ export default function RecapShareModal({ title, text: initialText, printUrl, on
     >
       <p className="mb-2 text-sm text-slate-600">
         <strong>Kirim ke WhatsApp</strong> membuka WhatsApp, lalu pilih grup sekolah.{' '}
-        <strong>Unduh PDF</strong> membuka lembar rekap ber-kop sekolah; pilih &ldquo;Simpan sebagai
-        PDF&rdquo; lalu kirim file-nya ke grup. Teks di bawah boleh diubah dulu.
+        {printUrl && (
+          <>
+            <strong>Unduh PDF</strong> membuka lembar rekap ber-kop sekolah; pilih &ldquo;Simpan
+            sebagai PDF&rdquo; lalu kirim file-nya ke grup.{' '}
+          </>
+        )}
+        Teks di bawah boleh diubah dulu.
       </p>
       {tooLong && (
         <Alert type="warning" className="mb-2">
-          Teks terlalu panjang untuk dikirim langsung. Tekan Salin Teks lalu tempel di grup, kirim
-          PDF-nya, atau persempit penyaring (mis. per tingkat).
+          Teks terlalu panjang untuk dikirim langsung. Tekan Salin Teks lalu tempel di grup, atau
+          persempit penyaring (mis. per tingkat).
         </Alert>
       )}
       <textarea

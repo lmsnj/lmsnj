@@ -6,6 +6,7 @@ import Spinner from '../../components/Spinner'
 import useFetch from '../../hooks/useFetch'
 import { useTabs } from '../../hooks/useTabs'
 import AnalysisTab from './analysis/AnalysisTab'
+import CollectionTab from './collection/CollectionTab'
 import DocumentsTab from './documents/DocumentsTab'
 import SettingsTab from './settings/SettingsTab'
 import GradesTab from './grades/GradesTab'
@@ -20,7 +21,10 @@ import StatusTab from './status/StatusTab'
 import StudentReportsTab from './students/StudentReportsTab'
 
 // Rapor (docs/PRD-rapor.md, progres di docs/rapor-progress.md). Buku Induk = halaman tersendiri `/buku-induk`.
-const PROGRESS_TAB = { id: 'progres', label: 'Dasbor Progres' }
+const LEADER_TABS = [
+  { id: 'progres', label: 'Dasbor Progres' },
+  { id: 'pengumpulan', label: 'Pengumpulan Nilai' },
+]
 const TABS = [
   { id: 'nilai', label: 'Nilai' },
   { id: 'siswa', label: 'Rapor Siswa' },
@@ -37,8 +41,8 @@ const TABS = [
 
 export default function RaporPage() {
   const access = useFetch(raporApi.access)
-  // Dasbor Progres hanya untuk pimpinan & admin (yang melihat nilai semua rombel); bagi mereka jadi tab pertama.
-  const tabs = access.data?.all_grades ? [PROGRESS_TAB, ...TABS] : TABS
+  // Dasbor Progres & Pengumpulan Nilai hanya untuk pimpinan & admin (yang melihat nilai semua rombel); bagi mereka Dasbor Progres jadi tab pertama.
+  const tabs = access.data?.all_grades ? [...LEADER_TABS, ...TABS] : TABS
   const [tab, , selectTab] = useTabs(tabs)
 
   const [params] = useSearchParams()
@@ -59,6 +63,7 @@ export default function RaporPage() {
   else if (!access.data.allowed)
     body = <Alert type="warning">Modul Rapor belum diaktifkan untuk sekolah ini.</Alert>
   else if (tab === 'progres') body = <ProgressTab />
+  else if (tab === 'pengumpulan') body = <CollectionTab />
   else if (tab === 'nilai') body = <GradesTab />
   else if (tab === 'wali-kelas') body = <HomeroomTab />
   else if (tab === 'leger') body = <LegerTab access={access.data} />

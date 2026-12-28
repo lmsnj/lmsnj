@@ -157,6 +157,12 @@ urlpatterns = [
         name="rpt-signature-image-file",
     ),
     path("rapor/progress/", progress_views.ProgressView.as_view(), name="rpt-progress"),
+    path("rapor/collection/", progress_views.CollectionView.as_view(), name="rpt-collection"),
+    path(
+        "rapor/collection/remind/",
+        progress_views.CollectionRemindView.as_view(),
+        name="rpt-collection-remind",
+    ),
     path("rapor/progress/remind/", progress_views.ProgressRemindView.as_view(), name="rpt-progress-remind"),
     path("rapor/report-print/", status_views.ReportPrintView.as_view(), name="rpt-report-print"),
     path("rapor/print-template/", status_views.PrintTemplateView.as_view(), name="rpt-print-template"),

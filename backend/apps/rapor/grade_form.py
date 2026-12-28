@@ -121,14 +121,14 @@ def parse_number(value):
 def editable_sheets(user, school, term):
     """[(rombel, mapel kurikulum)] yang nilainya boleh diubah pengguna di semester ini, urut mapel lalu rombel."""
     operator = access.is_operator(user)
-    pairs = access.taught_pairs(user)
     result = []
-    for group in ClassGroup.objects.filter(school=school, academic_year=term.academic_year).select_related(
+    groups = ClassGroup.objects.filter(school=school, academic_year=term.academic_year).select_related(
         "program", "school"
-    ):
+    )
+    teachers = access.class_teachers([g.classroom_id for g in groups])
+    for group in groups:
         for curriculum in grades.curricula_for(group, term):
-            mine = curriculum.teacher_id == user.id or (group.classroom_id, curriculum.subject_id) in pairs
-            if operator or mine:
+            if operator or user in access.owners_of(group, curriculum, teachers):
                 result.append((group, curriculum))
     return sorted(result, key=lambda x: (x[1].subject.name, len(x[0].grade), x[0].grade, x[0].name, x[1].id))
 
@@ -309,7 +309,8 @@ def _sas_note(sheet, found, total):
 
 
 def _fill_sheet(sheet, group, curriculum, term, rules):
-    teacher = curriculum.teacher.full_name if curriculum.teacher else ""
+    owners = access.owners_of(group, curriculum, access.class_teachers([group.classroom_id]))
+    teacher = " / ".join(owner.full_name for owner in owners)
     _head(sheet, group, curriculum, term, teacher)
     sheet.cell(1, STUDENT_ID, f"{MARK}|{group.id}|{curriculum.id}|{term.id}")
     members = grades.members_of(group, term)

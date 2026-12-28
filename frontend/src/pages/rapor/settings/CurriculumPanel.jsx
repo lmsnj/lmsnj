@@ -224,6 +224,7 @@ export default function CurriculumPanel({
             {
               name: 'teacher',
               label: 'Guru pengampu',
+              hint: 'Dipakai untuk kelas yang belum punya pengampu mapel ini di LMS.',
               type: 'select',
               nullable: true,
               options: teacherOptions,

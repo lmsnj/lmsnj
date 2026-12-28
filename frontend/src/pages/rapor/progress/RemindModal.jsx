@@ -7,13 +7,20 @@ import useFormSubmit from '../../../hooks/useFormSubmit'
 import { remindSummaryText } from '../../../utils/rapor'
 
 // Pengingat lewat Ruang Obrolan (RPT-J03). {nama} = nama depan penerima, {rincian} = daftar yang belum lengkap
-// milik penerima itu (dihitung server saat dikirim). Penerima yang sudah lengkap dilewati.
-export default function RemindModal({ term, users, defaultMessage, onClose, onSent }) {
+// milik penerima itu; `send` = API pengingat (dihitung server saat dikirim). Penerima yang sudah lengkap dilewati.
+export default function RemindModal({
+  term,
+  users,
+  defaultMessage,
+  send = progressApi.remind,
+  onClose,
+  onSent,
+}) {
   const [message, setMessage] = useState(defaultMessage)
   const [result, setResult] = useState(null)
 
   const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
-    const data = await progressApi.remind({ term, users, message })
+    const data = await send({ term, users, message })
     setResult(data)
     onSent()
   })

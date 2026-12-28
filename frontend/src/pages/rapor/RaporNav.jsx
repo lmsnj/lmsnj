@@ -6,6 +6,7 @@ import {
   Gauge,
   GraduationCap,
   Handshake,
+  ListChecks,
   NotebookPen,
   Settings2,
   ShieldCheck,
@@ -21,6 +22,7 @@ const GROUPS = [
     title: 'Isi',
     items: [
       { id: 'progres', label: 'Dasbor Progres', icon: Gauge },
+      { id: 'pengumpulan', label: 'Pengumpulan Nilai', icon: ListChecks },
       { id: 'nilai', label: 'Nilai', icon: NotebookPen },
       { id: 'wali-kelas', label: 'Wali Kelas', icon: ClipboardCheck },
       { id: 'pkl', label: 'PKL', icon: Handshake },

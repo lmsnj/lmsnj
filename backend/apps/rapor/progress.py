@@ -4,16 +4,14 @@ Baca saja, dihitung dari data yang sudah ada (tanpa tabel baru):
 - Nilai: sel siswa x mapel struktur kurikulum yang nilai murninya sudah ada (sama dengan pemeriksaan "belum dinilai"
   di Status & Validasi).
 - Data wali kelas: per siswa kokurikuler, ketidakhadiran, dan catatan wali kelas terisi.
-- Penanggung jawab nilai = guru di struktur kurikulum, atau guru pengampu mapel itu di kelas LMS rombelnya (sama dengan
-  `access.teaches`). Mapel tanpa guru dikumpulkan di baris "Belum ada guru".
+- Penanggung jawab nilai = guru pengampu mapel itu di kelas LMS rombelnya, atau guru di struktur kurikulum jika kelas
+  itu belum punya pengampu (`access.owners_of`). Mapel tanpa guru dikumpulkan di baris "Belum ada guru".
 Pengingat dikirim lewat Ruang Obrolan berisi rincian yang belum lengkap milik penerima itu.
 """
 
 from collections import defaultdict
 
-from apps.academics.models import TeachingAssignment
-
-from . import grades, homeroom, locks
+from . import access, grades, homeroom, locks
 from .models import ClassGroup, ReportGrade, ReportState, ReportStatus
 
 MESSAGE_LIMIT = 2000
@@ -36,16 +34,6 @@ def _homeroom_counts(rows):
             "expected": len(rows) * HOMEROOM_FIELDS}  # fmt: skip
 
 
-def _teachers_by_class_subject(groups):
-    """{(id kelas LMS, id mapel): [guru pengampu]} untuk rombel yang terhubung ke kelas LMS."""
-    classrooms = {g.classroom_id for g in groups if g.classroom_id}
-    result = defaultdict(list)
-    assignments = TeachingAssignment.objects.filter(classroom_id__in=classrooms).select_related("teacher")
-    for ta in assignments.order_by("teacher__full_name", "id"):
-        result[(ta.classroom_id, ta.subject_id)].append(ta.teacher)
-    return result
-
-
 def build(school, term):
     groups = list(
         ClassGroup.objects.filter(school=school, academic_year=term.academic_year)
@@ -59,7 +47,7 @@ def build(school, term):
             "class_group_id", "curriculum_id", "student_id"
         )
     )
-    teachers_of = _teachers_by_class_subject(groups)
+    teachers_of = access.class_teachers([g.classroom_id for g in groups])
 
     class_rows, teacher_items = [], defaultdict(list)
     totals = {"grades_filled": 0, "grades_expected": 0, "homeroom_filled": 0, "homeroom_expected": 0,
@@ -75,11 +63,7 @@ def build(school, term):
             item = {"class_group": group.id, "class_group_name": group.name, "curriculum": curriculum.id,
                     "subject": curriculum.subject.name, "filled": filled, "expected": len(member_ids)}  # fmt: skip
             subjects.append(item)
-            owners = [curriculum.teacher] if curriculum.teacher_id else []
-            owners += [
-                t for t in teachers_of.get((group.classroom_id, curriculum.subject_id), []) if t not in owners
-            ]
-            for owner in owners or [None]:
+            for owner in access.owners_of(group, curriculum, teachers_of) or [None]:
                 key = owner.id if owner else None
                 teachers.setdefault(key, owner)
                 teacher_items[key].append(item)
@@ -160,8 +144,8 @@ def details_for(data, user_id):
     return lines
 
 
-def remind(sender, data, user_ids, message):
-    """Kirim pengingat lewat Ruang Obrolan. Penerima tanpa kekurangan atau yang tidak boleh diajak mengobrol dilewati.
+def remind(sender, user_ids, message, lines_for):
+    """Kirim pengingat lewat Ruang Obrolan. `lines_for(id)` = rincian kekurangan penerima itu. Penerima tanpa kekurangan atau yang tidak boleh diajak mengobrol dilewati.
     -> {sent, skipped: [{name, reason}]}"""
     from apps.accounts.models import User
     from apps.chat.models import Conversation, Message
@@ -169,7 +153,7 @@ def remind(sender, data, user_ids, message):
 
     sent, skipped = 0, []
     for user in User.objects.filter(pk__in=user_ids, is_active=True).order_by("full_name"):
-        lines = details_for(data, user.id)
+        lines = lines_for(user.id)
         if not lines:
             skipped.append({"name": user.full_name, "reason": "sudah lengkap"})
             continue

@@ -231,12 +231,15 @@ class GradeFormTests(GradeFormBase):
 
 
 class TwoTeacherTests(GradeFormBase):
-    """Mapel dengan dua guru (RPT-C09): guru1 di struktur kurikulum, guru2 pengampu di kelas LMS."""
+    """Mapel dengan dua guru (RPT-C09): keduanya pengampu di kelas LMS."""
 
     def setUp(self):
         super().setUp()
         TeachingAssignment.objects.create(
             teacher=self.other_teacher, subject=self.pai.subject, classroom=self.classroom
+        )
+        self.team = TeachingAssignment.objects.create(
+            teacher=self.guru, subject=self.pai.subject, classroom=self.classroom
         )
 
     def fill(self, teacher, value, rows=(8,), dry_run=False):
@@ -294,6 +297,22 @@ class TwoTeacherTests(GradeFormBase):
         import_module("apps.rapor.migrations.0015_nilai_per_guru").copy_form_scores(apps, None)
         self.fill(self.other_teacher, 90)
         self.assertEqual(self.score(self.students[0]).score, 85)
+
+    def test_curriculum_teacher_who_does_not_teach_the_class_cannot_fill(self):
+        """RPT-C10: guru struktur kurikulum hanya pengganti jika kelas belum punya pengampu di LMS."""
+        self.client.force_authenticate(self.guru)
+        workbook = self.download()
+        self.assertEqual(workbook["X-RPL PAI"]["A5"].value, "GURU : Guru1 / Guru2")
+        self.team.delete()
+        workbook["X-RPL PAI"]["C8"], workbook["X-RPL PAI"]["L8"] = 80, 80
+        res = self.upload(workbook)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("tidak dapat mengisi", res.data["records"][0])
+        params = {"class_group": self.group.id, "term": self.term.id}
+        self.assertEqual(self.client.get(reverse("rpt-grades"), params).status_code, 403)
+        self.other_teacher.is_active = False  # pengampu nonaktif = kelas dianggap tanpa pengampu
+        self.other_teacher.save()
+        self.assertEqual(self.upload(workbook).status_code, 200)
 
     def test_admin_upload_is_final(self):
         self.fill(self.guru, 80)

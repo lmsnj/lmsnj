@@ -65,7 +65,8 @@ export default function SubjectTeachersModal({ teachers, onClose, onSaved }) {
       <div className="space-y-4">
         <p className="text-sm text-slate-600">
           Centang mapel, lalu pilih gurunya. Berlaku untuk semua jurusan di tingkat itu pada
-          semester {list.data?.term ?? 'aktif'}. Guru yang dipilih bisa mengisi nilai rapornya.
+          semester {list.data?.term ?? 'aktif'}. Guru yang dipilih mengisi nilai di kelas yang belum
+          punya pengampu di LMS; kelas yang sudah punya pengampu tetap diisi pengampunya.
         </p>
         <SelectField
           label="Guru"
