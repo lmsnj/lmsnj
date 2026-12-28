@@ -200,8 +200,9 @@ export default function GradeFormModal({ term, onClose, onSaved }) {
           </Step>
           <Step number={2} title="Isi kotak kuning di Excel">
             <p className="text-sm text-slate-600">
-              Satu lembar per kelas dan mapel. Nilai SAS asli dari LMS sudah terisi.{' '}
-              {gradeFormRuleText(overview.data.rules)}
+              Satu lembar per kelas dan mapel. Nilai SAS asli diambil langsung dari ujian di LMS
+              (kolom T); yang kosong diketik sendiri. Jika kolom SAS tampak kosong, klik Enable
+              Editing di Excel. {gradeFormRuleText(overview.data.rules)}
             </p>
           </Step>
           <Step number={3} title="Unggah lagi">

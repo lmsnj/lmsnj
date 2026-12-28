@@ -17,6 +17,7 @@
   impor, PKL, remedial) dicatat di `rpt_grade_history`: siapa, kapan, nilai lama -> baru (`track_change`).
 """
 
+import re
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -227,6 +228,37 @@ def lms_details(class_group, term, curriculum):
             ],
         }  # fmt: skip
     return details
+
+
+def _is_sas_title(title, curriculum):
+    """Asesmen SAS menurut komponen SAS di rumus bobot mapel; tanpa rumus = judulnya memuat kata "SAS"."""
+    parts = curriculum.weights or []
+    named = [p for p in parts if re.search(r"\bsas\b", f"{p['label']} {p['title_contains']}", re.I)]
+    words = [p["title_contains"].lower() for p in (named or (parts if len(parts) == 1 else []))]
+    if words:
+        return any(word in title.lower() for word in words)
+    return bool(re.search(r"\bsas\b|sumatif akhir semester", title, re.I))
+
+
+def sas_scores(class_group, term, curriculum):
+    """{id akun siswa: (SAS asli, SAS setelah remedial atau None)} langsung dari asesmen LMS, tanpa menyimpan apa pun.
+    Asli = pengerjaan pertama. Siswa yang belum ujian atau esainya belum dinilai tidak dimuat."""
+    if class_group.classroom_id is None:
+        return {}
+    assessments, attempts = counted_assessments(class_group, term, curriculum)
+    exams = [a for a in assessments if _is_sas_title(a.title, curriculum)]
+    cap = remedial_cap(class_group.school)
+    scores = {}
+    for student_id in {student for _, student in attempts}:
+        results = [final_result(a, attempts.get((a.id, student_id), []), a.max_score) for a in exams]
+        results = [r for r in results if r["first_score"] is not None]
+        if not results:
+            continue
+        first = round_score(sum(r["first_score"] for r in results) / len(results))
+        final = round_score(sum(r["final_score"] for r in results) / len(results))
+        final = remedial_score(first, final, cap)
+        scores[student_id] = (first, final if final > first else None)
+    return scores
 
 
 def remedial_cap(school):

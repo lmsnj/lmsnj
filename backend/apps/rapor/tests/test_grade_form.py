@@ -1,17 +1,22 @@
 import io
+from datetime import datetime
 from decimal import Decimal
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
 from django.urls import reverse
+from django.utils import timezone
 from openpyxl import load_workbook
 from rest_framework.test import APITestCase
 
+from apps.academics.models import TeachingAssignment
+from apps.accounts.models import Role
+from apps.assessments.models import Assessment, Attempt, Question
 from apps.school_settings.models import SchoolSetting
 
 from .. import grade_form, services, validation
 from ..models import ClassMember, ReportGrade, ReportState, ReportStatus, Student
-from .helpers import RaporFixture
+from .helpers import RaporFixture, make_user
 
 RULES = {"formative": 30, "sts": 30, "sas": 40, "max_score": 98, "sas_min": 0, "sts_required": True}
 D = Decimal
@@ -88,6 +93,63 @@ class GradeFormTests(RaporFixture, APITestCase):
         sheet = workbook["X-RPL PAI"]
         self.assertEqual([sheet[f"B{r}"].value for r in (8, 9, 10)], ["Ani", "Budi", "Cici"])
         self.assertEqual((sheet["T8"].value, sheet["T9"].value), (100, None))
+
+    def make_exam(self, title="SAS Genap Pendidikan Agama"):
+        assignment, _ = TeachingAssignment.objects.get_or_create(
+            teacher=self.guru, subject=self.pai.subject, classroom=self.classroom
+        )
+        exam = Assessment.objects.create(
+            teaching_assignment=assignment, title=title, is_published=True, passing_score=70, remedial_attempts=1,
+            due_at=timezone.make_aware(datetime(2026, 6, 10)),
+        )  # fmt: skip
+        Question.objects.create(
+            assessment=exam, text="Soal", choices=["A", "B"], correct_choice=0, points=100
+        )
+        return exam
+
+    def make_attempts(self, exam, student, *scores):
+        if student.user is None:
+            student.user = make_user(f"siswa{student.id}", Role.STUDENT, classroom=self.classroom)
+            student.save()
+        for number, score in enumerate(scores, start=1):
+            Attempt.objects.create(
+                assessment=exam, student=student.user, number=number, score=score, submitted_at=timezone.now()
+            )
+
+    def test_original_sas_comes_from_exam_without_pulling_first(self):
+        exam = self.make_exam()
+        self.make_attempts(exam, self.students[1], 40, 90)  # lulus remedial = KKM 70
+        self.make_attempts(exam, self.students[2], None)  # esai belum dinilai
+        self.make_attempts(self.make_exam("Kuis sasaran belajar"), self.students[1], 10)  # bukan SAS
+        workbook = self.download()
+        sheet = workbook["X-RPL PAI"]
+        self.assertEqual([sheet[f"T{r}"].value for r in (8, 9, 10)], [100, 40, None])
+        self.assertEqual([sheet[f"V{r}"].value for r in (8, 9, 10)], [None, 70, None])
+        self.assertIn("2 dari 3 siswa", sheet["L5"].value)
+        self.assertIsNone(self.score(self.students[1]))  # mengunduh tidak menyimpan nilai
+        sheet["C9"], sheet["L9"] = 80, 80
+        self.assertEqual(self.upload(workbook).status_code, 200)
+        self.assertEqual(self.score(self.students[1]).score, 76)  # 0,3x80 + 0,3x80 + 0,4x70
+
+    def test_sas_follows_weight_words_and_missing_exam_is_explained(self):
+        exam = self.make_exam("Ujian Akhir PAI")
+        self.make_attempts(exam, self.students[1], 85)
+        sheet = self.download()["X-RPL PAI"]
+        self.assertIsNone(sheet["T9"].value)
+        ReportGrade.objects.all().delete()
+        self.assertIn("tidak ditemukan", self.download()["X-RPL PAI"]["L5"].value)
+        self.pai.weights = [{"label": "SAS", "title_contains": "Ujian Akhir", "weight": 100}]
+        self.pai.save()
+        self.assertEqual(self.download()["X-RPL PAI"]["T9"].value, 85)
+
+    def test_form_downloaded_before_remedial_column_still_works(self):
+        workbook = self.download()
+        sheet = workbook["X-RPL PAI"]
+        sheet.unmerge_cells("V6:V7")
+        sheet.delete_cols(22)
+        sheet["C8"], sheet["L8"] = 80, 80
+        self.assertEqual(self.upload(workbook).status_code, 200)
+        self.assertEqual(self.score(self.students[0]).score, 87)  # 24 + 24 + 0,4x98
 
     def test_upload_saves_capped_scores_and_skips_incomplete(self):
         workbook = self.download()

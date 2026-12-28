@@ -1,7 +1,8 @@
 """Form Nilai Guru (RPT-C07): Excel "DAFTAR NILAI ASESMEN PESERTA DIDIK" yang diunduh, diisi, lalu diunggah guru.
 
 - Satu lembar per rombel-mapel, bentuk kolom sama dengan form sekolah (NILAI ASESMEN PAS GANJIL). Daftar siswa dari
-  rombel rapor, "Nilai SAS asli" dari LMS (`ReportGrade.lms_score`).
+  rombel rapor. "Nilai SAS asli" (pengerjaan pertama) dan "SAS setelah remedial" dibaca langsung dari asesmen LMS saat
+  form diunduh (`grades.sas_scores`), jadi tidak bergantung pada Tarik nilai LMS; cadangannya `ReportGrade.lms_score`.
 - Nilai akhir = bobot formatif / STS / SAS (Pengaturan Pembelajaran > Penilaian), dibatasi nilai tertinggi. Saat diunggah
   nilai akhir DIHITUNG ULANG di server dari isian guru; kolom N.A di file tidak dipercaya.
 - Baris yang belum lengkap dilewati dan dilaporkan, tidak pernah dihitung 0 dan tidak menghapus nilai yang sudah ada.
@@ -31,6 +32,8 @@ FORMATIVE = range(3, 11)  # kolom C-J
 AVERAGE, STS, SAS, FINAL = 11, 12, 13, 14  # K, L, M, N
 SOFTSKILL = range(15, 19)  # O-R
 SOFTSKILL_AVERAGE, SAS_ORIGINAL, STUDENT_ID = 19, 20, 21  # S, T, U (tersembunyi)
+# V: sengaja di belakang kolom tersembunyi agar form yang sudah diunduh guru sebelum kolom ini ada tetap bisa diunggah.
+SAS_REMEDIAL = 22
 INCOMPLETE = "Belum lengkap"
 
 _side = Side(style="thin", color="94A3B8")
@@ -171,11 +174,12 @@ def _number(value):
 
 def _formulas(row, rules):
     top, low = rules["max_score"], rules["sas_min"]
+    sas = f"MAX(T{row},V{row})"  # sel kosong diabaikan MAX
     weights = {k: _number(Decimal(rules[k]) / 100) for k in ("formative", "sts", "sas")}
     if low <= 0:
-        processed = f'=IF(T{row}="","",MIN({top},T{row}))'
+        processed = f'=IF(COUNT(T{row},V{row})=0,"",MIN({top},{sas}))'
     else:
-        processed = f'=IF(T{row}="","",ROUND({low}+T{row}*{top - low}/100,0))'
+        processed = f'=IF(COUNT(T{row},V{row})=0,"",ROUND({low}+{sas}*{top - low}/100,0))'
     full = f"({weights['formative']}*K{row}+{weights['sts']}*L{row}+{weights['sas']}*M{row})"
     if rules["sts_required"]:
         needed, value = f'COUNT(C{row}:J{row})=0,L{row}="",M{row}=""', full
@@ -217,7 +221,8 @@ def _guide(sheet, rules):
     lines = [
         "PETUNJUK PENGISIAN FORM NILAI RAPOR",
         "1. Isi kotak kuning saja: Formatif 1-8 (minimal satu), STS, dan Softskill. Nilai 0-100, Softskill 1-5.",
-        "2. Nilai SAS asli diambil dari LMS. Jika kosong (ujian di luar LMS), ketik nilainya di kolom itu.",
+        "2. Nilai SAS asli (kolom T) = nilai ujian pertama di LMS, sebelum remedial. Jika kosong (ujian di luar LMS atau "
+        "siswa belum ujian), ketik nilainya di kolom itu. Siswa yang remedial: hasilnya ada di kolom V dan itu yang dipakai.",
         f"3. {sas}",
         f"4. {sts}",
         f"5. N.A dihitung otomatis: {rules['formative']}% formatif + {rules['sts']}% STS + {rules['sas']}% SAS, "
@@ -225,7 +230,8 @@ def _guide(sheet, rules):
         f"6. Tulisan “{INCOMPLETE}” berarti masih ada nilai yang kosong; siswa itu belum masuk rapor saat diunggah.",
         "7. Jangan mengubah urutan, nama siswa, atau nama lembar. Setiap lembar = satu kelas dan satu mapel.",
         "8. Simpan file ini (format .xlsx), lalu unggah di LMS: menu Rapor > Nilai > Form Nilai Guru.",
-        "9. Boleh diunggah berkali-kali. Simpan file Anda, karena LMS hanya menyimpan nilai akhirnya.",
+        "9. Jika kolom SAS atau N.A tampak kosong, klik “Enable Editing / Aktifkan Pengeditan” di bagian atas Excel.",
+        "10. Boleh diunggah berkali-kali. Simpan file Anda, karena LMS hanya menyimpan nilai akhirnya.",
     ]
     for index, line in enumerate(lines, start=1):
         cell = sheet.cell(index if index == 1 else index + 1, 1, line)
@@ -271,8 +277,24 @@ def _head(sheet, group, curriculum, term, teacher):
             cell = sheet.cell(row, column)
             cell.fill, cell.border, cell.alignment = HEADER, BORDER, CENTER
             cell.font = Font(bold=True, color="FFFFFF", size=10)
-    for area, _ in merged:
+    sheet["V6"] = "SAS SETELAH REMEDIAL"
+    for name in ("V6", "V7"):
+        cell = sheet[name]
+        cell.fill, cell.border, cell.alignment = HEADER, BORDER, CENTER
+        cell.font = Font(bold=True, color="FFFFFF", size=10)
+    for area in [*(area for area, _ in merged), "V6:V7"]:
         sheet.merge_cells(area)
+
+
+def _sas_note(sheet, found, total):
+    if found:
+        text = f"NILAI SAS ASLI DARI LMS : {found} dari {total} siswa"
+        if found < total:
+            text += " (yang kosong: ketik di kolom T)"
+    else:
+        text = "NILAI SAS ASLI : tidak ditemukan di LMS untuk kelas dan mapel ini. Ketik nilainya di kolom T."
+    sheet["L5"] = text
+    sheet["L5"].font = Font(bold=True, color="1F8A4C" if found == total else "B91C1C")
 
 
 def _fill_sheet(sheet, group, curriculum, term, rules):
@@ -280,14 +302,17 @@ def _fill_sheet(sheet, group, curriculum, term, rules):
     _head(sheet, group, curriculum, term, teacher)
     sheet.cell(1, STUDENT_ID, f"{MARK}|{group.id}|{curriculum.id}|{term.id}")
     members = grades.members_of(group, term)
-    originals = dict(
+    pulled = dict(
         ReportGrade.objects.filter(term=term, curriculum=curriculum).values_list("student_id", "lms_score")
     )
+    live = grades.sas_scores(group, term, curriculum)
+    scores = {m.student_id: live.get(m.student.user_id) or (pulled.get(m.student_id), None) for m in members}
+    _sas_note(sheet, sum(original is not None for original, _ in scores.values()), len(members))
     last = FIRST_ROW + len(members) - 1
     inputs = {*FORMATIVE, STS, *SOFTSKILL}
     for index, member in enumerate(members):
         row = FIRST_ROW + index
-        original = originals.get(member.student_id)
+        original, after_remedial = scores[member.student_id]
         values = {1: index + 1, 2: member.student.full_name, SAS_ORIGINAL: original,
                   STUDENT_ID: member.student_id, **_formulas(row, rules)}  # fmt: skip
         for column in range(1, SAS_ORIGINAL + 1):
@@ -303,6 +328,8 @@ def _fill_sheet(sheet, group, curriculum, term, rules):
             if column == FINAL:
                 cell.font = Font(bold=True)
         sheet.cell(row, STUDENT_ID, member.student_id)
+        remedial = sheet.cell(row, SAS_REMEDIAL, after_remedial)
+        remedial.border, remedial.alignment, remedial.fill = BORDER, CENTER, COMPUTED
     if members:
         score = DataValidation(
             type="decimal", operator="between", formula1="0", formula2="100", allow_blank=True
@@ -328,6 +355,7 @@ def _fill_sheet(sheet, group, curriculum, term, rules):
     for column in range(1, SAS_ORIGINAL + 1):
         sheet.column_dimensions[get_column_letter(column)].width = widths.get(column, 6)
     sheet.column_dimensions[get_column_letter(STUDENT_ID)].hidden = True
+    sheet.column_dimensions[get_column_letter(SAS_REMEDIAL)].width = 12
     sheet.freeze_panes = f"C{FIRST_ROW}"
     # Tanpa kata sandi: hanya mencegah rumus & nama terhapus tidak sengaja.
     sheet.protection.sheet = True
@@ -389,7 +417,8 @@ def _read_row(values, rules):
     original = number(SAS_ORIGINAL, "Nilai SAS asli")
     sas = number(SAS, "SAS")
     if sas is None:  # rumus belum pernah dihitung aplikasi Excel
-        sas = processed_sas(original, rules)
+        remedial = number(SAS_REMEDIAL, "SAS setelah remedial")
+        sas = processed_sas(max((v for v in (original, remedial) if v is not None), default=None), rules)
     if not formative and sts is None:
         return False, None, []
     score, missing = final_score(formative, sts, sas, rules)
@@ -403,7 +432,7 @@ def run_import(user, school, term, file, dry_run):
     workbook = open_workbook(file)
     errors, report, saves, seen = [], [], [], set()
     for sheet in workbook.worksheets:
-        rows = list(sheet.iter_rows(min_row=1, max_row=300, max_col=STUDENT_ID, values_only=True))
+        rows = list(sheet.iter_rows(min_row=1, max_row=300, max_col=SAS_REMEDIAL, values_only=True))
         mark = _parse_mark(rows[0][STUDENT_ID - 1] if rows and len(rows[0]) >= STUDENT_ID else None)
         if mark is None:
             continue  # Petunjuk atau lembar tambahan guru
@@ -428,7 +457,7 @@ def run_import(user, school, term, file, dry_run):
         members = {m.student_id: m.student for m in grades.members_of(group, term)}
         found, records = set(), []
         for number, values in enumerate(rows[FIRST_ROW - 1 :], start=FIRST_ROW):
-            values = [*values, *[None] * (STUDENT_ID - len(values))]
+            values = [*values, *[None] * (SAS_REMEDIAL - len(values))]
             student_id, name = values[STUDENT_ID - 1], str(values[1] or "").strip()
             if student_id is None and not name:
                 continue
