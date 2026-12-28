@@ -10,7 +10,7 @@ Yang wajib mengumpulkan = yang boleh mengisi nilainya (`access.owners_of`).
 
 from collections import Counter, defaultdict
 
-from . import access, grades
+from . import access, grades, services
 from .models import ClassGroup, GradeSource, ReportGrade, TeacherScore
 
 DEFAULT_MESSAGE = (
@@ -71,6 +71,7 @@ def build(school, term):
     ]  # fmt: skip
     return {
         "term": {"id": term.id, "academic_year": term.academic_year, "semester": term.semester},
+        "report_date": services.term_report_date(term),
         "grades": sorted({g.grade for g in groups}, key=lambda grade: (len(grade), grade)),
         # tingkat yang belum punya nilai apa pun (mis. XII yang masih PKL) tidak dicentang saat dibuka
         "graded": sorted(_graded(groups, term)),

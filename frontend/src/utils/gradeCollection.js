@@ -1,9 +1,9 @@
 // Fungsi murni halaman Pengumpulan Nilai (RPT-J05).
 
 export const COLLECTION_STATES = {
-  none: { label: 'Belum mengumpulkan', color: 'red' },
-  partial: { label: 'Sebagian', color: 'amber' },
-  done: { label: 'Sudah mengumpulkan', color: 'green' },
+  none: { label: 'Belum mengumpulkan', short: 'Belum', color: 'red' },
+  partial: { label: 'Sebagian', short: 'Sebagian', color: 'amber' },
+  done: { label: 'Sudah mengumpulkan', short: 'Sudah lengkap', color: 'green' },
 }
 
 function stateOf(collected, expected) {
@@ -54,6 +54,43 @@ export function collectionCounts(rows) {
   const counts = { none: 0, partial: 0, done: 0 }
   for (const row of rows) if (row.id) counts[row.state] += 1
   return counts
+}
+
+/** Persen dibulatkan ke bawah agar 100% hanya muncul jika benar-benar lengkap. */
+export function collectedPercent({ collected, expected }) {
+  return expected ? Math.floor((collected * 100) / expected) : 0
+}
+
+/** Cocokkan pencarian dengan nama guru, mapel, atau kelas (semua kata harus ada). */
+export function matchesSearch(row, query) {
+  const text = [row.name, ...row.items.flatMap((i) => [i.subject, i.class_group_name])]
+    .join(' ')
+    .toLowerCase()
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word))
+}
+
+/** Id guru yang nilainya bertambah sejak data sebelumnya (semester sama), untuk disorot saat halaman terbuka. */
+export function freshTeachers(before, after) {
+  if (!before || before.term.id !== after.term.id) return []
+  const total = (teacher) => teacher.items.reduce((sum, item) => sum + item.collected, 0)
+  const old = new Map(before.teachers.map((t) => [t.id, total(t)]))
+  return after.teachers.filter((t) => t.id && total(t) > (old.get(t.id) ?? 0)).map((t) => t.id)
+}
+
+/** Hitung mundur ke tanggal rapor ("YYYY-MM-DD"), dihitung per hari kalender; kosong jika sudah lewat. */
+export function countdownText(reportDate, now) {
+  if (!reportDate) return ''
+  const [year, month, day] = reportDate.split('-').map(Number)
+  const days = Math.round(
+    (Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) /
+      86400000,
+  )
+  if (days < 0) return ''
+  if (days === 0) return 'Rapor dibagikan hari ini'
+  return days === 1 ? 'Rapor dibagikan besok' : `${days} hari lagi rapor dibagikan`
 }
 
 /** Kekurangan satu mapel-kelas, mis. "belum dikumpulkan" atau "kurang 2 siswa". */

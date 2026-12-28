@@ -1,5 +1,7 @@
 """Pengumpulan Nilai (RPT-J05)."""
 
+from datetime import date
+
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -59,7 +61,9 @@ class CollectionTests(RaporFixture, APITestCase):
         for user in (self.guru, self.wali):
             self.client.force_authenticate(user)
             self.assertEqual(self.client.get(reverse("rpt-collection")).status_code, 403)
-        self.load(self.admin)
+        self.term.report_date = date(2026, 6, 20)
+        self.term.save()
+        self.assertEqual(self.load(self.admin)["report_date"], date(2026, 6, 20))
 
     def test_each_teacher_of_a_team_is_counted_separately(self):
         self.grade(self.ani, self.mtk, "form", self.guru)

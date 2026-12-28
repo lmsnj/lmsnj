@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  collectedPercent,
   collectionCounts,
   collectionCsvRows,
   collectionRows,
   collectionShareText,
+  countdownText,
   defaultGrades,
+  freshTeachers,
   itemText,
+  matchesSearch,
 } from './gradeCollection.js'
 
 const item = (grade, name, collected, missing) => ({
@@ -55,4 +59,37 @@ test('teks WhatsApp: kelas digabung per mapel, mapel tanpa guru tidak ikut', () 
   assert.match(text, /Sudah: 1 guru \| Sebagian: 1 \| Belum: 1/)
   assert.match(text, /1\. Cici: Matematika \(X TKJ, XI TKJ\)/)
   assert.doesNotMatch(text, /Belum ada guru/)
+})
+
+test('persen tidak dibulatkan menjadi 100 sebelum lengkap', () => {
+  assert.equal(collectedPercent({ collected: 999, expected: 1000 }), 99)
+  assert.equal(collectedPercent({ collected: 5, expected: 5 }), 100)
+  assert.equal(collectedPercent({ collected: 0, expected: 0 }), 0)
+})
+
+test('pencarian guru, mapel, dan kelas', () => {
+  const row = data.teachers[1]
+  assert.equal(matchesSearch(row, ''), true)
+  assert.equal(matchesSearch(row, 'budi'), true)
+  assert.equal(matchesSearch(row, 'matematika xi rpl'), true)
+  assert.equal(matchesSearch(row, 'budi tkj'), false)
+})
+
+test('guru yang baru mengumpulkan disorot, tidak saat pertama dibuka atau ganti semester', () => {
+  const before = { term: { id: 1 }, teachers: data.teachers }
+  const teachers = data.teachers.map((t) =>
+    t.id === 3 ? { ...t, items: [item('X', 'X TKJ', 1, [])] } : t,
+  )
+  assert.deepEqual(freshTeachers(before, { term: { id: 1 }, teachers }), [3])
+  assert.deepEqual(freshTeachers(null, { term: { id: 1 }, teachers }), [])
+  assert.deepEqual(freshTeachers(before, { term: { id: 2 }, teachers }), [])
+})
+
+test('hitung mundur memakai hari kalender', () => {
+  const night = new Date(2026, 11, 28, 23, 30)
+  assert.equal(countdownText('2026-12-30', night), '2 hari lagi rapor dibagikan')
+  assert.equal(countdownText('2026-12-29', night), 'Rapor dibagikan besok')
+  assert.equal(countdownText('2026-12-28', night), 'Rapor dibagikan hari ini')
+  assert.equal(countdownText('2026-12-27', night), '')
+  assert.equal(countdownText(null, night), '')
 })
