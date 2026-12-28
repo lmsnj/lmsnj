@@ -10,7 +10,7 @@ import useAuth from '../../../hooks/useAuth'
 import useFetch from '../../../hooks/useFetch'
 import { getErrorMessage } from '../../../utils/errors'
 import { saveBlob } from '../../../utils/media'
-import { gradeFormRuleText } from '../../../utils/rapor'
+import { formScoreNote, gradeFormRuleText } from '../../../utils/rapor'
 import { isAdminRole } from '../../../utils/constants'
 
 function Step({ number, title, children }) {
@@ -27,7 +27,7 @@ function Step({ number, title, children }) {
   )
 }
 
-function SheetResult({ item, saved }) {
+function SheetResult({ item, saved, averaged }) {
   if (item.locked)
     return (
       <li className="px-3 py-2">
@@ -35,6 +35,8 @@ function SheetResult({ item, saved }) {
       </li>
     )
   const pending = item.incomplete.length
+  const combined = item.scores.filter((row) => row.others.length).length
+  const typed = item.scores.filter((row) => row.typed).length
   return (
     <li className="px-3 py-2">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -45,13 +47,30 @@ function SheetResult({ item, saved }) {
         {pending > 0 && <span className="text-red-700">{pending} belum lengkap</span>}
         {item.empty > 0 && <span className="text-slate-500">{item.empty} masih kosong</span>}
       </p>
+      {combined > 0 && (
+        <p className="mt-1 text-amber-800">
+          {averaged
+            ? `${combined} siswa juga dinilai guru lain: nilai rapornya rata-rata.`
+            : `${combined} siswa sudah dinilai guru: nilai Anda menggantikannya.`}
+        </p>
+      )}
+      {typed > 0 && (
+        <p className="mt-1 text-amber-800">
+          {typed} nilai yang diketik langsung di tabel {saved ? 'sudah' : 'akan'} diganti.
+        </p>
+      )}
       {item.scores.length > 0 && (
         <details className="mt-1">
           <summary className="cursor-pointer text-slate-600">Lihat nilai akhir</summary>
           <ul className="mt-1 grid gap-x-6 sm:grid-cols-2">
             {item.scores.map((row, index) => (
               <li key={index} className="flex justify-between gap-3">
-                <span className="truncate">{row.name}</span>
+                <span className="min-w-0">
+                  {row.name}
+                  <span className="block text-xs text-slate-500">
+                    {formScoreNote(row, averaged)}
+                  </span>
+                </span>
                 <b>{row.score}</b>
               </li>
             ))}
@@ -191,7 +210,7 @@ export default function GradeFormModal({ term, onClose, onSaved }) {
                       </span>
                     </span>
                     <span className="text-slate-600">
-                      {s.from_form} dari {s.students} siswa lewat form
+                      {s.from_form} dari {s.students} siswa sudah Anda isi lewat form
                     </span>
                   </li>
                 ))}
@@ -221,7 +240,8 @@ export default function GradeFormModal({ term, onClose, onSaved }) {
             </label>
             <p className="text-xs text-slate-500">
               Siswa yang nilainya belum lengkap dilewati, tidak dihitung 0. Boleh diunggah
-              berkali-kali.
+              berkali-kali. Mapel yang diajar lebih dari satu guru: jika semua mengisi, nilai rapor
+              adalah rata-ratanya; jika hanya satu yang mengisi, nilainya yang dipakai.
             </p>
             {errors.length > 0 && (
               <Alert type="error">
@@ -236,7 +256,12 @@ export default function GradeFormModal({ term, onClose, onSaved }) {
             {result && (
               <ul className="divide-y divide-slate-100 rounded-lg text-sm ring-1 ring-slate-200">
                 {result.sheets.map((item) => (
-                  <SheetResult key={item.sheet} item={item} saved={!result.dry_run} />
+                  <SheetResult
+                    key={item.sheet}
+                    item={item}
+                    saved={!result.dry_run}
+                    averaged={result.averaged}
+                  />
                 ))}
               </ul>
             )}

@@ -1,7 +1,9 @@
 import io
 from datetime import datetime
 from decimal import Decimal
+from importlib import import_module
 
+from django.apps import apps
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
 from django.urls import reverse
@@ -15,7 +17,7 @@ from apps.assessments.models import Assessment, Attempt, Question
 from apps.school_settings.models import SchoolSetting
 
 from .. import grade_form, services, validation
-from ..models import ClassMember, ReportGrade, ReportState, ReportStatus, Student
+from ..models import ClassMember, ReportGrade, ReportState, ReportStatus, Student, TeacherScore
 from .helpers import RaporFixture, make_user
 
 RULES = {"formative": 30, "sts": 30, "sas": 40, "max_score": 98, "sas_min": 0, "sts_required": True}
@@ -48,7 +50,7 @@ class PureTests(SimpleTestCase):
                 grade_form.parse_number(bad)
 
 
-class GradeFormTests(RaporFixture, APITestCase):
+class GradeFormBase(RaporFixture, APITestCase):
     def setUp(self):
         self.make_base()
         services.create_starters(self.school)
@@ -84,6 +86,8 @@ class GradeFormTests(RaporFixture, APITestCase):
     def score(self, student):
         return ReportGrade.objects.filter(student=student, curriculum=self.pai).first()
 
+
+class GradeFormTests(GradeFormBase):
     def test_teacher_gets_only_own_subjects_with_original_sas(self):
         res = self.client.get(reverse("rpt-grade-form"))
         self.assertEqual([s["name"] for s in res.data["subjects"]], ["Pendidikan Agama"])
@@ -224,3 +228,75 @@ class GradeFormTests(RaporFixture, APITestCase):
         codes = [i["code"].split(":")[0] for i in validation.check(self.group, self.term)]
         self.assertNotIn("above_max", codes)
         self.assertNotIn("overridden", codes)
+
+
+class TwoTeacherTests(GradeFormBase):
+    """Mapel dengan dua guru (RPT-C09): guru1 di struktur kurikulum, guru2 pengampu di kelas LMS."""
+
+    def setUp(self):
+        super().setUp()
+        TeachingAssignment.objects.create(
+            teacher=self.other_teacher, subject=self.pai.subject, classroom=self.classroom
+        )
+
+    def fill(self, teacher, value, rows=(8,), dry_run=False):
+        """Semua komponen = `value`, jadi nilai akhirnya juga `value`."""
+        self.client.force_authenticate(teacher)
+        workbook = self.download(subject=self.pai.subject_id)
+        for row in rows:
+            for column in "CLM":
+                workbook["X-RPL PAI"][f"{column}{row}"] = value
+        res = self.upload(workbook, dry_run)
+        self.assertEqual(res.status_code, 200, res.data)
+        return res.data["sheets"][0]["scores"]
+
+    def test_average_when_both_fill_and_single_score_when_one_fills(self):
+        self.fill(self.guru, 80, rows=(8, 9))
+        self.assertEqual(self.score(self.students[0]).score, 80)
+        preview = self.fill(self.other_teacher, 91, dry_run=True)[0]
+        self.assertEqual((preview["score"], preview["own"]), (86, 91))  # 85,5 -> 86
+        self.assertEqual(preview["others"], [{"teacher": "Guru1", "score": 80}])
+        self.assertEqual(self.score(self.students[0]).score, 80)  # periksa saja
+        self.fill(self.other_teacher, 91)
+        self.assertEqual(self.score(self.students[0]).score, 86)
+        self.assertEqual(self.score(self.students[1]).score, 80)  # hanya guru1
+        self.fill(self.other_teacher, 70)  # unggah ulang mengganti nilainya sendiri
+        self.assertEqual(self.score(self.students[0]).score, 75)
+        res = self.client.get(reverse("rpt-grade-form"))
+        counts = {s["id"]: s["from_form"] for s in res.data["subjects"]}
+        self.assertEqual(counts[self.pai.subject_id], 1)  # isian guru2 saja
+
+    def save_cell(self, **record):
+        res = self.client.put(
+            reverse("rpt-grades"),
+            {"class_group": self.group.id, "term": self.term.id,
+             "records": [{"student": self.students[0].id, "curriculum": self.pai.id, **record}]},
+            format="json",
+        )  # fmt: skip
+        self.assertEqual(res.status_code, 200, res.data)
+
+    def test_clearing_removes_teacher_scores_and_typed_score_is_final(self):
+        self.fill(self.guru, 80)
+        self.fill(self.other_teacher, 90)
+        self.save_cell(score=88)
+        self.assertEqual(self.score(self.students[0]).score, 88)
+        self.client.force_authenticate(self.guru)
+        typed = self.fill(self.guru, 80, dry_run=True)[0]["typed"]
+        self.assertEqual(typed, {"by": "Guru2", "score": 88})
+        self.save_cell(score=None)
+        self.assertFalse(TeacherScore.objects.exists())
+        self.fill(self.other_teacher, 90)
+        self.assertEqual(self.score(self.students[0]).score, 90)
+
+    def test_migration_keeps_scores_uploaded_before_the_table_existed(self):
+        self.fill(self.guru, 80)
+        TeacherScore.objects.all().delete()
+        import_module("apps.rapor.migrations.0015_nilai_per_guru").copy_form_scores(apps, None)
+        self.fill(self.other_teacher, 90)
+        self.assertEqual(self.score(self.students[0]).score, 85)
+
+    def test_admin_upload_is_final(self):
+        self.fill(self.guru, 80)
+        self.fill(self.admin, 95)
+        self.assertEqual(self.score(self.students[0]).score, 95)
+        self.assertFalse(TeacherScore.objects.exists())

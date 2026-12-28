@@ -469,6 +469,14 @@ test('Form Nilai Guru: keterangan nilai, aturan, dan guru per mapel', () => {
   const rules = { formative: 30, sts: 30, sas: 40, max_score: 98, sts_required: true }
   assert.match(rapor.gradeFormRuleText(rules), /paling tinggi 98\.$/)
   assert.match(rapor.gradeFormRuleText({ ...rules, sts_required: false }), /STS boleh kosong/)
+  const row = { own: 78, others: [{ teacher: 'Siti', score: 82 }], typed: null }
+  assert.equal(rapor.formScoreNote(row, true), 'rata-rata: Anda 78, Siti 82')
+  assert.equal(rapor.formScoreNote(row, false), 'mengganti Siti 82')
+  assert.equal(
+    rapor.formScoreNote({ own: 78, others: [], typed: { score: 90, by: 'Siti' } }, true),
+    'mengganti nilai di tabel 90 (Siti)',
+  )
+  assert.equal(rapor.formScoreNote({ own: 78, others: [], typed: null }, true), '')
   assert.deepEqual(rapor.subjectTeacherText({ teachers: ['A'], lms_teachers: ['B'], missing: 2 }), {
     text: 'A, B (kelas LMS)',
     warning: '2 kelas belum ada guru',

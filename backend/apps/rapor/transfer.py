@@ -19,7 +19,7 @@ FORMAT = "rapor-transfer-1"
 MODEL_NAMES = [
     "SchoolProfile", "Signatory", "AcademicTerm", "Program", "SubjectGroup", "Predicate", "Extracurricular",
     "PrintTemplate", "Student", "ClassGroup", "ClassMember", "Curriculum", "DescriptionBank", "ReportGrade",
-    "GradeHistory", "SemesterRecord", "StudentExtra", "ReportStatus", "ReportArchive", "PklObjective",
+    "TeacherScore", "GradeHistory", "SemesterRecord", "StudentExtra", "ReportStatus", "ReportArchive", "PklObjective",
     "PklDescription", "PklPlacement", "PklGrade", "Graduation", "Promotion", "ConversionRule", "SignatureImage",
     "DocumentIssue", "AuditLog",
 ]  # fmt: skip

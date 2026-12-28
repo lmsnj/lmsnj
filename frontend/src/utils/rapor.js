@@ -265,6 +265,18 @@ export function subjectTeacherText(row) {
   return { text: names.join(', '), warning: missing }
 }
 
+// Rincian satu baris hasil Form Nilai Guru bila ada nilai guru lain / nilai yang diketik di tabel ('' = tidak ada).
+export function formScoreNote(row, averaged) {
+  const others = row.others.map((o) => `${o.teacher} ${o.score}`).join(', ')
+  const notes = []
+  if (others) notes.push(averaged ? `rata-rata: Anda ${row.own}, ${others}` : `mengganti ${others}`)
+  if (row.typed)
+    notes.push(
+      `mengganti nilai di tabel ${row.typed.score}${row.typed.by ? ` (${row.typed.by})` : ''}`,
+    )
+  return notes.join('; ')
+}
+
 // Aturan pengolahan Form Nilai Guru dalam satu kalimat.
 export function gradeFormRuleText(rules) {
   const sts = rules.sts_required ? '' : ' STS boleh kosong.'

@@ -6,10 +6,13 @@
 - Nilai akhir = bobot formatif / STS / SAS (Pengaturan Pembelajaran > Penilaian), dibatasi nilai tertinggi. Saat diunggah
   nilai akhir DIHITUNG ULANG di server dari isian guru; kolom N.A di file tidak dipercaya.
 - Baris yang belum lengkap dilewati dan dilaporkan, tidak pernah dihitung 0 dan tidak menghapus nilai yang sudah ada.
+- Mapel dengan beberapa guru (RPT-C09): nilai akhir tiap guru disimpan sendiri (`TeacherScore`), nilai rapor =
+  rata-rata guru yang mengisi. Unggahan admin = nilai akhir langsung, menggantikan nilai para guru.
 - Hanya nilai akhir yang disimpan; rincian formatif, STS, dan softskill tetap di file guru.
 """
 
 import io
+from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import transaction
@@ -24,7 +27,7 @@ from apps.common.excel import open_workbook
 from apps.school_settings.services import SettingReader
 
 from . import access, grades, locks
-from .models import ClassGroup, GradeSource, ReportGrade
+from .models import ClassGroup, GradeSource, ReportGrade, TeacherScore
 
 MARK = "FORM-NILAI-RAPOR"
 FIRST_ROW = 8
@@ -141,6 +144,10 @@ def overview(user, school, term):
         counts = filled.setdefault((group_id, curriculum_id), [0, 0])
         counts[0] += 1
         counts[1] += source == GradeSource.FORM
+    own = None  # guru melihat jumlah isiannya sendiri, bukan isian guru lain di mapel yang sama
+    if not access.is_operator(user):
+        rows = TeacherScore.objects.filter(school=school, teacher=user, grade__term=term)
+        own = Counter(rows.values_list("grade__class_group_id", "grade__curriculum_id"))
     sizes, subjects = {}, {}
     for group, curriculum in pairs:
         if group.id not in sizes:
@@ -151,6 +158,8 @@ def overview(user, school, term):
              "from_form": 0, "class_groups": []},
         )  # fmt: skip
         graded, from_form = filled.get((group.id, curriculum.id), (0, 0))
+        if own is not None:
+            from_form = own[(group.id, curriculum.id)]
         item["students"] += sizes[group.id]
         item["graded"] += graded
         item["from_form"] += from_form
@@ -232,6 +241,8 @@ def _guide(sheet, rules):
         "8. Simpan file ini (format .xlsx), lalu unggah di LMS: menu Rapor > Nilai > Form Nilai Guru.",
         "9. Jika kolom SAS atau N.A tampak kosong, klik “Enable Editing / Aktifkan Pengeditan” di bagian atas Excel.",
         "10. Boleh diunggah berkali-kali. Simpan file Anda, karena LMS hanya menyimpan nilai akhirnya.",
+        "11. Mapel diajar lebih dari satu guru: setiap guru mengisi formnya sendiri. Jika semua mengisi, nilai rapor = "
+        "rata-rata N.A mereka; jika hanya satu yang mengisi, nilainya yang dipakai.",
     ]
     for index, line in enumerate(lines, start=1):
         cell = sheet.cell(index if index == 1 else index + 1, 1, line)
@@ -395,6 +406,26 @@ def build(user, school, term, subject_id=None):
 # --- Unggah ---
 
 
+def _existing(group, curriculum, term, user):
+    """{siswa: (nilai form guru lain, nilai yang diketik orang lain di tabel atau None)} sebelum disimpan."""
+    result = {}
+    for grade in (
+        ReportGrade.objects.filter(term=term, curriculum=curriculum)
+        .select_related("updated_by")
+        .prefetch_related("teacher_scores__teacher")
+    ):
+        others = [
+            {"teacher": t.teacher.full_name, "score": t.score}
+            for t in grade.teacher_scores.all()
+            if t.teacher_id != user.id
+        ]
+        typed = None
+        if grade.source == GradeSource.MANUAL and grade.score is not None and grade.updated_by_id != user.id:
+            typed = {"by": grade.updated_by.full_name if grade.updated_by else "", "score": grade.score}
+        result[grade.student_id] = (others, typed)
+    return result
+
+
 def _parse_mark(value):
     parts = str(value or "").split("|")
     if len(parts) != 4 or parts[0] != MARK or not all(p.isdigit() for p in parts[1:]):
@@ -428,6 +459,7 @@ def _read_row(values, rules):
 def run_import(user, school, term, file, dry_run):
     """Periksa / simpan semua lembar. Satu isian salah = tidak ada yang disimpan; baris belum lengkap dilewati."""
     allowed = {(g.id, c.id): (g, c) for g, c in editable_sheets(user, school, term)}
+    averaged = not access.is_operator(user)
     rules = rules_for(school)
     workbook = open_workbook(file)
     errors, report, saves, seen = [], [], [], set()
@@ -455,6 +487,7 @@ def run_import(user, school, term, file, dry_run):
             item["locked"] = True
             continue
         members = {m.student_id: m.student for m in grades.members_of(group, term)}
+        existing = _existing(group, curriculum, term, user)
         found, records = set(), []
         for number, values in enumerate(rows[FIRST_ROW - 1 :], start=FIRST_ROW):
             values = [*values, *[None] * (SAS_REMEDIAL - len(values))]
@@ -485,7 +518,13 @@ def run_import(user, school, term, file, dry_run):
                 item["incomplete"].append(f"{name} ({', '.join(missing)})")
             else:
                 item["ready"] += 1
-                item["scores"].append({"name": name, "score": score})
+                others, typed = existing.get(student_id, ([], None))
+                combined = (
+                    grades.combined_score([score, *(o["score"] for o in others)]) if averaged else score
+                )
+                item["scores"].append(
+                    {"name": name, "score": combined, "own": score, "others": others, "typed": typed}
+                )
                 records.append(
                     {"student": student_id, "curriculum": curriculum.id, "score": score,
                      "source": GradeSource.FORM}
@@ -502,4 +541,9 @@ def run_import(user, school, term, file, dry_run):
             for group, curriculum, records in saves:
                 if records:
                     grades.save_records(group, term, {curriculum.id: curriculum}, records, user)
-    return {"dry_run": dry_run, "ready": sum(i["ready"] for i in report), "sheets": report}
+    return {
+        "dry_run": dry_run,
+        "averaged": averaged,
+        "ready": sum(i["ready"] for i in report),
+        "sheets": report,
+    }

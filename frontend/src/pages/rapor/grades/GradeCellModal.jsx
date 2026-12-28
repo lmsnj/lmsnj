@@ -51,6 +51,11 @@ export default function GradeCellModal({ student, curriculum, cell, onClose, onS
         {cell.source === 'import' && <Badge>Dari impor Excel</Badge>}
         {cell.predicate && <Badge color="green">{cell.predicate}</Badge>}
       </div>
+      {cell.teacher_scores?.length > 1 && (
+        <p className="text-sm text-slate-600">
+          Rata-rata dari {cell.teacher_scores.map((t) => `${t.teacher} ${t.score}`).join(', ')}
+        </p>
+      )}
       <TextField
         label="Nilai akhir (0-100)"
         inputMode="numeric"

@@ -30,7 +30,7 @@ from rest_framework.exceptions import ValidationError
 from apps.assessments.models import Assessment, Attempt, Question
 from apps.assessments.results import final_result
 
-from . import locks, services
+from . import access, locks, services
 from .models import (
     LEFT_STATUSES,
     AuditLog,
@@ -42,6 +42,7 @@ from .models import (
     ReportGrade,
     ReportStatus,
     SchoolProfile,
+    TeacherScore,
 )
 
 # Alasan perubahan nilai di riwayat (RPT-G05). "remedial" dicatat sendiri oleh `_record_remedial`.
@@ -378,7 +379,7 @@ def sheet(class_group, term, curricula, version="murni"):
         (g.student_id, g.curriculum_id): g
         for g in ReportGrade.objects.filter(
             term=term, student__in=[m.student for m in members], curriculum__in=curricula
-        )
+        ).prefetch_related("teacher_scores__teacher")
     }
     texts, predicates = description_lookup(class_group, term)
     official_version = version == "resmi"
@@ -400,6 +401,12 @@ def sheet(class_group, term, curricula, version="murni"):
                 "lms_score": grade.lms_score if grade else None,
                 "source": grade.source if grade else None,
                 "is_overridden": bool(grade and grade.is_overridden),
+                # rincian per guru hanya berlaku selama nilainya memang berasal dari form
+                "teacher_scores": (
+                    [{"teacher": t.teacher.full_name, "score": t.score} for t in grade.teacher_scores.all()]
+                    if grade and grade.source == GradeSource.FORM
+                    else []
+                ),
                 "predicate": shown.name if shown else "",
                 "description": off_description if official_version else description,
                 "description_edited": bool(grade and grade.description_edited),
@@ -427,12 +434,30 @@ def sheet(class_group, term, curricula, version="murni"):
     return students, predicates
 
 
+def combined_score(scores):
+    """Nilai rapor dari nilai beberapa guru: rata-rata yang mengisi (satu guru = nilainya sendiri)."""
+    return round_score(Decimal(sum(scores)) / len(scores))
+
+
+def _form_score(grade, score, user):
+    """Simpan nilai form milik `user`, kembalikan nilai rapornya. Unggahan admin = nilai akhir langsung."""
+    if access.is_operator(user):
+        grade.teacher_scores.all().delete()
+        return score
+    TeacherScore.objects.update_or_create(
+        grade=grade, teacher=user, defaults={"school_id": grade.school_id, "score": score}
+    )
+    return combined_score(list(grade.teacher_scores.values_list("score", flat=True)))
+
+
 def save_records(class_group, term, curricula_by_id, records, user):
     """records: [{student, curriculum, score?, description?, reset?}] (semua atau tidak sama sekali).
 
     - score: bilangan bulat 0-100 atau null (kosongkan). Berbeda dari nilai LMS = ditandai diubah manual.
     - description: teks = disimpan sebagai editan guru; null/"" = kembali ke deskripsi otomatis.
     - reset: true = kembalikan nilai ke hasil tarik LMS terakhir.
+    - source "form": score = nilai dari guru ini; yang disimpan = rata-rata semua guru yang mengisi (RPT-C09).
+      Mengosongkan nilai atau reset ikut menghapus nilai per guru; nilai yang diketik di tabel = nilai akhir.
     """
     locks.ensure_editable(class_group, term)
     member_ids = {m.student_id for m in members_of(class_group, term)}
@@ -470,6 +495,8 @@ def save_records(class_group, term, curricula_by_id, records, user):
                 defaults={"school": class_group.school, "class_group": class_group},
             )
             old = grade.score
+            if record.get("reset") or ("score" in record and record["score"] in (None, "")):
+                grade.teacher_scores.all().delete()
             if record.get("reset"):
                 grade.score = grade.lms_score
                 grade.is_overridden = False
@@ -480,6 +507,7 @@ def save_records(class_group, term, curricula_by_id, records, user):
                 if record.get("source") == GradeSource.FORM:
                     # nilai olahan guru: tarik ulang dari LMS tidak boleh menimpanya, walau angkanya kebetulan sama
                     grade.is_overridden, grade.source = True, GradeSource.FORM
+                    grade.score = _form_score(grade, score, user)
                 elif grade.lms_score is not None and score == grade.lms_score:
                     grade.is_overridden, grade.source = False, GradeSource.LMS
                 else:

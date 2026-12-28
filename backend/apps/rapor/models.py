@@ -532,6 +532,33 @@ class ReportGrade(models.Model):
         ]
 
 
+class TeacherScore(models.Model):
+    """Nilai akhir dari Form Nilai Guru, satu per guru (RPT-C09). Mapel yang diajar beberapa guru: nilai rapor
+    (`ReportGrade.score`) = rata-rata baris ini, jadi guru yang belum mengisi tidak ikut dihitung."""
+
+    school = models.ForeignKey(
+        "schools.School", verbose_name="sekolah", on_delete=models.CASCADE, related_name="rpt_teacher_scores"
+    )
+    grade = models.ForeignKey(
+        ReportGrade, verbose_name="nilai rapor", on_delete=models.CASCADE, related_name="teacher_scores"
+    )
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="guru", on_delete=models.CASCADE, related_name="+"
+    )
+    score = models.PositiveSmallIntegerField("nilai akhir", validators=[MaxValueValidator(100)])
+    updated_at = models.DateTimeField("diubah", auto_now=True)
+
+    class Meta:
+        db_table = "rpt_teacher_score"
+        verbose_name = "nilai per guru"
+        verbose_name_plural = "nilai per guru"
+        ordering = ["teacher__full_name", "id"]
+        constraints = [models.UniqueConstraint(fields=["grade", "teacher"], name="rpt_unique_teacher_score")]
+
+    def __str__(self):
+        return f"{self.grade} - {self.teacher}: {self.score}"
+
+
 # --- Tahap 2: data wali kelas, finalisasi, cetak, riwayat nilai -----------------------------------------
 
 

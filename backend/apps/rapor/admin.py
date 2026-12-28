@@ -55,6 +55,7 @@ for model in (
     models.ReportStatus,
     models.PrintTemplate,
     models.GradeHistory,
+    models.TeacherScore,
 ):
     admin.site.register(model)
 
