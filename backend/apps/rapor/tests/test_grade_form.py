@@ -98,6 +98,20 @@ class GradeFormTests(GradeFormBase):
         self.assertEqual([sheet[f"B{r}"].value for r in (8, 9, 10)], ["Ani", "Budi", "Cici"])
         self.assertEqual((sheet["T8"].value, sheet["T9"].value), (100, None))
 
+    def test_form_explains_hardskill_and_softskill(self):
+        workbook = self.download()
+        guide = " ".join(str(c.value) for (c,) in workbook["Petunjuk"].iter_rows(max_col=1) if c.value)
+        for text in (
+            "Formatif Hardskill 1-8",
+            "A = Disiplin",
+            "5 = sangat baik",
+            "Softskill boleh dikosongkan",
+        ):
+            self.assertIn(text, guide)
+        sheet = workbook["X-RPL PAI"]
+        self.assertEqual(sheet["O7"].value, "A\nDisiplin")
+        self.assertEqual(sheet["S7"].value, "RERATA")
+
     def make_exam(self, title="SAS Genap Pendidikan Agama"):
         assignment, _ = TeachingAssignment.objects.get_or_create(
             teacher=self.guru, subject=self.pai.subject, classroom=self.classroom

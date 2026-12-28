@@ -223,6 +223,17 @@ export default function GradeFormModal({ term, onClose, onSaved }) {
               (kolom T); yang kosong diketik sendiri. Jika kolom SAS tampak kosong, klik Enable
               Editing di Excel. {gradeFormRuleText(overview.data.rules)}
             </p>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
+              <li>
+                <b>Formatif Hardskill 1–8</b>: nilai 0–100 dari tugas, praktik, atau ulangan harian.
+                Isi sebanyak penilaian yang ada, minimal satu.
+              </li>
+              <li>
+                <b>Softskill</b> (sikap): angka 1–5. A = Disiplin, B = Tanggung jawab, C = Kerja
+                sama, D = Komunikasi &amp; sopan santun. 5 = sangat baik, 4 = baik, 3 = cukup, 2 =
+                kurang, 1 = sangat kurang. Boleh dikosongkan, tidak dihitung dalam nilai rapor.
+              </li>
+            </ul>
           </Step>
           <Step number={3} title="Unggah lagi">
             <label className="block text-sm">

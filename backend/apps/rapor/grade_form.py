@@ -34,6 +34,8 @@ FIRST_ROW = 8
 FORMATIVE = range(3, 11)  # kolom C-J
 AVERAGE, STS, SAS, FINAL = 11, 12, 13, 14  # K, L, M, N
 SOFTSKILL = range(15, 19)  # O-R
+SOFTSKILL_ASPECTS = ["Disiplin", "Tanggung jawab", "Kerja sama", "Komunikasi & sopan santun"]  # A-D
+SOFTSKILL_SCALE = "5 = sangat baik, 4 = baik, 3 = cukup, 2 = kurang, 1 = sangat kurang"
 SOFTSKILL_AVERAGE, SAS_ORIGINAL, STUDENT_ID = 19, 20, 21  # S, T, U (tersembunyi)
 # V: sengaja di belakang kolom tersembunyi agar form yang sudah diunduh guru sebelum kolom ini ada tetap bisa diunggah.
 SAS_REMEDIAL = 22
@@ -227,6 +229,7 @@ def _guide(sheet, rules):
         if rules["sts_required"]
         else "Jika STS tidak ada, kosongkan: bobotnya dibagi ke formatif dan SAS."
     )
+    aspects = ", ".join(f"{letter} = {name}" for letter, name in zip("ABCD", SOFTSKILL_ASPECTS))
     lines = [
         "PETUNJUK PENGISIAN FORM NILAI RAPOR",
         "1. Isi kotak kuning saja: Formatif 1-8 (minimal satu), STS, dan Softskill. Nilai 0-100, Softskill 1-5.",
@@ -243,6 +246,11 @@ def _guide(sheet, rules):
         "10. Boleh diunggah berkali-kali. Simpan file Anda, karena LMS hanya menyimpan nilai akhirnya.",
         "11. Mapel diajar lebih dari satu guru: setiap guru mengisi formnya sendiri. Jika semua mengisi, nilai rapor = "
         "rata-rata N.A mereka; jika hanya satu yang mengisi, nilainya yang dipakai.",
+        "12. Formatif Hardskill 1-8 = nilai pengetahuan/keterampilan dari tugas, praktik, atau ulangan harian. Kolom 1 = "
+        "penilaian ke-1, dan seterusnya. Isi sebanyak penilaian yang ada; kolom yang kosong tidak dihitung 0.",
+        f"13. Softskill = sikap siswa, diisi ANGKA 1-5 (bukan huruf): {aspects}.",
+        f"14. Arti angka softskill: {SOFTSKILL_SCALE}.",
+        "15. Softskill boleh dikosongkan: tidak dihitung dalam N.A dan tidak disimpan di LMS (hanya di file Anda).",
     ]
     for index, line in enumerate(lines, start=1):
         cell = sheet.cell(index if index == 1 else index + 1, 1, line)
@@ -281,13 +289,16 @@ def _head(sheet, group, curriculum, term, teacher):
         sheet[area.split(":")[0]] = text
     for column, text in enumerate([*range(1, 9), "RERATA", "STS", "SAS"], start=3):
         sheet.cell(7, column, text)
-    for column, text in enumerate(["A", "B", "C", "D", "RERATA"], start=15):
+    for column, text in enumerate(
+        [*(f"{letter}\n{name}" for letter, name in zip("ABCD", SOFTSKILL_ASPECTS)), "RERATA"], start=15
+    ):
         sheet.cell(7, column, text)
     for row in (6, 7):
         for column in range(1, SAS_ORIGINAL + 1):
             cell = sheet.cell(row, column)
             cell.fill, cell.border, cell.alignment = HEADER, BORDER, CENTER
             cell.font = Font(bold=True, color="FFFFFF", size=10)
+    sheet.row_dimensions[7].height = 42  # nama aspek softskill sampai tiga baris
     sheet["V6"] = "SAS SETELAH REMEDIAL"
     for name in ("V6", "V7"):
         cell = sheet[name]
@@ -348,6 +359,8 @@ def _fill_sheet(sheet, group, curriculum, term, rules):
         )
         score.error, score.errorTitle = "Isi nilai 0 sampai 100.", "Nilai tidak sesuai"
         soft = DataValidation(type="whole", operator="between", formula1="1", formula2="5", allow_blank=True)
+        soft.promptTitle, soft.prompt = "Softskill 1-5 (boleh kosong)", SOFTSKILL_SCALE
+        soft.showInputMessage = True
         soft.error, soft.errorTitle = "Isi softskill 1 sampai 5.", "Nilai tidak sesuai"
         score.add(f"C{FIRST_ROW}:J{last}")
         score.add(f"L{FIRST_ROW}:M{last}")
@@ -364,6 +377,7 @@ def _fill_sheet(sheet, group, curriculum, term, rules):
             ),
         )
     widths = {1: 5, 2: 38, AVERAGE: 9, FINAL: 14, SOFTSKILL_AVERAGE: 9, SAS_ORIGINAL: 11}
+    widths.update(dict.fromkeys(SOFTSKILL, 12))
     for column in range(1, SAS_ORIGINAL + 1):
         sheet.column_dimensions[get_column_letter(column)].width = widths.get(column, 6)
     sheet.column_dimensions[get_column_letter(STUDENT_ID)].hidden = True
