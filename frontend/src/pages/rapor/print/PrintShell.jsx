@@ -6,6 +6,7 @@ import Button from '../../../components/Button'
 import Spinner from '../../../components/Spinner'
 import {
   COPY_WATERMARK,
+  footerCss,
   INTERNAL_WATERMARK,
   isLocalHost,
   needsInternalWatermark,
@@ -13,6 +14,7 @@ import {
   PAPER_SIZES,
   PRINT_VERSIONS,
   printVersion,
+  studentPageName,
 } from '../../../utils/rapor'
 
 const INTERNAL_MARK = {
@@ -30,6 +32,7 @@ const COPY_MARK = { text: COPY_WATERMARK, tone: 'text-slate-500/20' }
 // siswa berikutnya sedang dimuat (tombol Cetak ditahan).
 // `versionable` = tampilkan pilihan "Versi nilai" (?versi=resmi|murni, RPT-I04). Halaman pemanggil mengirim ?versi=
 // ke API; data versi murni (`data.version === 'murni'`) selalu dicetak bertanda air dokumen internal & tanpa QR.
+// `footerText(student)` (opsional) = teks footer di setiap lembar siswa itu + nomor halaman (RPT-G06).
 export default function PrintShell({
   title,
   data,
@@ -40,6 +43,7 @@ export default function PrintShell({
   toolbar = null,
   onePage = false,
   versionable = false,
+  footerText = null,
   draftNote = 'Rapor rombel ini belum Final (Status & Validasi), jadi hasil cetak bertanda DRAF. Cetak resmi setelah divalidasi Waka Kurikulum.',
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -95,6 +99,14 @@ export default function PrintShell({
   return (
     <div className="min-h-screen bg-slate-200 print:bg-white">
       {data && <style>{pageCss(data.template)}</style>}
+      {data && footerText && (
+        <style>
+          {footerCss(
+            shown.map((student) => ({ id: student.id, text: footerText(student) })),
+            data.template,
+          )}
+        </style>
+      )}
       <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm print:hidden">
         <div className="flex items-center gap-3">
           <button
@@ -228,12 +240,13 @@ export default function PrintShell({
               key={student.id}
               data-page={student.full_name}
               className="relative mx-auto bg-white shadow-md not-last:break-after-page print:mx-0 print:w-auto! print:p-0! print:shadow-none"
-              style={
-                margins && {
+              style={{
+                ...(margins && {
                   width: `${width}mm`,
                   padding: `${margins.top}mm ${margins.right}mm ${margins.bottom}mm ${margins.left}mm`,
-                }
-              }
+                }),
+                ...(footerText && { page: studentPageName(student.id) }),
+              }}
             >
               {draft && (
                 <>
@@ -256,6 +269,10 @@ export default function PrintShell({
               <div className="relative z-[1]">
                 {data.copy && <CopyNotice />}
                 {renderDocument(student)}
+                {/* Pratinjau saja; saat dicetak footer dibuat @page agar ada di setiap lembar. */}
+                {footerText && (
+                  <p className="mt-6 text-[8pt] text-black print:hidden">{footerText(student)}</p>
+                )}
               </div>
               {mark && <Watermark {...mark} place="absolute flex print:hidden" />}
             </div>

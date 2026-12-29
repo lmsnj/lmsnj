@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { myReportsApi } from '../../../api/rapor'
 import useFetch from '../../../hooks/useFetch'
+import { reportFooterText } from '../../../utils/rapor'
 import PrintShell from './PrintShell'
 import ReportDocument from './ReportDocument'
 
@@ -17,6 +18,7 @@ export default function MyReportPrintPage() {
       data={data}
       error={error}
       hideSelector
+      footerText={(student) => reportFooterText(data, student)}
       renderDocument={(student) => <ReportDocument data={data} student={student} />}
     />
   )

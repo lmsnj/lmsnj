@@ -24,6 +24,8 @@ import {
   pklPeriodText,
   formatReportScore,
   pageCss,
+  footerCss,
+  reportFooterText,
   noGroupsHint,
   mergedMajors,
   syncCountLines,
@@ -182,6 +184,18 @@ test('cetak rapor: @page & format nilai', () => {
   assert.equal(formatReportScore(88), '88')
   assert.equal(formatReportScore('85.50'), '85,5')
   assert.equal(formatReportScore(null), '-')
+})
+
+test('footer rapor: nama, semester, tahun pelajaran, halaman per siswa', () => {
+  const data = { semester_number: 3, term: { semester: 1, academic_year: '2026/2027' } }
+  assert.equal(
+    reportFooterText(data, { full_name: 'Ani' }),
+    'Ani  |  Semester 3 (Ganjil)  |  Tahun Pelajaran 2026/2027',
+  )
+  const css = footerCss([{ id: 7, text: 'A"b\\</style>' }], { margins: { bottom: 5 } })
+  assert.match(css, /@page siswa-7 \{ margin-bottom: 10mm; counter-increment: halaman-7;/)
+  assert.ok(css.includes('content: "A\\22 b\\5c \\3c /style>"'))
+  assert.match(css, /"Halaman : " counter\(halaman-7\)/)
 })
 
 test('ringkasan impor rapor lama', () => {

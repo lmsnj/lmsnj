@@ -312,6 +312,43 @@ export function pageCss(template) {
   return `@page { size: ${width}mm ${height}mm; margin: ${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm; }`
 }
 
+/** Teks footer rapor: nama siswa, semester, dan tahun pelajaran (RPT-G06). */
+export function reportFooterText(data, student) {
+  const { semester, academic_year: year } = data.term
+  return [
+    student.full_name,
+    `Semester ${data.semester_number} (${semester === 1 ? 'Ganjil' : 'Genap'})`,
+    `Tahun Pelajaran ${year}`,
+  ].join('  |  ')
+}
+
+/** Nama halaman CSS satu siswa (properti `page`), agar footer tiap siswa berbeda. */
+export const studentPageName = (id) => `siswa-${id}`
+
+// Teks bebas di dalam string CSS: tanda kutip, garis miring terbalik, dan "<" tidak boleh memutus CSS.
+const cssString = (text) =>
+  `"${String(text).replace(/["\\<\n\r]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `)}"`
+
+/**
+ * CSS footer cetak di SETIAP lembar: teks di kiri, "Halaman : N" di kanan (sama dengan Excel rapor sekolah).
+ * Penghitung halaman dibuat per siswa karena counter(page) bawaan terus berlanjut saat mencetak satu rombel.
+ * `items` = [{ id, text }].
+ */
+export function footerCss(items, template) {
+  const bottom = Math.max(template?.margins?.bottom ?? 15, 10) // footer butuh tempat minimal 10 mm
+  const box = 'font: 8pt Arial, Helvetica, sans-serif; color: #000; vertical-align: middle;'
+  return items
+    .map(({ id, text }) => {
+      const counter = `halaman-${id}`
+      return (
+        `@page ${studentPageName(id)} { margin-bottom: ${bottom}mm; counter-increment: ${counter}; ` +
+        `@bottom-left { content: ${cssString(text)}; ${box} width: 82%; text-align: left; } ` +
+        `@bottom-right { content: "Halaman : " counter(${counter}); ${box} width: 18%; text-align: right; } }`
+      )
+    })
+    .join('\n')
+}
+
 /** Nilai di rapor: bilangan bulat apa adanya, desimal dengan koma (85,5); kosong = "-". */
 export function formatReportScore(value) {
   if (value === null || value === undefined || value === '') return '-'
