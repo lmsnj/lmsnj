@@ -34,8 +34,31 @@ FIRST_ROW = 8
 FORMATIVE = range(3, 11)  # kolom C-J
 AVERAGE, STS, SAS, FINAL = 11, 12, 13, 14  # K, L, M, N
 SOFTSKILL = range(15, 19)  # O-R
-SOFTSKILL_ASPECTS = ["Disiplin", "Tanggung jawab", "Kerja sama", "Komunikasi & sopan santun"]  # A-D
-SOFTSKILL_SCALE = "5 = sangat baik, 4 = baik, 3 = cukup, 2 = kurang, 1 = sangat kurang"
+# Aspek A-D dan skala mengikuti "Ketentuan Pengisian Nilai Asesmen Peserta Didik" dari Waka Kurikulum (RPT-C11).
+SOFTSKILL_ASPECTS = [
+    ("Karakter Moral", "religius, rendah hati, sopan santun, hormat, peduli, toleransi"),
+    (
+        "Karakter Kerja",
+        "rajin, tekun, teliti, inovatif, bersungguh-sungguh, memiliki kualitas kerja atau berjiwa wirausaha",
+    ),
+    (
+        "Trilogi Santri",
+        "memperhatikan kewajiban fardhu 'ain, mawas diri dengan meninggalkan dosa-dosa besar, "
+        "berbudi luhur kepada Allah dan sesama",
+    ),
+    (
+        "Panca Kesadaran Santri",
+        "kesadaran beragama, berilmu, bermasyarakat, berbangsa dan bernegara, serta berorganisasi",
+    ),
+]
+SOFTSKILL_LEVELS = [  # skor 1-5
+    ("Sangat Kurang", "sering menunjukkan perilaku negatif, perlu pendampingan intensif"),
+    ("Kurang", "kurang tanggung jawab, sering perlu diingatkan"),
+    ("Cukup", "perlu diarahkan, tapi masih bisa mengikuti nilai-nilai dasar"),
+    ("Baik", "umumnya baik, sesekali perlu pengingat ringan"),
+    ("Sangat Baik", "selalu menunjukkan perilaku positif, konsisten, menjadi teladan"),
+]
+SOFTSKILL_SCALE = ", ".join(f"{score} = {SOFTSKILL_LEVELS[score - 1][0]}" for score in range(5, 0, -1))
 SOFTSKILL_AVERAGE, SAS_ORIGINAL, STUDENT_ID = 19, 20, 21  # S, T, U (tersembunyi)
 # V: sengaja di belakang kolom tersembunyi agar form yang sudah diunduh guru sebelum kolom ini ada tetap bisa diunggah.
 SAS_REMEDIAL = 22
@@ -200,6 +223,8 @@ def _formulas(row, rules):
             f"/({weights['formative']}+{weights['sas']}))"
         )
         needed, value = f'COUNT(C{row}:J{row})=0,M{row}=""', f'IF(L{row}="",{without},{full})'
+    soft = f"AVERAGE(O{row}:R{row})"
+    levels = ",".join(f'"{name}"' for name, _ in SOFTSKILL_LEVELS)
     return {
         AVERAGE: f'=IF(COUNT(C{row}:J{row})=0,"",AVERAGE(C{row}:J{row}))',
         SAS: processed,
@@ -207,7 +232,10 @@ def _formulas(row, rules):
             f'=IF(AND(COUNT(C{row}:J{row})=0,L{row}=""),"",'
             f'IF(OR({needed}),"{INCOMPLETE}",MIN({top},ROUND({value},0))))'
         ),
-        SOFTSKILL_AVERAGE: f'=IF(COUNT(O{row}:R{row})=0,"",AVERAGE(O{row}:R{row}))',
+        # mis. "4 (Baik)"; kategori = rerata dibulatkan. Kolom ini tidak dibaca saat unggah.
+        SOFTSKILL_AVERAGE: (
+            f'=IF(COUNT(O{row}:R{row})=0,"",ROUND({soft},2)&" ("&CHOOSE(ROUND({soft},0),{levels})&")")'
+        ),
     }
 
 
@@ -229,7 +257,6 @@ def _guide(sheet, rules):
         if rules["sts_required"]
         else "Jika STS tidak ada, kosongkan: bobotnya dibagi ke formatif dan SAS."
     )
-    aspects = ", ".join(f"{letter} = {name}" for letter, name in zip("ABCD", SOFTSKILL_ASPECTS))
     lines = [
         "PETUNJUK PENGISIAN FORM NILAI RAPOR",
         "1. Isi kotak kuning saja: Formatif 1-8 (minimal satu), STS, dan Softskill. Nilai 0-100, Softskill 1-5.",
@@ -248,8 +275,13 @@ def _guide(sheet, rules):
         "Jika semua mengisi, nilai rapor = rata-rata N.A mereka; jika hanya satu yang mengisi, nilainya yang dipakai.",
         "12. Formatif Hardskill 1-8 = nilai pengetahuan/keterampilan dari tugas, praktik, atau ulangan harian. Kolom 1 = "
         "penilaian ke-1, dan seterusnya. Isi sebanyak penilaian yang ada; kolom yang kosong tidak dihitung 0.",
-        f"13. Softskill = sikap siswa, diisi ANGKA 1-5 (bukan huruf): {aspects}.",
-        f"14. Arti angka softskill: {SOFTSKILL_SCALE}.",
+        "13. Softskill = sikap, kebiasaan, karakter santri, dan nilai kepesantrenan. Diisi ANGKA 1-5 (bukan huruf):",
+        *(f"      {letter} = {name}: {text}." for letter, (name, text) in zip("ABCD", SOFTSKILL_ASPECTS)),
+        "14. Arti angka softskill (rerata A-D dan kategorinya terisi otomatis):",
+        *(
+            f"      {score} = {name}: {text}."
+            for score, (name, text) in reversed(list(enumerate(SOFTSKILL_LEVELS, start=1)))
+        ),
         "15. Softskill boleh dikosongkan: tidak dihitung dalam N.A dan tidak disimpan di LMS (hanya di file Anda).",
     ]
     for index, line in enumerate(lines, start=1):
@@ -290,7 +322,7 @@ def _head(sheet, group, curriculum, term, teacher):
     for column, text in enumerate([*range(1, 9), "RERATA", "STS", "SAS"], start=3):
         sheet.cell(7, column, text)
     for column, text in enumerate(
-        [*(f"{letter}\n{name}" for letter, name in zip("ABCD", SOFTSKILL_ASPECTS)), "RERATA"], start=15
+        [*(f"{letter}\n{name}" for letter, (name, _) in zip("ABCD", SOFTSKILL_ASPECTS)), "RERATA"], start=15
     ):
         sheet.cell(7, column, text)
     for row in (6, 7):
@@ -352,7 +384,7 @@ def _fill_sheet(sheet, group, curriculum, term, rules):
             if editable or column == SAS:
                 cell.protection = Protection(locked=False)
             cell.fill = INPUT if editable else COMPUTED if column not in (1, 2) else PatternFill()
-            if column in (AVERAGE, SOFTSKILL_AVERAGE):
+            if column == AVERAGE:
                 cell.number_format = "0.0"
             if column == FINAL:
                 cell.font = Font(bold=True)
@@ -382,7 +414,7 @@ def _fill_sheet(sheet, group, curriculum, term, rules):
                 fill=PatternFill("solid", bgColor="FEE2E2"),
             ),
         )
-    widths = {1: 5, 2: 38, AVERAGE: 9, FINAL: 14, SOFTSKILL_AVERAGE: 9, SAS_ORIGINAL: 11}
+    widths = {1: 5, 2: 38, AVERAGE: 9, FINAL: 14, SOFTSKILL_AVERAGE: 20, SAS_ORIGINAL: 11}
     widths.update(dict.fromkeys(SOFTSKILL, 12))
     for column in range(1, SAS_ORIGINAL + 1):
         sheet.column_dimensions[get_column_letter(column)].width = widths.get(column, 6)

@@ -103,13 +103,17 @@ class GradeFormTests(GradeFormBase):
         guide = " ".join(str(c.value) for (c,) in workbook["Petunjuk"].iter_rows(max_col=1) if c.value)
         for text in (
             "Formatif Hardskill 1-8",
-            "A = Disiplin",
-            "5 = sangat baik",
+            "A = Karakter Moral: religius",
+            "D = Panca Kesadaran Santri",
+            "5 = Sangat Baik: selalu",
             "Softskill boleh dikosongkan",
         ):
             self.assertIn(text, guide)
         sheet = workbook["X-RPL PAI"]
-        self.assertEqual(sheet["O7"].value, "A\nDisiplin")
+        self.assertEqual(sheet["O7"].value, "A\nKarakter Moral")
+        self.assertIn(
+            'CHOOSE(ROUND(AVERAGE(O8:R8),0),"Sangat Kurang","Kurang","Cukup","Baik"', sheet["S8"].value
+        )
         self.assertEqual(sheet["S7"].value, "RERATA")
         self.assertEqual(sheet["C6"].value, "FORMATIF HARDSKILL (0-100)")
 
