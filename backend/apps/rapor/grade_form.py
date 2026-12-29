@@ -244,8 +244,8 @@ def _guide(sheet, rules):
         "8. Simpan file ini (format .xlsx), lalu unggah di LMS: menu Rapor > Nilai > Form Nilai Guru.",
         "9. Jika kolom SAS atau N.A tampak kosong, klik “Enable Editing / Aktifkan Pengeditan” di bagian atas Excel.",
         "10. Boleh diunggah berkali-kali. Simpan file Anda, karena LMS hanya menyimpan nilai akhirnya.",
-        "11. Mapel diajar lebih dari satu guru: setiap guru mengisi formnya sendiri. Jika semua mengisi, nilai rapor = "
-        "rata-rata N.A mereka; jika hanya satu yang mengisi, nilainya yang dipakai.",
+        "11. Mapel diampu 2 guru atau lebih: SEMUA guru boleh mengisi, masing-masing di formnya sendiri. "
+        "Jika semua mengisi, nilai rapor = rata-rata N.A mereka; jika hanya satu yang mengisi, nilainya yang dipakai.",
         "12. Formatif Hardskill 1-8 = nilai pengetahuan/keterampilan dari tugas, praktik, atau ulangan harian. Kolom 1 = "
         "penilaian ke-1, dan seterusnya. Isi sebanyak penilaian yang ada; kolom yang kosong tidak dihitung 0.",
         f"13. Softskill = sikap siswa, diisi ANGKA 1-5 (bukan huruf): {aspects}.",
@@ -323,6 +323,12 @@ def _fill_sheet(sheet, group, curriculum, term, rules):
     owners = access.owners_of(group, curriculum, access.class_teachers([group.classroom_id]))
     teacher = " / ".join(owner.full_name for owner in owners)
     _head(sheet, group, curriculum, term, teacher)
+    if len(owners) > 1:
+        sheet["A3"] = (
+            f"Mapel ini diampu {len(owners)} guru: SEMUA boleh mengisi, masing-masing di formnya sendiri. "
+            "Nilai rapor = rata-rata guru yang mengisi."
+        )
+        sheet["A3"].font = Font(bold=True, color="B45309")
     sheet.cell(1, STUDENT_ID, f"{MARK}|{group.id}|{curriculum.id}|{term.id}")
     members = grades.members_of(group, term)
     pulled = dict(

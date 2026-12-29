@@ -233,6 +233,11 @@ export default function GradeFormModal({ term, onClose, onSaved }) {
                 sama, D = Komunikasi &amp; sopan santun. 5 = sangat baik, 4 = baik, 3 = cukup, 2 =
                 kurang, 1 = sangat kurang. Boleh dikosongkan, tidak dihitung dalam nilai rapor.
               </li>
+              <li>
+                <b>Mapel diampu 2 guru atau lebih</b>: semua guru boleh mengisi, masing-masing di
+                formnya sendiri. Jika semua mengisi, nilai rapor adalah rata-ratanya; jika hanya
+                satu yang mengisi, nilainya yang dipakai.
+              </li>
             </ul>
           </Step>
           <Step number={3} title="Unggah lagi">
@@ -251,8 +256,7 @@ export default function GradeFormModal({ term, onClose, onSaved }) {
             </label>
             <p className="text-xs text-slate-500">
               Siswa yang nilainya belum lengkap dilewati, tidak dihitung 0. Boleh diunggah
-              berkali-kali. Mapel yang diajar lebih dari satu guru: jika semua mengisi, nilai rapor
-              adalah rata-ratanya; jika hanya satu yang mengisi, nilainya yang dipakai.
+              berkali-kali.
             </p>
             {errors.length > 0 && (
               <Alert type="error">

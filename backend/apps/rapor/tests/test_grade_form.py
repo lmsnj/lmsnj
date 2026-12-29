@@ -268,6 +268,13 @@ class TwoTeacherTests(GradeFormBase):
         self.assertEqual(res.status_code, 200, res.data)
         return res.data["sheets"][0]["scores"]
 
+    def test_sheet_says_every_teacher_may_fill(self):
+        sheet = self.download()["X-RPL PAI"]
+        self.assertIn("diampu 2 guru: SEMUA boleh mengisi", sheet["A3"].value)
+        self.team.delete()
+        self.client.force_authenticate(self.other_teacher)
+        self.assertIsNone(self.download()["X-RPL PAI"]["A3"].value)
+
     def test_average_when_both_fill_and_single_score_when_one_fills(self):
         self.fill(self.guru, 80, rows=(8, 9))
         self.assertEqual(self.score(self.students[0]).score, 80)
