@@ -282,7 +282,7 @@ def _head(sheet, group, curriculum, term, teacher):
     for name in ("A4", "L4", "A5"):
         sheet[name].font = Font(bold=True)
     merged = [
-        ("A6:A7", "NO."), ("B6:B7", "NAMA SISWA"), ("C6:K6", "FORMATIF HARDSKILL"), ("L6:M6", "SUMATIF"),
+        ("A6:A7", "NO."), ("B6:B7", "NAMA SISWA"), ("C6:K6", "FORMATIF HARDSKILL (0-100)"), ("L6:M6", "SUMATIF"),
         ("N6:N7", "N.A"), ("O6:S6", "SOFTSKILL (1-5)"), ("T6:T7", "NILAI SAS ASLI"),
     ]  # fmt: skip
     for area, text in merged:

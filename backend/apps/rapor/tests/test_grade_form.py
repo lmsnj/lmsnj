@@ -111,6 +111,7 @@ class GradeFormTests(GradeFormBase):
         sheet = workbook["X-RPL PAI"]
         self.assertEqual(sheet["O7"].value, "A\nDisiplin")
         self.assertEqual(sheet["S7"].value, "RERATA")
+        self.assertEqual(sheet["C6"].value, "FORMATIF HARDSKILL (0-100)")
 
     def make_exam(self, title="SAS Genap Pendidikan Agama"):
         assignment, _ = TeachingAssignment.objects.get_or_create(
