@@ -101,7 +101,7 @@ class ExamEventSerializer(SchoolOwnedSerializer):
             "count_excused",
             "min_task_rate",
             "min_average",
-            "min_paid_quarter",
+            "min_paid_months",
             "require_homeroom_check",
             "requirements",
             "card_note",

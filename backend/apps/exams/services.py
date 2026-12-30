@@ -1,7 +1,7 @@
 """Syarat kartu ujian: hitung status setiap siswa di satu kelas untuk satu acara ujian.
 
 Syarat otomatis: persentase kehadiran, persentase tugas terkumpul, rata-rata nilai (sama dengan
-laporan nilai kelas), dan pembayaran (lunas sampai triwulan ke-N). Syarat manual: centang wali kelas,
+laporan nilai kelas), dan pembayaran (lunas sampai bulan ke-N). Syarat manual: centang wali kelas,
 dan syarat tambahan buatan admin (`ExamRequirement`: centang atau angka) yang diisi pemeriksa yang ditunjuk.
 Syarat yang angkanya belum ada (belum ada presensi tercatat, belum ada tugas yang lewat tenggat,
 belum ada nilai) dianggap terpenuhi, agar siswa tidak dirugikan oleh data yang belum diisi guru.
@@ -19,7 +19,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.attendance import services as attendance
 from apps.attendance.models import Attendance
-from apps.payments.services import paid_quarters
+from apps.payments.services import paid_months
 from apps.tasks.models import Submission, Task
 from apps.tasks.reports import build_classroom_report
 
@@ -30,7 +30,7 @@ AUTO_REQUIREMENTS = [
     ("attendance", "Kehadiran (%)", "min_attendance"),
     ("task_rate", "Tugas terkumpul (%)", "min_task_rate"),
     ("average", "Rata-rata nilai", "min_average"),
-    ("paid_quarter", "Lunas sampai triwulan", "min_paid_quarter"),
+    ("paid_months", "Lunas pembayaran sampai", "min_paid_months"),
 ]
 # Token kartu: tanpa 0/O dan 1/I agar tidak salah baca saat diketik siswa.
 TOKEN_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -83,7 +83,7 @@ def requirement_check(requirement, result=None):
 
 
 def check_requirements(event, values, participant=None, extra_checks=()):
-    """Bandingkan nilai siswa dengan batas acara. `values` = {attendance, task_rate, average, paid_quarter}
+    """Bandingkan nilai siswa dengan batas acara. `values` = {attendance, task_rate, average, paid_months}
     (None = belum ada data); `extra_checks` = hasil `requirement_check` syarat tambahan.
     Mengembalikan {checks, requirements_met, eligible}."""
     checks = []
@@ -188,8 +188,8 @@ def evaluate_classroom(event, classroom):
         fill("task_rate", task_rates(event, classroom, students))
     if event.min_average is not None:
         fill("average", averages(classroom))
-    if event.min_paid_quarter is not None:
-        fill("paid_quarter", paid_quarters([s.id for s in students], event.academic_year))
+    if event.min_paid_months is not None:
+        fill("paid_months", paid_months([s.id for s in students], event.academic_year))
 
     participants = {p.student_id: p for p in event.participants.filter(student__in=students)}
     rows = []

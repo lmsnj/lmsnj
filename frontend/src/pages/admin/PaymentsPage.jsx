@@ -1,5 +1,6 @@
 import { FileSpreadsheet, Save } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { classroomsApi } from '../../api/academics'
 import { paymentsApi } from '../../api/payments'
 import Alert from '../../components/Alert'
@@ -14,23 +15,21 @@ import Spinner from '../../components/Spinner'
 import { inputClass } from '../../components/TextField'
 import useFetch from '../../hooks/useFetch'
 import useFormSubmit from '../../hooks/useFormSubmit'
+import useSetting from '../../hooks/useSetting'
 import { ALL, toOptions } from '../../utils/academic'
-
-const QUARTERS = [0, 1, 2, 3, 4]
-const quarterLabel = (n) =>
-  n === 0 ? 'Belum ada' : n === 4 ? 'Triwulan 4 (setahun)' : `Triwulan ${n}`
+import { dueMonths, FULL_YEAR, periodLabel, periodName, periodOptions } from '../../utils/payments'
 
 // Tabel satu kelas. Perubahan disimpan sekaligus dengan tombol Simpan.
-function ClassPayments({ classroomId, onSaved }) {
+function ClassPayments({ classroomId, period, onSaved }) {
   const payments = useFetch(paymentsApi.list, classroomId)
-  // Hanya baris yang diubah: { [studentId]: { paid_quarter, note } }.
+  // Hanya baris yang diubah: { [studentId]: { paid_months, note } }.
   const [changes, setChanges] = useState({})
   const rows = (payments.data?.rows ?? []).map((row) => ({ ...row, ...changes[row.student] }))
   const changed = Object.keys(changes).length
   const { submit, submitting, generalError, errors } = useFormSubmit(async () => {
     const records = rows
       .filter((row) => changes[row.student])
-      .map((row) => ({ student: row.student, paid_quarter: row.paid_quarter, note: row.note }))
+      .map((row) => ({ student: row.student, paid_months: row.paid_months, note: row.note }))
     const result = await paymentsApi.save(payments.data.academic_year, records)
     setChanges({})
     payments.reload()
@@ -39,7 +38,7 @@ function ClassPayments({ classroomId, onSaved }) {
   const change = (row, field, value) =>
     setChanges({
       ...changes,
-      [row.student]: { paid_quarter: row.paid_quarter, note: row.note, [field]: value },
+      [row.student]: { paid_months: row.paid_months, note: row.note, [field]: value },
     })
 
   if (payments.error) return <Alert type="error">{payments.error}</Alert>
@@ -50,6 +49,9 @@ function ClassPayments({ classroomId, onSaved }) {
       </div>
     )
   }
+
+  const due = dueMonths(payments.data.academic_year, period)
+  const paidAtLeast = (months) => rows.filter((row) => row.paid_months >= months).length
 
   const columns = [
     { header: 'No', className: 'w-12', cell: (row) => rows.indexOf(row) + 1 },
@@ -64,14 +66,14 @@ function ClassPayments({ classroomId, onSaved }) {
       header: 'Lunas sampai',
       cell: (row) => (
         <select
-          aria-label={`Lunas sampai triwulan, ${row.student_name}`}
-          value={row.paid_quarter}
-          onChange={(event) => change(row, 'paid_quarter', Number(event.target.value))}
+          aria-label={`Lunas sampai, ${row.student_name}`}
+          value={row.paid_months}
+          onChange={(event) => change(row, 'paid_months', Number(event.target.value))}
           className={`${inputClass} min-w-44 ring-slate-300`}
         >
-          {QUARTERS.map((n) => (
-            <option key={n} value={n}>
-              {quarterLabel(n)}
+          {periodOptions(period, row.paid_months).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
             </option>
           ))}
         </select>
@@ -99,16 +101,16 @@ function ClassPayments({ classroomId, onSaved }) {
           value={rows.length}
           hint={`Tahun ajaran ${payments.data.academic_year}`}
         />
-        {[4, 2, 0].map((n) => (
+        <StatCard label="Lunas setahun" tone="brand" value={paidAtLeast(FULL_YEAR)} />
+        {due < FULL_YEAR && (
           <StatCard
-            key={n}
-            label={n === 0 ? 'Belum bayar' : n === 4 ? 'Lunas setahun' : 'Minimal triwulan 2'}
-            tone={n === 0 ? 'red' : n === 4 ? 'brand' : 'blue'}
-            value={
-              rows.filter((r) => (n === 0 ? r.paid_quarter === 0 : r.paid_quarter >= n)).length
-            }
+            label={`Lunas s.d. ${periodLabel(due, period)}`}
+            hint="Periode berjalan"
+            tone="blue"
+            value={paidAtLeast(due)}
           />
-        ))}
+        )}
+        <StatCard label="Belum bayar" tone="red" value={rows.length - paidAtLeast(1)} />
       </StatGrid>
       <Alert type="error" className="mb-3">
         {generalError || errors.records}
@@ -131,10 +133,11 @@ function ClassPayments({ classroomId, onSaved }) {
   )
 }
 
-// Status pembayaran (khusus admin): sampai triwulan berapa siswa sudah lunas. Dipakai sebagai
-// salah satu syarat kartu ujian.
+// Status pembayaran (khusus admin): sampai kapan siswa sudah lunas, menurut periode tagihan
+// sekolah (pengaturan `pembayaran.periode`). Dipakai sebagai salah satu syarat kartu ujian.
 export default function PaymentsPage() {
   const classrooms = useFetch(classroomsApi.list, ALL)
+  const period = useSetting('pembayaran.periode')
   const [chosen, setChosen] = useState('')
   const [notice, setNotice] = useState('')
   const [importing, setImporting] = useState(false)
@@ -146,7 +149,7 @@ export default function PaymentsPage() {
     <>
       <PageHeader
         title="Status Pembayaran"
-        description="Catat sampai triwulan berapa setiap siswa sudah lunas. Dipakai sebagai syarat kartu ujian."
+        description="Catat sampai kapan setiap siswa sudah lunas. Dipakai sebagai syarat kartu ujian."
         actions={
           <Button variant="secondary" onClick={() => setImporting(true)}>
             <FileSpreadsheet className="size-4" aria-hidden="true" /> Impor Excel
@@ -156,6 +159,15 @@ export default function PaymentsPage() {
       <Alert type="success" className="mb-4">
         {notice}
       </Alert>
+      <p className="mb-4 text-sm text-slate-600">
+        Periode tagihan: <span className="font-semibold">per {periodName(period)}</span>.{' '}
+        <Link
+          to="/admin/pengaturan-pembelajaran"
+          className="font-medium text-brand-700 underline underline-offset-2"
+        >
+          Ubah di Pengaturan Pembelajaran
+        </Link>
+      </p>
       {classrooms.loading && !classrooms.data ? (
         <div className="py-10 text-center text-brand-600">
           <Spinner />
@@ -174,6 +186,7 @@ export default function PaymentsPage() {
           <ClassPayments
             key={`${classroomId}-${version}`}
             classroomId={classroomId}
+            period={period}
             onSaved={setNotice}
           />
         </>
@@ -188,7 +201,7 @@ export default function PaymentsPage() {
             { key: 'nis', header: 'NIS' },
             { key: 'full_name', header: 'Nama' },
             { key: 'academic_year', header: 'Tahun Ajaran' },
-            { key: 'paid_quarter', header: 'Lunas s.d. Triwulan' },
+            { key: 'paid_until', header: 'Lunas Sampai' },
           ]}
           onClose={() => setImporting(false)}
           onImported={(count) => {

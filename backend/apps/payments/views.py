@@ -11,12 +11,13 @@ from apps.common.excel import import_response, is_dry_run, template_response
 from apps.schools.context import require_school
 
 from . import services
-from .models import QUARTERS, PaymentStatus
+from .models import PaymentStatus
+from .periods import MONTHS
 
 
 class PaymentRecordSerializer(serializers.Serializer):
     student = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role=Role.STUDENT))
-    paid_quarter = serializers.IntegerField(min_value=0, max_value=QUARTERS)
+    paid_months = serializers.IntegerField(min_value=0, max_value=MONTHS)
     note = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
 
 
@@ -52,7 +53,7 @@ class PaymentListView(APIView):
                         "student": s.id,
                         "student_name": s.full_name,
                         "nis": s.nis,
-                        "paid_quarter": statuses[s.id].paid_quarter if s.id in statuses else 0,
+                        "paid_months": statuses[s.id].paid_months if s.id in statuses else 0,
                         "note": statuses[s.id].note if s.id in statuses else "",
                         "updated_at": statuses[s.id].updated_at if s.id in statuses else None,
                     }

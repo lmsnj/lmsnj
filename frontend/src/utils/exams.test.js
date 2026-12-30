@@ -39,9 +39,9 @@ test('form acara: kosong = null, angka dikirim sebagai angka', () => {
   assert.equal(payload.exam_end, null)
   assert.equal(payload.exam_start, '2026-12-01')
 
-  const edit = eventToForm({ name: 'PTS', min_paid_quarter: 0, grades: ['X'] })
-  assert.equal(edit.min_paid_quarter, '0')
-  assert.equal(formToPayload(edit).min_paid_quarter, 0)
+  const edit = eventToForm({ name: 'PTS', min_paid_months: 0, grades: ['X'] })
+  assert.equal(edit.min_paid_months, '0')
+  assert.equal(formToPayload(edit).min_paid_months, 0)
 })
 
 test('ringkasan syarat dan tingkat', () => {
@@ -50,13 +50,13 @@ test('ringkasan syarat dan tingkat', () => {
     count_excused: false,
     min_task_rate: null,
     min_average: 70,
-    min_paid_quarter: 2,
+    min_paid_months: 6,
     require_homeroom_check: true,
   }
-  assert.deepEqual(requirementSummary(event), [
+  assert.deepEqual(requirementSummary(event, 'bulanan'), [
     'Kehadiran minimal 80%',
     'Rata-rata nilai minimal 70',
-    'Pembayaran lunas sampai triwulan 2',
+    'Pembayaran lunas sampai Desember',
     'Persetujuan wali kelas',
   ])
   assert.equal(gradesLabel([]), 'Semua tingkat')
@@ -67,8 +67,8 @@ test('format nilai syarat', () => {
   assert.equal(formatCheckValue({ key: 'attendance', value: 87.5 }), '87,5%')
   assert.equal(formatCheckValue({ key: 'task_rate', value: null }), 'Belum ada data')
   assert.equal(formatCheckValue({ key: 'average', value: 76.25 }), '76,25')
-  assert.equal(formatCheckValue({ key: 'paid_quarter', value: 0 }), 'Belum bayar')
-  assert.equal(formatCheckValue({ key: 'paid_quarter', value: 3 }), 'Triwulan 3')
+  assert.equal(formatCheckValue({ key: 'paid_months', value: 0 }), 'Belum bayar')
+  assert.equal(formatCheckValue({ key: 'paid_months', value: 9 }, 'triwulan'), 'Triwulan 3')
   assert.equal(formatCheckValue({ key: 'homeroom', value: false }), 'Belum')
 })
 
@@ -123,7 +123,7 @@ test('syarat tambahan: label ringkasan & pemeriksa', () => {
     min_attendance: null,
     min_task_rate: null,
     min_average: null,
-    min_paid_quarter: null,
+    min_paid_months: null,
     require_homeroom_check: false,
     requirements: [{ ...quran, minimum: 90 }, kos],
   }

@@ -291,7 +291,7 @@ const adminNavigation = (foundation = false) => ({
           label: 'Status Pembayaran',
           icon: Wallet,
           to: '/admin/pembayaran',
-          info: 'Pelunasan per triwulan',
+          info: 'Pelunasan siswa per periode tagihan',
         },
       ],
     },

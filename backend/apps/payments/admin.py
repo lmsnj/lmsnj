@@ -5,7 +5,7 @@ from .models import PaymentStatus
 
 @admin.register(PaymentStatus)
 class PaymentStatusAdmin(admin.ModelAdmin):
-    list_display = ["student", "academic_year", "paid_quarter", "updated_at"]
-    list_filter = ["academic_year", "paid_quarter"]
+    list_display = ["student", "academic_year", "paid_months", "updated_at"]
+    list_filter = ["academic_year", "paid_months"]
     search_fields = ["student__full_name", "student__nis"]
     list_select_related = ["student"]

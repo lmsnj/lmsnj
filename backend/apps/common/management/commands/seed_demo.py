@@ -509,13 +509,13 @@ class Command(BaseCommand):
                 )
 
     def seed_payments(self, classroom):
-        """Status pembayaran contoh: kebanyakan lunas s.d. triwulan 2, beberapa siswa tertinggal."""
-        behind = {"fauzan": 0, "nabila": 1}
+        """Status pembayaran contoh: kebanyakan lunas s.d. Desember (6 bulan), beberapa siswa tertinggal."""
+        behind = {"fauzan": 0, "nabila": 3}
         for student in classroom.students.all():
             _, created = PaymentStatus.objects.get_or_create(
                 student=student,
                 academic_year=classroom.academic_year,
-                defaults={"paid_quarter": behind.get(student.username, 2)},
+                defaults={"paid_months": behind.get(student.username, 6)},
             )
             self.count("status pembayaran", created)
 
@@ -531,7 +531,7 @@ class Command(BaseCommand):
                 "exam_end": (self.now + timedelta(days=36)).date(),
                 "min_attendance": 80,
                 "min_task_rate": 50,
-                "min_paid_quarter": 2,
+                "min_paid_months": 6,
                 "card_note": "Kartu wajib dibawa selama ujian. Hadir 15 menit sebelum ujian dimulai.",
                 "signer_title": "Kepala Sekolah",
             },

@@ -1,11 +1,12 @@
 // Fungsi murni acara ujian & kartu ujian (ada test-nya di exams.test.js).
+import { FULL_YEAR, periodLabel } from './payments.js'
 
 // Batas syarat di form acara. Kosong = syarat tidak dipakai. Nama field = field ExamEvent di backend.
 export const REQUIREMENT_FIELDS = [
   { name: 'min_attendance', label: 'Kehadiran minimal (%)', max: 100 },
   { name: 'min_task_rate', label: 'Tugas terkumpul minimal (%)', max: 100 },
   { name: 'min_average', label: 'Rata-rata nilai minimal', max: 100 },
-  { name: 'min_paid_quarter', label: 'Lunas minimal sampai triwulan', max: 4 },
+  { name: 'min_paid_months', label: 'Lunas pembayaran sampai', max: FULL_YEAR },
 ]
 
 /**
@@ -42,12 +43,12 @@ export const AUTO_REQUIREMENTS = [
     hint: 'Sama dengan rata-rata di laporan nilai kelas.',
   },
   {
-    key: 'paid_quarter',
-    field: 'min_paid_quarter',
-    label: 'Lunas pembayaran sampai triwulan',
+    key: 'paid_months',
+    field: 'min_paid_months',
+    label: 'Lunas pembayaran sampai',
     unit: '',
-    max: 4,
-    initial: '4',
+    max: FULL_YEAR, // disimpan dalam bulan; pilihannya mengikuti periode tagihan sekolah
+    initial: String(FULL_YEAR),
     hint: 'Dari menu Status Pembayaran.',
   },
   {
@@ -110,8 +111,8 @@ export function formToPayload(form) {
 export const gradesLabel = (grades) =>
   grades?.length ? `Kelas ${grades.join(', ')}` : 'Semua tingkat'
 
-/** Daftar syarat yang dipakai acara dalam kalimat pendek. */
-export function requirementSummary(event) {
+/** Daftar syarat yang dipakai acara dalam kalimat pendek. `period` = pengaturan `pembayaran.periode`. */
+export function requirementSummary(event, period) {
   const items = []
   if (event.min_attendance !== null) {
     const excused = event.count_excused ? ' (sakit & izin dihitung hadir)' : ''
@@ -119,8 +120,8 @@ export function requirementSummary(event) {
   }
   if (event.min_task_rate !== null) items.push(`Tugas terkumpul minimal ${event.min_task_rate}%`)
   if (event.min_average !== null) items.push(`Rata-rata nilai minimal ${event.min_average}`)
-  if (event.min_paid_quarter !== null) {
-    items.push(`Pembayaran lunas sampai triwulan ${event.min_paid_quarter}`)
+  if (event.min_paid_months !== null) {
+    items.push(`Pembayaran lunas sampai ${periodLabel(event.min_paid_months, period)}`)
   }
   if (event.require_homeroom_check) items.push('Persetujuan wali kelas')
   for (const requirement of event.requirements ?? []) items.push(requirementLabel(requirement))
@@ -190,8 +191,8 @@ export function changesToRecords(changes) {
 
 const formatNumber = (value) => String(value).replace('.', ',')
 
-/** Nilai satu syarat siswa untuk ditampilkan di tabel. */
-export function formatCheckValue(check) {
+/** Nilai satu syarat siswa untuk ditampilkan di tabel. `period` = pengaturan `pembayaran.periode`. */
+export function formatCheckValue(check, period) {
   if (check.requirement) {
     if (check.not_applicable) return 'Tidak berlaku'
     if (check.kind === 'number') {
@@ -203,7 +204,7 @@ export function formatCheckValue(check) {
   }
   if (check.key === 'homeroom') return check.value ? 'Disetujui' : 'Belum'
   if (check.value === null || check.value === undefined) return 'Belum ada data'
-  if (check.key === 'paid_quarter') return check.value ? `Triwulan ${check.value}` : 'Belum bayar'
+  if (check.key === 'paid_months') return periodLabel(check.value, period)
   if (check.key === 'average') return formatNumber(check.value)
   return `${formatNumber(check.value)}%`
 }

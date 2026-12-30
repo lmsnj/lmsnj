@@ -699,15 +699,17 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   Frontend: tab "Presensi" di kelas guru (tombol "Pertemuan Hari Ini" membuat sesi lalu membuka lembar
   presensi), `AttendanceSheetModal`, `AttendanceSummaryTable`, `/admin/presensi`, `/guru/presensi`,
   `/siswa/presensi`.
-- **Status pembayaran** (`apps/payments`): `PaymentStatus` per siswa per tahun ajaran = lunas sampai
-  triwulan ke-N (0–4; tanpa catatan = 0). Sengaja sederhana, bukan sistem keuangan. Khusus admin:
-  halaman `/admin/pembayaran` (ubah per baris, simpan sekaligus) + impor Excel (dicocokkan lewat NIS).
-  `services.paid_quarters()` dipakai syarat kartu ujian.
+- **Status pembayaran** (`apps/payments`): `PaymentStatus` per siswa per tahun ajaran = `paid_months`, lunas sampai
+  BULAN ke-N (0–12, 1 = Juli; tanpa catatan = 0). Periode tagihan per sekolah = pengaturan `pembayaran.periode`
+  (bulanan/triwulan/caturwulan/semester/tahunan, bawaan triwulan) hanya mengatur pilihan & namanya, jadi boleh diganti tanpa
+  mengubah catatan (nama: `periods.py` = `utils/payments.js`, WAJIB sama). Sengaja sederhana, bukan sistem keuangan. Khusus admin:
+  halaman `/admin/pembayaran` (ubah per baris, simpan sekaligus) + impor Excel (dicocokkan lewat NIS; judul kolom & pilihan
+  mengikuti periode). `services.paid_months()` dipakai syarat kartu ujian.
 - **Acara ujian & kartu ujian** (`apps/exams`): `ExamEvent` milik sekolah (tahun ajaran, `grades` kosong =
   semua tingkat, tanggal ujian, periode hitung opsional, penanda tangan & catatan kartu). Batas syarat yang
   kosong = tidak dipakai: `min_attendance` (+ `count_excused`), `min_task_rate` (tugas terbit yang tenggatnya
   sudah lewat dalam periode), `min_average` (rata-rata laporan nilai kelas, tidak dibatasi periode),
-  `min_paid_quarter`, `require_homeroom_check`. Data yang belum ada (None) = lolos. `ExamParticipant`
+  `min_paid_months` (bulan), `require_homeroom_check`. Data yang belum ada (None) = lolos. `ExamParticipant`
   (per siswa, hanya dibuat jika ada isian): centang wali kelas, pengecualian (KHUSUS admin, alasan wajib),
   ruang (admin). Layak = semua syarat lolos ATAU dikecualikan. Nomor peserta = `<id acara 3 digit>-<NIS>`.
   Aturan di `services.py` (`check_requirements` murni). Akses kelas: admin semua kelas acara, guru hanya
@@ -1010,7 +1012,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET/PUT | `/api/sessions/{id}/attendance/` (PUT `records: [{student, status, note}]`) | Guru pengampu/admin |
 | GET    | `/api/attendance/summary/` (`classroom` ATAU `teaching_assignment`, `date_from`, `date_to`) | Lihat aturan presensi |
 | GET    | `/api/attendance/me/`             | Siswa            |
-| GET/PUT | `/api/payments/` (GET `?classroom=`; PUT `academic_year`, `records: [{student, paid_quarter, note}]`) | Admin |
+| GET/PUT | `/api/payments/` (GET `?classroom=`; PUT `academic_year`, `records: [{student, paid_months, note}]`) | Admin |
 | GET/POST | `/api/payments/import-template/`, `/api/payments/import/` | Admin |
 | CRUD   | `/api/exam-events/` | Baca: admin & guru. Tulis: admin |
 | GET    | `/api/exam-events/{id}/classrooms/` | Admin & petugas syarat tambahan (semua kelas acara), wali kelas (kelasnya) |
@@ -1094,7 +1096,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 - [x] Fase 7: Pemantapan
 - [x] Fase 9: Ujian & kartu ujian
   - [x] 9a: presensi per pertemuan (sesi mengajar) + rekap
-  - [x] 9b: status pembayaran (lunas sampai triwulan ke-N, diisi admin, impor Excel)
+  - [x] 9b: status pembayaran (lunas sampai periode ke-N, diisi admin, impor Excel)
   - [x] 9c: acara ujian, syarat (presensi, tugas, rata-rata nilai, pembayaran, centang manual),
         pengecualian, cetak kartu (admin & wali kelas)
     - [x] 9c-1: backend (`apps/exams`: model, aturan syarat, API, test, contoh di seed_demo)

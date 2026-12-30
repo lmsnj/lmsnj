@@ -10,6 +10,8 @@ import useFetch from '../../hooks/useFetch'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import { getFieldErrors } from '../../utils/errors'
 import { RequirementFields } from './ExamRequirementsPanel'
+import useSetting from '../../hooks/useSetting'
+import { periodOptions } from '../../utils/payments'
 import useGrades from '../../hooks/useGrades'
 import { currentAcademicYear } from '../../utils/academic'
 import {
@@ -55,6 +57,7 @@ function Section({ title, hint, children }) {
 // Tambah/ubah acara ujian beserta syarat kartu ujiannya (khusus admin).
 export default function ExamEventFormModal({ event, onClose, onSaved }) {
   const { grades } = useGrades()
+  const paymentPeriod = useSetting('pembayaran.periode')
   const [form, setForm] = useState(() => eventToForm(event, currentAcademicYear()))
   // Syarat tambahan (diisi petugas): daftar dari API saat form dibuka + isian form sekarang.
   const loaded = useFetch(
@@ -236,7 +239,23 @@ export default function ExamEventFormModal({ event, onClose, onSaved }) {
                   <p className="text-sm font-medium text-slate-900">{requirement.label}</p>
                   <p className="text-xs text-slate-500">{requirement.hint}</p>
                 </div>
-                {requirement.max !== null && (
+                {requirement.key === 'paid_months' && (
+                  <select
+                    aria-label={requirement.label}
+                    value={form[requirement.field]}
+                    onChange={(e) => set(requirement.field, e.target.value)}
+                    className={`${inputClass} w-auto ring-slate-300`}
+                  >
+                    {periodOptions(paymentPeriod, Number(form[requirement.field]))
+                      .filter((o) => o.value > 0 || form[requirement.field] === '0')
+                      .map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                  </select>
+                )}
+                {requirement.max !== null && requirement.key !== 'paid_months' && (
                   <label className="flex items-center gap-1.5 text-sm text-slate-600">
                     min.
                     <input

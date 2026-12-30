@@ -22,6 +22,7 @@ import SelectField from '../components/SelectField'
 import Spinner from '../components/Spinner'
 import { inputClass } from '../components/TextField'
 import useAuth from '../hooks/useAuth'
+import useSetting from '../hooks/useSetting'
 import useFetch from '../hooks/useFetch'
 import useFormSubmit from '../hooks/useFormSubmit'
 import { toOptions } from '../utils/academic'
@@ -49,6 +50,7 @@ const LoadingBlock = () => (
 
 // Nilai satu syarat: ikon centang/silang + angka, merah jika belum memenuhi.
 function CheckCell({ check }) {
+  const paymentPeriod = useSetting('pembayaran.periode')
   const Icon = check.passed ? CircleCheck : CircleX
   return (
     <span
@@ -57,7 +59,7 @@ function CheckCell({ check }) {
       }`}
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      {formatCheckValue(check)}
+      {formatCheckValue(check, paymentPeriod)}
       <span className="sr-only">{check.passed ? '(memenuhi)' : '(belum memenuhi)'}</span>
     </span>
   )
@@ -409,6 +411,7 @@ function ClassEligibility({ event, classroomId, isAdmin, onSaved }) {
 
 // Detail acara ujian: syarat, pilihan kelas, tabel kelayakan, dan tombol cetak kartu.
 export default function ExamEventPage() {
+  const paymentPeriod = useSetting('pembayaran.periode')
   const { id } = useParams()
   const { user } = useAuth()
   const isAdmin = isAdminRole(user.role)
@@ -427,7 +430,7 @@ export default function ExamEventPage() {
   if (!event.data) return <LoadingBlock />
 
   // Syarat tambahan ditampilkan terpisah (beserta pemeriksanya) di bawah lencana.
-  const requirements = requirementSummary({ ...event.data, requirements: [] })
+  const requirements = requirementSummary({ ...event.data, requirements: [] }, paymentPeriod)
   return (
     <>
       <ClassHero

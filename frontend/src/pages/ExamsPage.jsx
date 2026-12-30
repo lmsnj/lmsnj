@@ -10,6 +10,7 @@ import EmptyState from '../components/EmptyState'
 import PageHeader from '../components/PageHeader'
 import Spinner from '../components/Spinner'
 import useAuth from '../hooks/useAuth'
+import useSetting from '../hooks/useSetting'
 import useFetch from '../hooks/useFetch'
 import useQueryFlag from '../hooks/useQueryFlag'
 import { ALL } from '../utils/academic'
@@ -19,6 +20,7 @@ import ExamEventFormModal from './admin/ExamEventFormModal'
 
 // Daftar acara ujian. Admin: kelola acara & syarat. Guru: wali kelas & petugas syarat tambahan.
 export default function ExamsPage() {
+  const paymentPeriod = useSetting('pembayaran.periode')
   const { user } = useAuth()
   const isAdmin = isAdminRole(user.role)
   const base = isAdmin ? '/admin/ujian' : '/guru/ujian'
@@ -67,7 +69,7 @@ export default function ExamsPage() {
       ) : (
         <CardGrid>
           {list.map((event) => {
-            const requirements = requirementSummary(event)
+            const requirements = requirementSummary(event, paymentPeriod)
             return (
               <AdminCard
                 key={event.id}

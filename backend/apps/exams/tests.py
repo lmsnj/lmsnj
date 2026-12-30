@@ -32,7 +32,7 @@ def make_user(username, role, school=None, **extra):
 def event_values(**overrides):
     """Acara palsu untuk menguji check_requirements tanpa database."""
     values = dict(
-        min_attendance=None, min_task_rate=None, min_average=None, min_paid_quarter=None,
+        min_attendance=None, min_task_rate=None, min_average=None, min_paid_months=None,
         require_homeroom_check=False,
     )  # fmt: skip
     values.update(overrides)
@@ -45,8 +45,8 @@ class CheckRequirementsTests(APITestCase):
         self.assertEqual(result, {"checks": [], "requirements_met": True, "eligible": True})
 
     def test_missing_data_passes_and_below_minimum_fails(self):
-        event = event_values(min_attendance=75, min_average=70, min_paid_quarter=2)
-        result = services.check_requirements(event, {"attendance": None, "average": 65.5, "paid_quarter": 2})
+        event = event_values(min_attendance=75, min_average=70, min_paid_months=6)
+        result = services.check_requirements(event, {"attendance": None, "average": 65.5, "paid_months": 6})
         self.assertEqual([c["passed"] for c in result["checks"]], [True, False, True])
         self.assertFalse(result["eligible"])
 
@@ -82,7 +82,7 @@ class ExamEventTests(APITestCase):
         self.budi = make_user("budi", Role.STUDENT, classroom=self.rpl, nis="002")
         self.event = ExamEvent.objects.create(
             school=school, name="PAS Ganjil", academic_year=YEAR, grades=["XI"], exam_start=date(2026, 12, 1),
-            min_attendance=75, min_task_rate=50, min_paid_quarter=2,
+            min_attendance=75, min_task_rate=50, min_paid_months=6,
         )  # fmt: skip
 
     def url(self, name, event=None):
@@ -92,7 +92,7 @@ class ExamEventTests(APITestCase):
         return self.client.get(self.url("eligibility"), {"classroom": (classroom or self.rpl).id})
 
     def make_data(self):
-        """Ani: hadir 3/4, kumpul 1/2 tugas, lunas triwulan 2 -> lolos. Budi: hadir 1/4, belum bayar -> gagal."""
+        """Ani: hadir 3/4, kumpul 1/2 tugas, lunas 6 bulan -> lolos. Budi: hadir 1/4, belum bayar -> gagal."""
         for day, (ani, budi) in enumerate([("H", "A"), ("H", "A"), ("S", "H"), ("A", "A")], start=1):
             session = TeachingSession.objects.create(
                 teaching_assignment=self.web,
@@ -121,7 +121,7 @@ class ExamEventTests(APITestCase):
         Submission.objects.create(
             task=tasks[0], student=self.ani, text_answer="x", submitted_at=timezone.now()
         )
-        PaymentStatus.objects.create(student=self.ani, academic_year=YEAR, paid_quarter=2)
+        PaymentStatus.objects.create(student=self.ani, academic_year=YEAR, paid_months=6)
 
     def test_admin_creates_event_with_validation(self):
         self.client.force_authenticate(self.admin)
@@ -173,10 +173,10 @@ class ExamEventTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         ani, budi = res.data["rows"]
         self.assertEqual({c["key"]: c["value"] for c in ani["checks"]},
-                         {"attendance": 75.0, "task_rate": 50.0, "paid_quarter": 2})  # fmt: skip
+                         {"attendance": 75.0, "task_rate": 50.0, "paid_months": 6})  # fmt: skip
         self.assertTrue(ani["eligible"])
         self.assertEqual({c["key"]: c["passed"] for c in budi["checks"]},
-                         {"attendance": False, "task_rate": False, "paid_quarter": False})  # fmt: skip
+                         {"attendance": False, "task_rate": False, "paid_months": False})  # fmt: skip
         self.assertEqual(res.data["eligible_count"], 1)
         self.assertEqual(ani["exam_number"], f"{self.event.id:03d}-001")
 

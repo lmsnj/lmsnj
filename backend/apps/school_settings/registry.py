@@ -172,6 +172,23 @@ SETTINGS = [
         "diklik, misi & progres belajar siswa, antrean penilaian guru, dan pantauan kelas saat ini untuk admin. "
         "Berlaku untuk admin, guru, dan siswa.",
     ),
+    # --- Umum: periode tagihan di Status Pembayaran & syarat kartu ujian (apps/payments/periods.py) ---
+    Setting(
+        "pembayaran.periode",
+        "umum",
+        "Periode pembayaran",
+        "choice",
+        "triwulan",
+        options=(
+            ("bulanan", "Bulanan (Juli–Juni)"),
+            ("triwulan", "Triwulan (4 kali setahun)"),
+            ("caturwulan", "Caturwulan (3 kali setahun)"),
+            ("semester", "Semester (2 kali setahun)"),
+            ("tahunan", "Tahunan (sekali setahun)"),
+        ),
+        help="Dipakai di Status Pembayaran, impor Excel, dan syarat kartu ujian. Boleh diganti kapan saja: "
+        "catatan siswa tidak berubah (mis. lunas Triwulan 2 menjadi lunas Desember).",
+    ),
     # --- Umum: mode presentasi kelas (Tahap 4) ---
     Setting(
         "presentasi.ukuran_huruf",

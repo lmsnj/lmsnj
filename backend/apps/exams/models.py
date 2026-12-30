@@ -3,7 +3,7 @@ from django.core.validators import MaxValueValidator
 from django.db import models
 
 from apps.academics.models import validate_academic_year
-from apps.payments.models import QUARTERS
+from apps.payments.periods import MONTHS
 
 
 class ExamEvent(models.Model):
@@ -35,8 +35,8 @@ class ExamEvent(models.Model):
     min_average = models.PositiveSmallIntegerField(
         "min. rata-rata nilai", null=True, blank=True, validators=[MaxValueValidator(100)]
     )
-    min_paid_quarter = models.PositiveSmallIntegerField(
-        "min. lunas sampai triwulan", null=True, blank=True, validators=[MaxValueValidator(QUARTERS)]
+    min_paid_months = models.PositiveSmallIntegerField(
+        "min. lunas sampai bulan ke-", null=True, blank=True, validators=[MaxValueValidator(MONTHS)]
     )
     require_homeroom_check = models.BooleanField("perlu persetujuan wali kelas", default=False)
 
