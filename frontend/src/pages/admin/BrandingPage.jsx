@@ -9,11 +9,12 @@ import SchoolLogo from '../../components/brand/SchoolLogo'
 import PageHeader from '../../components/PageHeader'
 import TextField from '../../components/TextField'
 import ThemePicker from '../../components/ThemePicker'
+import ThemePreview from '../../components/ThemePreview'
 import useAuth from '../../hooks/useAuth'
 import useBranding from '../../hooks/useBranding'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import { ROLES } from '../../utils/constants'
-import { themeOf } from '../../utils/theme'
+import { themeFields } from '../../utils/theme'
 
 const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
 const MAX_LOGO_MB = 2
@@ -54,13 +55,13 @@ function useIdentitySource() {
       slogan: school?.slogan ?? '',
       app_name: app.app_name,
       logo_url: school?.logo_url ?? null,
-      theme_color: themeOf(school?.theme_color),
+      ...themeFields(school),
     },
-    save: async ({ school_name, slogan, theme_color, logo, remove_logo }) => {
+    save: async ({ school_name, slogan, logo, remove_logo, ...form }) => {
       const saved = await schoolsApi.update(school.id, {
         name: school_name,
         slogan,
-        theme_color,
+        ...themeFields(form),
         logo,
         remove_logo,
       })
@@ -69,7 +70,7 @@ function useIdentitySource() {
         school_name: saved.name,
         slogan: saved.slogan,
         app_name: app.app_name,
-        theme_color: saved.theme_color,
+        ...themeFields(saved),
       }
     },
   }
@@ -83,7 +84,7 @@ export default function BrandingPage() {
     school_name: branding.school_name,
     slogan: branding.slogan,
     app_name: branding.app_name,
-    theme_color: branding.theme_color, // tidak ada di identitas aplikasi
+    ...themeFields(branding), // tidak dipakai di identitas aplikasi
   }
   const [form, setForm] = useState(savedForm)
   const [logoFile, setLogoFile] = useState(null)
@@ -100,11 +101,12 @@ export default function BrandingPage() {
   const preview = useMemo(() => (logoFile ? URL.createObjectURL(logoFile) : null), [logoFile])
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview])
 
-  const update = (field, value) => {
-    setForm({ ...shown, [field]: value })
+  const updateAll = (values) => {
+    setForm({ ...shown, ...values })
     setTouched(true)
     setNotice('')
   }
+  const update = (field, value) => updateAll({ [field]: value })
 
   const pickLogo = (file) => {
     setFileError('')
@@ -132,7 +134,7 @@ export default function BrandingPage() {
       school_name: saved.school_name,
       slogan: saved.slogan,
       app_name: saved.app_name,
-      theme_color: saved.theme_color,
+      ...themeFields(saved),
     })
     setTouched(false)
     setLogoFile(null)
@@ -250,9 +252,12 @@ export default function BrandingPage() {
           />
           {!isApp && (
             <ThemePicker
-              value={shown.theme_color}
-              onChange={(value) => update('theme_color', value)}
-              error={errors.theme_color}
+              value={shown}
+              onChange={updateAll}
+              logo={
+                removeLogo ? null : (logoFile ?? (branding.logo_url && apiUrl(branding.logo_url)))
+              }
+              errors={errors}
             />
           )}
           {isApp && (
@@ -291,26 +296,7 @@ export default function BrandingPage() {
           )}
           {!isApp && (
             <PreviewCard title="Pratinjau warna">
-              <div
-                data-theme={shown.theme_color}
-                className="flex overflow-hidden rounded-xl bg-white text-sm shadow-sm ring-1 ring-slate-200"
-              >
-                <div className="w-32 space-y-1 bg-brand-900 p-3 text-brand-100">
-                  <p className="rounded-lg bg-sas-gold px-2 py-1.5 font-semibold text-sas-ink">
-                    Beranda
-                  </p>
-                  <p className="px-2 py-1.5">Kelas</p>
-                  <p className="px-2 py-1.5">Materi</p>
-                </div>
-                <div className="flex-1 space-y-3 p-4">
-                  <p className="rounded-lg bg-brand-50 px-3 py-2 font-medium text-brand-700">
-                    Contoh kotak
-                  </p>
-                  <span className="inline-block rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white">
-                    Contoh tombol
-                  </span>
-                </div>
-              </div>
+              <ThemePreview theme={shown} name={shown.school_name} logoSrc={logoSrc} />
             </PreviewCard>
           )}
           {isApp && (

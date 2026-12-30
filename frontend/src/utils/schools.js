@@ -19,6 +19,8 @@ export function mergeBranding(app, school) {
     slogan: school.slogan,
     logo_url: school.logo_url ?? app.logo_url,
     theme_color: school.theme_color,
+    theme_primary: school.theme_primary,
+    theme_accent: school.theme_accent,
   }
 }
 

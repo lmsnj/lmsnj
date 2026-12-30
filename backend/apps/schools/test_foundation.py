@@ -134,6 +134,24 @@ class FoundationTests(APITestCase):
         res = self.client.patch(self.detail(self.smk), {"theme_color": "#ff0000"}, format="json")
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_custom_theme_color(self):
+        self.client.force_authenticate(self.admin_smk)
+        url = self.detail(self.smk)
+        res = self.client.patch(url, {"theme_color": "custom"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("theme_primary", res.data)
+        for bad in ("red", "#12345", "#ff7801;", "#ff7801\n"):
+            data = {"theme_color": "custom", "theme_primary": "#36bcba", "theme_accent": bad}
+            res = self.client.patch(url, data, format="json")
+            # Spasi/baris baru di tepi dirapikan DRF; sisanya ditolak.
+            expected = status.HTTP_200_OK if bad.strip() == "#ff7801" else status.HTTP_400_BAD_REQUEST
+            self.assertEqual(res.status_code, expected, bad)
+        public = self.client.get(reverse("school-public"), {"code": self.smk.code}).data
+        self.assertEqual(public["theme_color"], "custom")
+        self.assertEqual((public["theme_primary"], public["theme_accent"]), ("#36bcba", "#ff7801"))
+        res = self.client.patch(url, {"theme_accent": ""}, format="json")  # kembali ke kuning bawaan
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+
     def test_level_locked_and_delete_protected_when_school_has_classes(self):
         self.client.force_authenticate(self.foundation)
         res = self.client.patch(self.detail(self.mi), {"level": "sd"}, format="json")

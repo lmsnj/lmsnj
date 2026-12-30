@@ -7,7 +7,7 @@ from rest_framework import serializers
 from apps.common.images import LogoSerializerMixin
 
 from .domains import validate_school_code
-from .models import LEVEL_GRADES, School
+from .models import LEVEL_GRADES, School, ThemeColor
 
 
 def school_logo_url(school):
@@ -39,6 +39,8 @@ class SchoolSerializer(LogoSerializerMixin, serializers.ModelSerializer):
             "logo_url",
             "remove_logo",
             "theme_color",
+            "theme_primary",
+            "theme_accent",
             "is_active",
             "grades",
         ]
@@ -71,6 +73,14 @@ class SchoolSerializer(LogoSerializerMixin, serializers.ModelSerializer):
                 "Jenjang tidak bisa diubah karena sekolah ini sudah punya kelas."
             )
         return value
+
+    def validate(self, attrs):
+        def current(field):
+            return attrs.get(field, getattr(self.instance, field, ""))
+
+        if current("theme_color") == ThemeColor.CUSTOM and not current("theme_primary"):
+            raise serializers.ValidationError({"theme_primary": "Pilih warna utama."})
+        return attrs
 
     def create(self, validated_data):
         return self.save_logo(School(), validated_data)
@@ -111,6 +121,7 @@ class NewSchoolSerializer(SchoolSerializer):
     def validate(self, attrs):
         from apps.accounts.models import User
 
+        attrs = super().validate(attrs)
         attrs["admin_full_name"] = attrs.get("admin_full_name", "").strip()
         password = attrs.get("admin_password")
         if not attrs.get("admin_username"):
@@ -171,7 +182,18 @@ class PublicSchoolSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = School
-        fields = ["id", "code", "name", "level_display", "slogan", "logo_url", "theme_color", "is_active"]
+        fields = [
+            "id",
+            "code",
+            "name",
+            "level_display",
+            "slogan",
+            "logo_url",
+            "theme_color",
+            "theme_primary",
+            "theme_accent",
+            "is_active",
+        ]
         read_only_fields = fields
 
     def get_logo_url(self, obj):

@@ -8,10 +8,10 @@ export const schoolsApi = {
   summary: () => api.get('/schools/summary/').then((res) => res.data),
   // Identitas sekolah dari kode subdomain, untuk halaman login (publik).
   public: (code) => api.get('/schools/public/', { params: { code } }).then((res) => res.data),
-  // { code, name, level, slogan, theme_color, is_active, logo (File), remove_logo,
+  // { code, name, level, slogan, theme_color, theme_primary, theme_accent, is_active, logo (File), remove_logo,
   //   admin_username, admin_full_name, admin_password } -> respons + `admin` (password sekali tampil)
   create: (data) => api.post('/schools/', requestBody(data)).then((res) => res.data),
-  // Admin sekolah hanya bisa mengubah name, slogan, logo, theme_color.
+  // Admin sekolah hanya bisa mengubah name, slogan, logo, dan warna tema.
   update: (id, data) => api.patch(`/schools/${id}/`, requestBody(data)).then((res) => res.data),
   remove: (id) => api.delete(`/schools/${id}/`),
 }

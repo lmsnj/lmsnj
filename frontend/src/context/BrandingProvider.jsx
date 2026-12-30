@@ -61,8 +61,8 @@ export default function BrandingProvider({ children }) {
   // Warna tema sekolah. Selama sekolahnya belum diketahui, tema kunjungan terakhir dipertahankan.
   const themePending = !school && (initializing || tenant.status === 'loading')
   useEffect(() => {
-    if (!themePending) applyTheme(branding.theme_color)
-  }, [themePending, branding.theme_color])
+    if (!themePending) applyTheme(branding)
+  }, [themePending, branding])
 
   // Ikon tab browser ikut memakai logo sekolah/yayasan jika sudah diunggah.
   useEffect(() => {

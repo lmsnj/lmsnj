@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { THEMES, themeOf } from './theme.js'
+import { contrast } from './palette.js'
+import { CUSTOM_THEME, THEMES, themeFields, themeProps } from './theme.js'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -13,24 +14,25 @@ function palette(theme) {
   )
 }
 
-// Rasio kontras WCAG antara dua warna hex.
-function contrast(a, b) {
-  const [high, low] = [a, b]
-    .map((hex) => {
-      const [red, green, blue] = [1, 3, 5].map((i) => {
-        const c = parseInt(hex.slice(i, i + 2), 16) / 255
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-      })
-      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-    })
-    .sort((x, y) => y - x)
-  return (high + 0.05) / (low + 0.05)
-}
-
 test('tema kosong atau tidak dikenal kembali ke hijau', () => {
-  assert.equal(themeOf('blue'), 'blue')
-  assert.equal(themeOf(undefined), 'green')
-  assert.equal(themeOf('#ff0000'), 'green')
+  const colorOf = (theme_color) => themeFields({ theme_color }).theme_color
+  assert.equal(colorOf('blue'), 'blue')
+  assert.equal(colorOf(undefined), 'green')
+  assert.equal(colorOf('#ff0000'), 'green')
+  assert.equal(colorOf('custom'), 'green') // warna sendiri tanpa warna utama
+  assert.equal(themeFields(null).theme_color, 'green')
+})
+
+test('warna sendiri menghasilkan variabel yang sama dengan palet di index.css', () => {
+  const custom = themeProps({ theme_color: 'custom', theme_primary: '#ff7801', theme_accent: '' })
+  assert.equal(custom['data-theme'], 'custom')
+  assert.deepEqual(
+    Object.keys(custom.style).sort(),
+    Object.keys(palette('green'))
+      .map((name) => `--color-${name}`)
+      .sort(),
+  )
+  assert.deepEqual(themeProps({ theme_color: 'blue' }).style, {})
 })
 
 test('pilihan tema sama dengan ThemeColor di backend', () => {
@@ -40,7 +42,7 @@ test('pilihan tema sama dengan ThemeColor di backend', () => {
     value,
     label,
   }))
-  assert.deepEqual(THEMES, choices)
+  assert.deepEqual([...THEMES, CUSTOM_THEME], choices)
 })
 
 test('setiap palet lengkap dan teksnya terbaca', () => {

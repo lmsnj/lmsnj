@@ -486,6 +486,10 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
   Palet baru = blok CSS + `THEMES` + `ThemeColor` di backend (`utils/theme.test.js` menjaga kesamaan & kontras). Mode
   Super Admin selalu hijau. Warna yang berarti benar/lulus/hadir/berhasil memakai `ok-*` (hijau tetap),
   bukan `brand-*`, agar tidak ikut merah di tema marun.
+  **Warna sendiri** (`theme_color = "custom"` + `theme_primary`, `theme_accent` hex; aksen kosong = kuning): palet dihitung di
+  browser oleh `utils/palette.js::buildPalette` (OKLCH, kontras dijamin untuk warna apa pun, ada test-nya) dan dipasang
+  sebagai variabel CSS. `ThemePicker` menawarkan kombinasi dari logo (`utils/logoColors.js` -> `extractColors`);
+  `ThemePreview` = Beranda/Login/HP. Selalu baca lewat `themeFields`/`themeProps`/`applyTheme` (`utils/theme.js`).
 - Kartu/panel: `rounded-xl bg-white shadow-sm ring-1 ring-slate-200`. Tombol & input: `rounded-lg`.
 - Font: Plus Jakarta Sans (dibundel lewat `@fontsource-variable`, tidak bergantung internet).
 - Ikon hanya dari `lucide-react`, selalu dengan `aria-hidden="true"` jika ada teks di sebelahnya.

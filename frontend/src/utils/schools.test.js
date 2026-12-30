@@ -30,13 +30,22 @@ test('admin yayasan tanpa pilihan tersimpan berada di mode yayasan', () => {
 test('identitas sekolah menimpa identitas yayasan', () => {
   const app = { school_name: 'Yayasan', slogan: 'A', app_name: 'LMS', logo_url: '/logo-yayasan' }
   assert.deepEqual(mergeBranding(app, null), app)
-  const smk = { name: 'SMK', slogan: 'B', logo_url: null, theme_color: 'blue' }
+  const smk = {
+    name: 'SMK',
+    slogan: 'B',
+    logo_url: null,
+    theme_color: 'custom',
+    theme_primary: '#ff7801',
+    theme_accent: '',
+  }
   assert.deepEqual(mergeBranding(app, smk), {
     school_name: 'SMK',
     slogan: 'B',
     app_name: 'LMS',
     logo_url: '/logo-yayasan',
-    theme_color: 'blue',
+    theme_color: 'custom',
+    theme_primary: '#ff7801',
+    theme_accent: '',
   })
   assert.equal(mergeBranding(app, { ...smk, logo_url: '/logo-smk' }).logo_url, '/logo-smk')
 })

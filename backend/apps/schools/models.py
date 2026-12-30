@@ -1,6 +1,10 @@
+from django.core.validators import RegexValidator
 from django.db import models
 
 from apps.common.files import RandomUploadPath
+
+# Ketat (hanya #rrggbb) karena nilainya dipasang sebagai CSS di halaman publik.
+validate_hex_color = RegexValidator(r"^#[0-9a-fA-F]{6}\Z", "Tulis kode warna seperti #1f8a4c.")
 
 
 class Level(models.TextChoices):
@@ -36,6 +40,7 @@ class ThemeColor(models.TextChoices):
     MAROON = "maroon", "Merah Marun"
     ORANGE = "orange", "Oranye"
     TEAL_ORANGE = "tealorange", "Toska & Oranye"
+    CUSTOM = "custom", "Warna Sendiri"
 
 
 class School(models.Model):
@@ -51,6 +56,9 @@ class School(models.Model):
     theme_color = models.CharField(
         "warna tema", max_length=10, choices=ThemeColor.choices, default=ThemeColor.GREEN
     )
+    # Hanya dipakai tema "custom": paletnya dihitung di frontend (utils/palette.js). Aksen kosong = kuning.
+    theme_primary = models.CharField("warna utama", max_length=7, blank=True, validators=[validate_hex_color])
+    theme_accent = models.CharField("warna aksen", max_length=7, blank=True, validators=[validate_hex_color])
     # Sekolah nonaktif tidak bisa dibuka lagi, tetapi datanya tetap tersimpan.
     is_active = models.BooleanField("aktif", default=True)
     updated_at = models.DateTimeField("diubah", auto_now=True)

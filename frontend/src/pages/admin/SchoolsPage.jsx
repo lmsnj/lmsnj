@@ -14,8 +14,8 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { useState } from 'react'
-import { BASE_DOMAIN } from '../../api/client'
+import { useEffect, useMemo, useState } from 'react'
+import { apiUrl, BASE_DOMAIN } from '../../api/client'
 import { schoolsApi } from '../../api/schools'
 import AdminCard, { CardGrid } from '../../components/AdminCard'
 import Alert from '../../components/Alert'
@@ -32,13 +32,14 @@ import SelectField from '../../components/SelectField'
 import Spinner from '../../components/Spinner'
 import TextField from '../../components/TextField'
 import ThemePicker from '../../components/ThemePicker'
+import ThemePreview from '../../components/ThemePreview'
 import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import useQueryFlag from '../../hooks/useQueryFlag'
 import { SCHOOL_LEVELS } from '../../utils/constants'
 import { schoolAddress } from '../../utils/tenant'
-import { themeOf } from '../../utils/theme'
+import { themeFields } from '../../utils/theme'
 
 const HERO_ICONS = [Building2, School, GraduationCap, Users, BookOpen, ClipboardCheck]
 const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
@@ -59,7 +60,7 @@ function SchoolFormModal({ school, onClose, onSaved }) {
     name: school?.name ?? '',
     level: school?.level ?? 'smk',
     slogan: school?.slogan ?? '',
-    theme_color: themeOf(school?.theme_color),
+    ...themeFields(school),
     is_active: school?.is_active ?? true,
     // Akun admin pertama, hanya saat membuat sekolah baru (opsional).
     admin_username: '',
@@ -67,6 +68,9 @@ function SchoolFormModal({ school, onClose, onSaved }) {
     admin_password: '',
   })
   const [logo, setLogo] = useState(null)
+  const savedLogo = school?.logo_url ? apiUrl(school.logo_url) : null
+  const logoPreview = useMemo(() => (logo ? URL.createObjectURL(logo) : null), [logo])
+  useEffect(() => () => logoPreview && URL.revokeObjectURL(logoPreview), [logoPreview])
   const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
     const data = { ...form, logo: logo ?? undefined }
     if (school) {
@@ -143,10 +147,12 @@ function SchoolFormModal({ school, onClose, onSaved }) {
         hint="PNG, JPG, WEBP, atau GIF, maks. 2 MB. Kosong = memakai logo aplikasi."
       />
       <ThemePicker
-        value={form.theme_color}
-        onChange={(theme_color) => setForm({ ...form, theme_color })}
-        error={errors.theme_color}
+        value={form}
+        onChange={(values) => setForm({ ...form, ...values })}
+        logo={logo ?? savedLogo}
+        errors={errors}
       />
+      <ThemePreview theme={form} name={form.name} logoSrc={logoPreview ?? savedLogo} />
       {!school && (
         <fieldset className="space-y-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
           <legend className="px-1 text-sm font-semibold text-slate-800">
