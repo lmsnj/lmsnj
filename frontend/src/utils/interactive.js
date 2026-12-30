@@ -384,7 +384,7 @@ export function previewContent(kind, spec, { current = {}, pending = {}, videoUr
 // Warna kotak jawaban sesuai hasil: hijau benar, merah salah, netral jika belum dinilai.
 export const resultTone = (correct) =>
   correct === true
-    ? 'bg-brand-50 text-brand-900 ring-brand-600'
+    ? 'bg-ok-50 text-ok-900 ring-ok-600'
     : correct === false
       ? 'bg-red-50 text-red-800 ring-red-400'
       : 'bg-white ring-slate-400'

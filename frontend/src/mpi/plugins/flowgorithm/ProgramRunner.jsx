@@ -208,11 +208,11 @@ export function TestResults({ rows, local = false }) {
       {rows.map((row, i) => (
         <div
           key={i}
-          className={`rounded-lg p-2 text-[0.85em] ring-1 ${row.ok ? 'bg-brand-50 ring-brand-200' : 'bg-red-50 ring-red-200'}`}
+          className={`rounded-lg p-2 text-[0.85em] ring-1 ${row.ok ? 'bg-ok-50 ring-ok-200' : 'bg-red-50 ring-red-200'}`}
         >
           <p className="flex items-center gap-1.5 font-semibold">
             {row.ok ? (
-              <CircleCheck className="size-4 text-brand-700" aria-hidden="true" />
+              <CircleCheck className="size-4 text-ok-700" aria-hidden="true" />
             ) : (
               <CircleX className="size-4 text-red-600" aria-hidden="true" />
             )}

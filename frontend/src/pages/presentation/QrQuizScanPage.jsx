@@ -276,7 +276,7 @@ function Scanner({ live }) {
   if (finished || session.finished_at) {
     return (
       <div className="mx-auto max-w-lg space-y-4 p-6 text-center">
-        <CheckCircle2 className="mx-auto size-14 text-brand-600" aria-hidden="true" />
+        <CheckCircle2 className="mx-auto size-14 text-ok-600" aria-hidden="true" />
         <h1 className="text-xl font-bold text-slate-900">Kuis selesai</h1>
         <p className="text-sm text-slate-600">Nilai sudah tersimpan di Penilaian Langsung.</p>
         <div className="flex flex-wrap justify-center gap-2">
@@ -337,7 +337,7 @@ function Scanner({ live }) {
       <section className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
         <RichText text={question.text} className="text-sm text-slate-800" />
         <p className="mt-1 text-xs text-slate-500">
-          Kunci: <b className="text-brand-700">{LETTERS[question.correct]}</b> •{' '}
+          Kunci: <b className="text-ok-700">{LETTERS[question.correct]}</b> •{' '}
           {question.choices.length} pilihan
         </p>
       </section>

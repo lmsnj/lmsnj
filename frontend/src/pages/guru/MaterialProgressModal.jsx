@@ -56,7 +56,7 @@ export default function MaterialProgressModal({ material, onClose }) {
             return (
               <li key={check.key} className="flex items-center gap-1.5">
                 <Icon
-                  className={`size-3.5 shrink-0 ${check.done ? 'text-brand-600' : 'text-slate-400'}`}
+                  className={`size-3.5 shrink-0 ${check.done ? 'text-ok-600' : 'text-slate-400'}`}
                   aria-hidden="true"
                 />
                 <span className={check.done ? 'text-slate-600' : 'text-slate-900'}>

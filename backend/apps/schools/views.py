@@ -31,7 +31,7 @@ from .serializers import (
 class SchoolViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     """Baca: sekolah yang boleh dibuka user (untuk pilihan sekolah aktif).
     Tambah/hapus: admin yayasan. Ubah: admin yayasan (semua isian) atau admin sekolah (identitas
-    sekolahnya sendiri: nama, slogan, logo)."""
+    sekolahnya sendiri: nama, slogan, logo, warna tema)."""
 
     parser_classes = [JSONParser, MultiPartParser, FormParser]
     pagination_class = None  # jumlah sekolah sedikit

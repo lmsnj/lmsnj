@@ -25,7 +25,7 @@ function SaveStatus({ state, onRetry }) {
   }
   if (state === 'saved') {
     return (
-      <span className="inline-flex items-center gap-1 text-sm text-brand-700" role="status">
+      <span className="inline-flex items-center gap-1 text-sm text-ok-700" role="status">
         <Check className="size-4" aria-hidden="true" /> Tersimpan
       </span>
     )

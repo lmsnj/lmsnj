@@ -5,6 +5,7 @@ import { schoolsApi } from '../api/schools'
 import useAuth from '../hooks/useAuth'
 import { SCHOOL } from '../utils/constants'
 import { mergeBranding } from '../utils/schools'
+import { applyTheme } from '../utils/theme'
 import { BrandingContext } from './branding-context'
 
 const DEFAULTS = {
@@ -24,7 +25,7 @@ const DEFAULTS = {
  * Selama memuat (atau jika gagal) dipakai nilai bawaan dari utils/constants.js.
  */
 export default function BrandingProvider({ children }) {
-  const { school } = useAuth()
+  const { school, initializing } = useAuth()
   const [app, setApp] = useState(DEFAULTS)
   const [tenant, setTenant] = useState(() => ({
     status: TENANT.mode === 'school' ? 'loading' : 'none',
@@ -56,6 +57,12 @@ export default function BrandingProvider({ children }) {
   useEffect(() => {
     document.title = branding.app_name
   }, [branding.app_name])
+
+  // Warna tema sekolah. Selama sekolahnya belum diketahui, tema kunjungan terakhir dipertahankan.
+  const themePending = !school && (initializing || tenant.status === 'loading')
+  useEffect(() => {
+    if (!themePending) applyTheme(branding.theme_color)
+  }, [themePending, branding.theme_color])
 
   // Ikon tab browser ikut memakai logo sekolah/yayasan jika sudah diunggah.
   useEffect(() => {

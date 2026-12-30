@@ -50,20 +50,20 @@ export default function BankQuestionCard({ question, showKey = true, print = fal
               <li
                 key={index}
                 className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${
-                  correct ? 'bg-brand-50 ring-1 ring-brand-200' : ''
+                  correct ? 'bg-ok-50 ring-1 ring-ok-200' : ''
                 }`}
               >
-                <span className={`w-5 shrink-0 font-semibold ${correct ? 'text-brand-700' : ''}`}>
+                <span className={`w-5 shrink-0 font-semibold ${correct ? 'text-ok-700' : ''}`}>
                   {question.kind === 'category' ? `${index + 1}.` : `${choiceLetter(index)}.`}
                 </span>
                 <ChoiceContent question={question} index={index} />
                 {question.kind === 'category' && showKey && (
-                  <span className="shrink-0 text-xs font-semibold text-brand-700">
+                  <span className="shrink-0 text-xs font-semibold text-ok-700">
                     {question.category_labels[question.correct_choices[index]] ?? '?'}
                   </span>
                 )}
                 {correct && (
-                  <CheckCircle2 className="size-4 shrink-0 text-brand-600" aria-label="Kunci" />
+                  <CheckCircle2 className="size-4 shrink-0 text-ok-600" aria-label="Kunci" />
                 )}
                 {count !== undefined && (
                   <ChoiceBar
@@ -80,8 +80,8 @@ export default function BankQuestionCard({ question, showKey = true, print = fal
       )}
 
       {!hasChoices && showKey && question.kind !== 'essay' && (
-        <div className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm ring-1 ring-brand-200">
-          <span className="font-semibold text-brand-800">Kunci: </span>
+        <div className="mt-3 rounded-lg bg-ok-50 px-3 py-2 text-sm ring-1 ring-ok-200">
+          <span className="font-semibold text-ok-800">Kunci: </span>
           <RichText text={question.key_text} dir={questionDir(question)} as="span" />
         </div>
       )}
@@ -183,7 +183,7 @@ function ChoiceBar({ count, total, correct, option }) {
     <span className="flex w-40 shrink-0 items-center gap-1.5 text-xs text-slate-600 sm:w-48">
       <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
         <span
-          className={`block h-full rounded-full ${correct ? 'bg-brand-500' : 'bg-slate-400'}`}
+          className={`block h-full rounded-full ${correct ? 'bg-ok-500' : 'bg-slate-400'}`}
           style={{ width: `${percent}%` }}
         />
       </span>

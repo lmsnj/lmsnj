@@ -58,9 +58,7 @@ function Result({ doc }) {
   const Icon = doc.valid ? ShieldCheck : CircleX
   return (
     <article className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-      <div
-        className={`px-6 py-7 text-center text-white ${doc.valid ? 'bg-brand-700' : 'bg-red-700'}`}
-      >
+      <div className={`px-6 py-7 text-center text-white ${doc.valid ? 'bg-ok-700' : 'bg-red-700'}`}>
         <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-white/15 ring-8 ring-white/10">
           <Icon className="size-11" aria-hidden="true" />
         </span>

@@ -17,7 +17,7 @@ test('teks sel rekap', () => {
 
 test('warna sel mengikuti status', () => {
   assert.match(recapCellClass('failed'), /red/)
-  assert.match(recapCellClass('passed'), /brand/)
+  assert.match(recapCellClass('passed'), /ok-/)
   assert.equal(recapCellClass('aneh'), recapCellClass('none'))
 })
 

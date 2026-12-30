@@ -50,8 +50,8 @@ export const STATUS_INFO = {
   },
   submitted: {
     label: 'Sudah dikumpulkan',
-    pill: 'bg-brand-100 text-brand-800',
-    dot: 'bg-brand-600',
+    pill: 'bg-ok-100 text-ok-800',
+    dot: 'bg-ok-600',
   },
   missed: { label: 'Terlewat', pill: 'bg-orange-100 text-orange-800', dot: 'bg-orange-600' },
 }

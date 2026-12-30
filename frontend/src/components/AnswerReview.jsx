@@ -45,7 +45,7 @@ export default function AnswerReview({ question, answer, showKey = true, who, im
             key={i}
             className={`flex items-center gap-2 rounded-lg px-3 py-1.5 ${
               correct
-                ? 'bg-brand-50 text-brand-800'
+                ? 'bg-ok-50 text-ok-800'
                 : chosen
                   ? showKey
                     ? 'bg-red-50 text-red-700'
@@ -97,7 +97,7 @@ function CategoryReview({ question, answer, showKey, who }) {
                     key={label}
                     className={`border border-slate-200 px-2 py-1.5 text-center ${
                       correct
-                        ? 'bg-brand-50 text-brand-800'
+                        ? 'bg-ok-50 text-ok-800'
                         : chosen && showKey
                           ? 'bg-red-50 text-red-700'
                           : ''

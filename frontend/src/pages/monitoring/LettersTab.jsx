@@ -14,7 +14,7 @@ import { letterDate, letterStatus } from '../../utils/letters'
 import LetterShare from './LetterShare'
 
 const TONES = {
-  green: 'bg-brand-50 text-brand-700 ring-brand-200',
+  green: 'bg-ok-50 text-ok-700 ring-ok-200',
   amber: 'bg-amber-50 text-amber-700 ring-amber-200',
   slate: 'bg-slate-100 text-slate-500 ring-slate-200',
 }

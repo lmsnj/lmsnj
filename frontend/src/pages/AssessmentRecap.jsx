@@ -221,7 +221,7 @@ function GroupDetail({ id }) {
                   <td className="px-3 py-2 text-center">
                     {s.submitted}/{s.students}
                   </td>
-                  <td className="px-3 py-2 text-center text-brand-700">{s.passed}</td>
+                  <td className="px-3 py-2 text-center text-ok-700">{s.passed}</td>
                   <td className="px-3 py-2 text-center text-amber-700">{s.remedial}</td>
                   <td className="px-3 py-2 text-center text-red-600">{s.failed}</td>
                   <td className="px-3 py-2 text-center">{s.pending}</td>

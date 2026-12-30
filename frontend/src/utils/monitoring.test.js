@@ -22,7 +22,7 @@ test('filterParams membuang isian kosong dan tanggal di luar periode rentang', (
 })
 
 test('statusTone: tertinggi hijau, terakhir merah, tanpa status abu-abu', () => {
-  assert.match(statusTone(0), /brand/)
+  assert.match(statusTone(0), /ok-/)
   assert.match(statusTone(1), /amber/)
   assert.match(statusTone(2), /red/)
   assert.match(statusTone(1, 2), /red/)

@@ -26,7 +26,7 @@ function Chart({ question, counts, total, dark }) {
           <div key={index} className="flex items-center gap-4 text-2xl">
             <span
               className={`flex size-12 shrink-0 items-center justify-center rounded-lg font-bold ${
-                right ? 'bg-brand-600 text-white' : dark ? 'bg-slate-700' : 'bg-slate-200'
+                right ? 'bg-ok-600 text-white' : dark ? 'bg-slate-700' : 'bg-slate-200'
               }`}
             >
               {LETTERS[index]}
@@ -35,7 +35,7 @@ function Chart({ question, counts, total, dark }) {
               className={`h-12 flex-1 overflow-hidden rounded-lg ${dark ? 'bg-slate-800' : 'bg-slate-100'}`}
             >
               <div
-                className={`h-full rounded-lg transition-all duration-500 ${right ? 'bg-brand-500' : 'bg-slate-400'}`}
+                className={`h-full rounded-lg transition-all duration-500 ${right ? 'bg-ok-500' : 'bg-slate-400'}`}
                 style={{ width: `${percent}%` }}
               />
             </div>

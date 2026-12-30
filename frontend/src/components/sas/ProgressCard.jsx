@@ -8,7 +8,7 @@ export default function ProgressCard({ counts }) {
   const ratio = total ? done / total : 0
   const rows = [
     { label: 'Belum dikerjakan', value: counts.upcoming + counts.ongoing, dot: 'bg-blue-600' },
-    { label: 'Sudah dikumpulkan', value: counts.submitted, dot: 'bg-brand-600' },
+    { label: 'Sudah dikumpulkan', value: counts.submitted, dot: 'bg-ok-600' },
     { label: 'Terlewat', value: counts.missed, dot: 'bg-orange-600' },
   ]
   return (

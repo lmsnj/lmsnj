@@ -4,7 +4,7 @@ import { Stars } from './StepPlayer'
 
 const STATUS = {
   locked: { icon: Lock, tile: 'bg-slate-100 text-slate-400', label: 'Terkunci' },
-  done: { icon: CircleCheck, tile: 'bg-brand-100 text-brand-700', label: 'Selesai' },
+  done: { icon: CircleCheck, tile: 'bg-ok-100 text-ok-700', label: 'Selesai' },
   progress: { icon: PlayCircle, tile: 'bg-amber-100 text-amber-700', label: 'Sedang dipelajari' },
   open: { icon: Play, tile: 'bg-sky-100 text-sky-700', label: 'Terbuka' },
 }

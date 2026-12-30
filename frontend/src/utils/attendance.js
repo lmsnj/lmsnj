@@ -2,7 +2,7 @@
 
 // Urutan & warna tombol status; kode harus sama dengan AttendanceStatus di backend.
 export const ATTENDANCE_STATUSES = [
-  { value: 'H', label: 'Hadir', active: 'bg-brand-600 text-white ring-brand-600' },
+  { value: 'H', label: 'Hadir', active: 'bg-ok-600 text-white ring-ok-600' },
   { value: 'S', label: 'Sakit', active: 'bg-sky-600 text-white ring-sky-600' },
   { value: 'I', label: 'Izin', active: 'bg-amber-500 text-white ring-amber-500' },
   { value: 'A', label: 'Alpa', active: 'bg-red-600 text-white ring-red-600' },
@@ -23,7 +23,7 @@ export function countSheet(sheet) {
 /** Warna persentase kehadiran: hijau >= batas, kuning di bawahnya, merah < 75%. */
 export function rateTone(rate, threshold = 90) {
   if (rate === null || rate === undefined) return 'text-slate-400'
-  if (rate >= threshold) return 'text-brand-700'
+  if (rate >= threshold) return 'text-ok-700'
   return rate >= 75 ? 'text-amber-700' : 'text-red-600'
 }
 

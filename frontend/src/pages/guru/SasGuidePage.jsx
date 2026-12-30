@@ -221,7 +221,7 @@ function ProgressCard({ progress, onReset }) {
         <div className="flex items-center gap-3">
           <span
             className={`flex size-11 items-center justify-center rounded-xl ${
-              complete ? 'bg-brand-600 text-white' : 'bg-amber-100 text-amber-700'
+              complete ? 'bg-ok-600 text-white' : 'bg-amber-100 text-amber-700'
             }`}
           >
             {complete ? (
@@ -284,7 +284,7 @@ function Stepper({ checks, active, onSelect }) {
             {index > 0 && (
               <span
                 className={`absolute top-5 right-1/2 -z-0 h-0.5 w-full transition-colors ${
-                  stepDone(STEPS[index - 1], checks) ? 'bg-brand-500' : 'bg-slate-200'
+                  stepDone(STEPS[index - 1], checks) ? 'bg-ok-500' : 'bg-slate-200'
                 }`}
                 aria-hidden="true"
               />

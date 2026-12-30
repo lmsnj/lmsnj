@@ -27,7 +27,7 @@ export function cellState({ filled, expected }) {
 
 // Warna kotak; keterangannya selalu ditulis di atas peta dan di rincian.
 export const CELL_TONES = {
-  done: 'bg-brand-600',
+  done: 'bg-ok-600',
   partial: 'bg-amber-400',
   empty: 'bg-slate-200',
   none: 'bg-slate-100',

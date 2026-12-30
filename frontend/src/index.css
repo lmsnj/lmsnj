@@ -2,7 +2,7 @@
 
 /* Tema LMS SMKS Nurul Jadid. Aturan tampilan lengkap ada di CLAUDE.md (bagian "Aturan Tampilan"). */
 @theme {
-  /* Hijau utama sekolah: brand-600 = #1F8A4C */
+  /* Warna bawaan (hijau): brand-600 = #1F8A4C; tiap sekolah bisa memilih palet lain di bawah */
   --color-brand-50: #eef8f2;
   --color-brand-100: #d5efdf;
   --color-brand-200: #aedfc2;
@@ -13,6 +13,18 @@
   --color-brand-700: #19703e;
   --color-brand-800: #155934;
   --color-brand-900: #11472a;
+
+  /* Hijau tetap untuk arti benar/lulus/hadir/berhasil; TIDAK ikut warna tema sekolah. */
+  --color-ok-50: #eef8f2;
+  --color-ok-100: #d5efdf;
+  --color-ok-200: #aedfc2;
+  --color-ok-300: #7dc99e;
+  --color-ok-400: #4bae77;
+  --color-ok-500: #2a9a5b;
+  --color-ok-600: #1f8a4c;
+  --color-ok-700: #19703e;
+  --color-ok-800: #155934;
+  --color-ok-900: #11472a;
 
   /* Latar halaman abu-abu sangat muda */
   --color-surface: #f4f6f5;
@@ -46,6 +58,122 @@
   }
 
   --font-arabic: 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', serif;
+}
+
+/* Warna tema per sekolah (School.theme_color), dipasang di <html> oleh BrandingProvider. Boleh juga
+   dipasang di satu elemen untuk pratinjau; karena itu hijau (sama dengan @theme) ditulis lagi di sini.
+   Palet baru: tambah blok ini, THEMES di utils/theme.js, dan ThemeColor di backend (ada test-nya). */
+[data-theme='green'] {
+  --color-brand-50: #eef8f2;
+  --color-brand-100: #d5efdf;
+  --color-brand-200: #aedfc2;
+  --color-brand-300: #7dc99e;
+  --color-brand-400: #4bae77;
+  --color-brand-500: #2a9a5b;
+  --color-brand-600: #1f8a4c;
+  --color-brand-700: #19703e;
+  --color-brand-800: #155934;
+  --color-brand-900: #11472a;
+  --color-sas-forest: #0b3d2e;
+  --color-sas-line: #e3e9e3;
+  --color-sas-ink: #10231a;
+  --color-sas-muted: #4d6458;
+}
+[data-theme='teal'] {
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #0d9488;
+  --color-brand-600: #0f766e;
+  --color-brand-700: #115e59;
+  --color-brand-800: #134e4a;
+  --color-brand-900: #0f3f3c;
+  --color-sas-forest: #042f2e;
+  --color-sas-line: #dfe9e8;
+  --color-sas-ink: #0c2220;
+  --color-sas-muted: #4b6361;
+}
+[data-theme='blue'] {
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-sas-forest: #172554;
+  --color-sas-line: #e2e8f0;
+  --color-sas-ink: #0f172a;
+  --color-sas-muted: #475569;
+}
+[data-theme='navy'] {
+  --color-brand-50: #f1f5fb;
+  --color-brand-100: #dfe8f5;
+  --color-brand-200: #c0d1ea;
+  --color-brand-300: #93b0d9;
+  --color-brand-400: #5f87c1;
+  --color-brand-500: #3a66a8;
+  --color-brand-600: #274f8d;
+  --color-brand-700: #1f4074;
+  --color-brand-800: #19335d;
+  --color-brand-900: #132747;
+  --color-sas-forest: #0c1a31;
+  --color-sas-line: #e2e8f0;
+  --color-sas-ink: #0f172a;
+  --color-sas-muted: #475569;
+}
+[data-theme='purple'] {
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede9fe;
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+  --color-brand-800: #5b21b6;
+  --color-brand-900: #4c1d95;
+  --color-sas-forest: #2e1065;
+  --color-sas-line: #e7e5ef;
+  --color-sas-ink: #1c1530;
+  --color-sas-muted: #5b5470;
+}
+[data-theme='maroon'] {
+  --color-brand-50: #fdf2f4;
+  --color-brand-100: #fbe0e5;
+  --color-brand-200: #f5bfc9;
+  --color-brand-300: #ea93a4;
+  --color-brand-400: #d95f78;
+  --color-brand-500: #b93250;
+  --color-brand-600: #9b1c3a;
+  --color-brand-700: #80152f;
+  --color-brand-800: #681127;
+  --color-brand-900: #500d1e;
+  --color-sas-forest: #3b0815;
+  --color-sas-line: #ece4e6;
+  --color-sas-ink: #27120f;
+  --color-sas-muted: #6b5558;
+}
+[data-theme='orange'] {
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #ea580c;
+  --color-brand-600: #c2410c;
+  --color-brand-700: #9a3412;
+  --color-brand-800: #7c2d12;
+  --color-brand-900: #5f210c;
+  --color-sas-forest: #431407;
+  --color-sas-line: #ece6e1;
+  --color-sas-ink: #27170f;
+  --color-sas-muted: #6b5a50;
 }
 
 @layer base {

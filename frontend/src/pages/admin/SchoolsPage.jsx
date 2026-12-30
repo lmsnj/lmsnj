@@ -31,12 +31,14 @@ import PageHero, { HeroButton } from '../../components/PageHero'
 import SelectField from '../../components/SelectField'
 import Spinner from '../../components/Spinner'
 import TextField from '../../components/TextField'
+import ThemePicker from '../../components/ThemePicker'
 import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import useQueryFlag from '../../hooks/useQueryFlag'
 import { SCHOOL_LEVELS } from '../../utils/constants'
 import { schoolAddress } from '../../utils/tenant'
+import { themeOf } from '../../utils/theme'
 
 const HERO_ICONS = [Building2, School, GraduationCap, Users, BookOpen, ClipboardCheck]
 const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
@@ -57,6 +59,7 @@ function SchoolFormModal({ school, onClose, onSaved }) {
     name: school?.name ?? '',
     level: school?.level ?? 'smk',
     slogan: school?.slogan ?? '',
+    theme_color: themeOf(school?.theme_color),
     is_active: school?.is_active ?? true,
     // Akun admin pertama, hanya saat membuat sekolah baru (opsional).
     admin_username: '',
@@ -138,6 +141,11 @@ function SchoolFormModal({ school, onClose, onSaved }) {
         onChange={setLogo}
         error={errors.logo}
         hint="PNG, JPG, WEBP, atau GIF, maks. 2 MB. Kosong = memakai logo aplikasi."
+      />
+      <ThemePicker
+        value={form.theme_color}
+        onChange={(theme_color) => setForm({ ...form, theme_color })}
+        error={errors.theme_color}
       />
       {!school && (
         <fieldset className="space-y-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">

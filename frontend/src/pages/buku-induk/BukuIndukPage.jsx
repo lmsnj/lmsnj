@@ -41,7 +41,7 @@ function PrintBar({ group, canPrint }) {
       <p className="text-xs text-slate-500">
         Pas foto{' '}
         {count ? (
-          <b className={count.photos === count.students ? 'text-brand-700' : 'text-amber-700'}>
+          <b className={count.photos === count.students ? 'text-ok-700' : 'text-amber-700'}>
             {count.photos} dari {count.students}
           </b>
         ) : (

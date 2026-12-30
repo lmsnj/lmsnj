@@ -151,9 +151,7 @@ export function EmbedTaskStep({ step, user, value, onChange, review }) {
       ) : (
         <p
           className={`flex items-center gap-2 rounded-lg p-3 text-[0.9em] ring-1 ${
-            done
-              ? 'bg-brand-50 text-brand-800 ring-brand-200'
-              : 'bg-amber-50 text-amber-900 ring-amber-200'
+            done ? 'bg-ok-50 text-ok-800 ring-ok-200' : 'bg-amber-50 text-amber-900 ring-amber-200'
           }`}
           aria-live="polite"
         >

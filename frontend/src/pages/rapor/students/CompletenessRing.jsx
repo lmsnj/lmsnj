@@ -1,6 +1,6 @@
 import { completenessTone } from '../../../utils/studentProfile'
 
-const TONES = { brand: 'stroke-brand-600', amber: 'stroke-amber-500', red: 'stroke-red-500' }
+const TONES = { brand: 'stroke-ok-600', amber: 'stroke-amber-500', red: 'stroke-red-500' }
 
 // Cincin kelengkapan biodata. Angkanya selalu ditulis, jadi tidak bergantung warna.
 export default function CompletenessRing({ percent, size = 36 }) {

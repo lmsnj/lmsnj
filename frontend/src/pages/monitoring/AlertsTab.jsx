@@ -7,7 +7,7 @@ function Section({ icon: Icon, title, description, count, children }) {
       <div className="mb-3 flex items-start gap-3">
         <span
           className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-            count ? 'bg-amber-100 text-amber-700' : 'bg-brand-100 text-brand-700'
+            count ? 'bg-amber-100 text-amber-700' : 'bg-ok-100 text-ok-700'
           }`}
         >
           <Icon className="size-5" aria-hidden="true" />

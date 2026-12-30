@@ -18,7 +18,7 @@ function ChoiceList({ checkpoint, value, onChange, dir, review }) {
         const selected = chosen === index
         const isKey = Number.isInteger(keyChoice) && keyChoice === index
         const tone = isKey
-          ? 'border-brand-600 bg-brand-50'
+          ? 'border-ok-600 bg-ok-50'
           : selected && review?.key
             ? 'border-red-400 bg-red-50'
             : selected

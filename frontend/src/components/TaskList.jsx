@@ -21,7 +21,7 @@ function taskIcon(task, forTeacher) {
     return { icon: ClipboardCheck, tile: 'bg-brand-100 text-brand-700' }
   }
   const status = studentTaskStatus(task)
-  if (status.color === 'green') return { icon: ClipboardCheck, tile: 'bg-brand-100 text-brand-700' }
+  if (status.color === 'green') return { icon: ClipboardCheck, tile: 'bg-ok-100 text-ok-700' }
   if (status.color === 'red') return { icon: ClipboardX, tile: 'bg-red-100 text-red-600' }
   if (status.color === 'amber') return { icon: ClipboardList, tile: 'bg-amber-100 text-amber-700' }
   return { icon: ClipboardList, tile: 'bg-blue-100 text-blue-600' }

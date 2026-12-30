@@ -208,7 +208,7 @@ function ExamCard({ row, now, to }) {
         </span>
         <span className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-slate-600">
           <span>
-            <b className="text-brand-700">{row.submitted}</b> selesai
+            <b className="text-ok-700">{row.submitted}</b> selesai
           </span>
           <span>
             <b className="text-amber-700">{working}</b> belum kumpul

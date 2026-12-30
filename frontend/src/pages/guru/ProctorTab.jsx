@@ -213,7 +213,7 @@ function StudentTile({ row, now, lockDevice, onAction }) {
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span className="flex items-center gap-1">
                 {attempt.online ? (
-                  <Wifi className="size-3.5 text-brand-600" aria-hidden="true" />
+                  <Wifi className="size-3.5 text-ok-600" aria-hidden="true" />
                 ) : (
                   <WifiOff className="size-3.5 text-amber-600" aria-hidden="true" />
                 )}
@@ -276,7 +276,7 @@ const FILTER_STYLES = {
   not_started: { icon: Hourglass, tile: 'bg-slate-400' },
   working: { icon: PencilLine, tile: 'bg-blue-600' },
   inactive: { icon: WifiOff, tile: 'bg-amber-500' },
-  submitted: { icon: CheckCircle2, tile: 'bg-brand-600' },
+  submitted: { icon: CheckCircle2, tile: 'bg-ok-600' },
   violations: { icon: LogOut, tile: 'bg-red-600' },
 }
 
@@ -310,7 +310,7 @@ function FilterTile({ item, count, selected, onClick }) {
 const EDGES = {
   gray: 'border-l-slate-300',
   blue: 'border-l-blue-500',
-  green: 'border-l-brand-500',
+  green: 'border-l-ok-500',
   amber: 'border-l-amber-500',
   red: 'border-l-red-500',
 }

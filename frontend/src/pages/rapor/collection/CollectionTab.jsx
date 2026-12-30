@@ -38,9 +38,9 @@ import CollectionHero from './CollectionHero'
 
 const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
 const clock = new Intl.DateTimeFormat('id-ID', { timeStyle: 'short' })
-const TEXT_TONES = { done: 'text-brand-700', partial: 'text-amber-700', none: 'text-red-700' }
+const TEXT_TONES = { done: 'text-ok-700', partial: 'text-amber-700', none: 'text-red-700' }
 
-const BAR_TONES = { done: 'bg-brand-600', partial: 'bg-amber-400', none: 'bg-slate-200' }
+const BAR_TONES = { done: 'bg-ok-600', partial: 'bg-amber-400', none: 'bg-slate-200' }
 const REFRESH_MS = 60000
 
 function TeacherRow({ row, selected, onToggle, fresh }) {
@@ -61,7 +61,7 @@ function TeacherRow({ row, selected, onToggle, fresh }) {
               aria-label={`Pilih ${row.name} untuk diingatkan`}
             />
           )}
-          {done && <CheckCircle2 className="size-4 text-brand-600" aria-hidden="true" />}
+          {done && <CheckCircle2 className="size-4 text-ok-600" aria-hidden="true" />}
         </span>
         <button
           type="button"

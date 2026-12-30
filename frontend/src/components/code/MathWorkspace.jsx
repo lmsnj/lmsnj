@@ -82,7 +82,7 @@ export default function MathWorkspace({
           )}
         </div>
         {passed && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-800">
+          <span className="inline-flex items-center gap-1 rounded-full bg-ok-100 px-2.5 py-1 text-xs font-semibold text-ok-800">
             <CheckCircle2 className="size-3.5" aria-hidden="true" /> Lulus
           </span>
         )}
@@ -98,7 +98,7 @@ export default function MathWorkspace({
                 <RichText text={item.question} className="min-w-0 flex-1 text-slate-800" />
                 {result &&
                   (result.ok ? (
-                    <CheckCircle2 className="size-5 shrink-0 text-brand-600" aria-label="Benar" />
+                    <CheckCircle2 className="size-5 shrink-0 text-ok-600" aria-label="Benar" />
                   ) : (
                     <XCircle className="size-5 shrink-0 text-red-500" aria-label="Belum benar" />
                   ))}
@@ -126,7 +126,7 @@ export default function MathWorkspace({
           <ShieldCheck className="size-4" aria-hidden="true" /> Periksa
         </Button>
         {summary && (
-          <span className={`text-sm ${summary.done ? 'text-brand-700' : 'text-red-600'}`}>
+          <span className={`text-sm ${summary.done ? 'text-ok-700' : 'text-red-600'}`}>
             {summary.passed}/{summary.total} benar
           </span>
         )}
@@ -142,7 +142,7 @@ export default function MathWorkspace({
         Bentuk yang setara tetap benar, mis. 1/2 = 0,5 dan 2x + 3 = 3 + 2x.
       </p>
       {summary?.done && (
-        <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">
+        <p className="rounded-lg bg-ok-50 p-3 text-sm text-ok-800">
           Hebat! Semua jawaban benar{preview ? ' (mode coba).' : '. Pekerjaanmu sudah tersimpan.'}
         </p>
       )}

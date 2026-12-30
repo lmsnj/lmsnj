@@ -7,7 +7,7 @@ import SubjectIcon from './SubjectIcon'
 const STATES = {
   ongoing: { label: 'Sedang dikerjakan', action: 'Lanjutkan', icon: Play, badge: 'bg-amber-100 text-amber-800' },
   new: { label: 'Belum dimulai', action: 'Mulai belajar', icon: Play, badge: 'bg-sky-100 text-sky-800' },
-  done: { label: 'Selesai', action: 'Main lagi', icon: RotateCcw, badge: 'bg-brand-100 text-brand-800' },
+  done: { label: 'Selesai', action: 'Main lagi', icon: RotateCcw, badge: 'bg-ok-100 text-ok-800' },
   locked: { label: 'Terkunci', icon: Lock, badge: 'bg-slate-200 text-slate-700' },
 } // prettier-ignore
 

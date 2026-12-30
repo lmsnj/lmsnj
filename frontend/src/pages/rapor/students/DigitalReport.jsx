@@ -28,12 +28,12 @@ const VIEWS = [
   { id: 'digital', label: 'Digital', icon: LayoutList },
   { id: 'lembar', label: 'Lembar rapor', icon: FileText },
 ]
-const BARS = ['bg-brand-600', 'bg-sky-500', 'bg-amber-500', 'bg-red-500']
+const BARS = ['bg-ok-600', 'bg-sky-500', 'bg-amber-500', 'bg-red-500']
 
 export function ChangeMark({ value }) {
   if (value === null || value === undefined) return null
   const Icon = value > 0 ? ArrowUpRight : value < 0 ? ArrowDownRight : Minus
-  const tone = value > 0 ? 'text-brand-700' : value < 0 ? 'text-red-600' : 'text-slate-500'
+  const tone = value > 0 ? 'text-ok-700' : value < 0 ? 'text-red-600' : 'text-slate-500'
   return (
     <span className={`inline-flex items-center text-xs font-medium tabular-nums ${tone}`}>
       <Icon className="size-3.5" aria-hidden="true" />

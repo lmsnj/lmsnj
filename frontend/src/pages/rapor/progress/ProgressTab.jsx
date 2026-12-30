@@ -21,7 +21,7 @@ import RemindModal from './RemindModal'
 // dan per guru, lalu mengirim pengingat lewat Ruang Obrolan ke guru / wali kelas yang belum lengkap.
 
 const TONES = {
-  green: 'bg-brand-500',
+  green: 'bg-ok-500',
   amber: 'bg-amber-400',
   red: 'bg-red-500',
 }
@@ -80,7 +80,7 @@ function TeacherRow({ row, selected, onToggle }) {
           />
         ) : (
           <span className="flex size-4 shrink-0 items-center justify-center">
-            {done && <CheckCircle2 className="size-4 text-brand-600" aria-label="Lengkap" />}
+            {done && <CheckCircle2 className="size-4 text-ok-600" aria-label="Lengkap" />}
           </span>
         )}
         <div className="min-w-0 flex-1">
@@ -125,7 +125,7 @@ function TeacherRow({ row, selected, onToggle }) {
                 {item.subject} · {item.class_group_name}
               </span>
               <span
-                className={`tabular-nums ${item.filled < item.expected ? 'text-amber-700' : 'text-brand-700'}`}
+                className={`tabular-nums ${item.filled < item.expected ? 'text-amber-700' : 'text-ok-700'}`}
               >
                 {item.filled}/{item.expected}
               </span>

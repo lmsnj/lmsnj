@@ -12,7 +12,7 @@ test('lembar presensi: bawaan Hadir, status tersimpan dipertahankan', () => {
 })
 
 test('warna & format persentase', () => {
-  assert.equal(rateTone(95), 'text-brand-700')
+  assert.equal(rateTone(95), 'text-ok-700')
   assert.equal(rateTone(80), 'text-amber-700')
   assert.equal(rateTone(60), 'text-red-600')
   assert.equal(rateTone(null), 'text-slate-400')

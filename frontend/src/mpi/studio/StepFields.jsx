@@ -274,9 +274,7 @@ const FORMS = {
                 className="size-4"
               />
               <span
-                className={
-                  step.correct === index ? 'font-semibold text-brand-700' : 'text-slate-600'
-                }
+                className={step.correct === index ? 'font-semibold text-ok-700' : 'text-slate-600'}
               >
                 {step.correct === index ? 'Jawaban benar' : 'Jadikan jawaban benar'}
               </span>

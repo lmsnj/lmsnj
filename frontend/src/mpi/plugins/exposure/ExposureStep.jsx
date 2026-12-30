@@ -63,7 +63,7 @@ export function ExposureStep({ step, user, value, onChange, review }) {
       <div>
         <p className="mb-1 flex items-center justify-between text-[0.85em] font-semibold">
           <span>Light meter</span>
-          <span className={label === 'Pas' ? 'text-brand-700' : 'text-amber-700'}>{label}</span>
+          <span className={label === 'Pas' ? 'text-ok-700' : 'text-amber-700'}>{label}</span>
         </p>
         <div className="relative h-3 rounded-full bg-gradient-to-r from-slate-800 via-slate-300 to-yellow-200">
           <div

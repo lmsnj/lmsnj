@@ -7,7 +7,7 @@ import { formatDate } from '../../utils/media'
 import { formatScore } from '../../utils/tasks'
 
 const TONES = {
-  green: { ring: 'bg-brand-50 text-brand-700 ring-brand-200', icon: Trophy },
+  green: { ring: 'bg-ok-50 text-ok-700 ring-ok-200', icon: Trophy },
   amber: { ring: 'bg-amber-50 text-amber-700 ring-amber-200', icon: RotateCcw },
   red: { ring: 'bg-red-50 text-red-600 ring-red-200', icon: CircleAlert },
 }

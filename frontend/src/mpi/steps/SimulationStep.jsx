@@ -123,7 +123,7 @@ export function SimulationStep({ step, user, done, onSimulationDone, onSimulatio
       />
       <p
         className={`flex items-center gap-2 text-[0.85em] font-semibold ${
-          done ? 'text-brand-700' : 'text-slate-500'
+          done ? 'text-ok-700' : 'text-slate-500'
         }`}
         aria-live="polite"
       >
@@ -139,8 +139,8 @@ export function SimulationStep({ step, user, done, onSimulationDone, onSimulatio
             : 'Coba peraganya, lalu tekan Lanjut'}
       </p>
       {done && step.explanation && (
-        <div className="rounded-xl bg-brand-50 p-4 ring-1 ring-brand-200" role="status">
-          <p className="flex items-center gap-2 font-bold text-brand-800">
+        <div className="rounded-xl bg-ok-50 p-4 ring-1 ring-ok-200" role="status">
+          <p className="flex items-center gap-2 font-bold text-ok-800">
             <CircleCheck className="size-5" aria-hidden="true" /> Hebat!
           </p>
           <Rich text={step.explanation} user={user} className="mt-1 text-[0.95em]" />

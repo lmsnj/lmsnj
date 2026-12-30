@@ -56,7 +56,7 @@ export function DoneIcon({ done, className = '' }) {
   const Icon = done ? CircleCheck : Circle
   return (
     <Icon
-      className={`size-5 shrink-0 ${done ? 'text-brand-600' : 'text-slate-300'} ${className}`}
+      className={`size-5 shrink-0 ${done ? 'text-ok-600' : 'text-slate-300'} ${className}`}
       aria-hidden="true"
     />
   )

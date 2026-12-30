@@ -20,7 +20,7 @@ function Change({ value }) {
   const text = changeText(value)
   if (text === null) return <span className="text-slate-400">–</span>
   const Icon = value > 0 ? ArrowUpRight : value < 0 ? ArrowDownRight : Minus
-  const tone = value > 0 ? 'text-brand-700' : value < 0 ? 'text-red-600' : 'text-slate-500'
+  const tone = value > 0 ? 'text-ok-700' : value < 0 ? 'text-red-600' : 'text-slate-500'
   return (
     <span className={`inline-flex items-center gap-0.5 font-medium tabular-nums ${tone}`}>
       <Icon className="size-3.5" aria-hidden="true" />

@@ -279,7 +279,7 @@ export default function HomeroomTab() {
                             {s.full_name}
                           </p>
                           <p
-                            className={`text-xs ${missing.length ? 'text-amber-700' : 'text-brand-700'}`}
+                            className={`text-xs ${missing.length ? 'text-amber-700' : 'text-ok-700'}`}
                           >
                             {missing.length ? `Belum: ${missing.join(', ')}` : 'Lengkap'}
                           </p>

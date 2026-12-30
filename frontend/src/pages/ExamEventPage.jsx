@@ -53,7 +53,7 @@ function CheckCell({ check }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap ${
-        check.passed ? 'text-brand-700' : 'font-semibold text-red-600'
+        check.passed ? 'text-ok-700' : 'font-semibold text-red-600'
       }`}
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />

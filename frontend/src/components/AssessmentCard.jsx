@@ -36,7 +36,7 @@ export default function AssessmentCard({ assessment: a, to, forTeacher, showCont
       ? 'bg-violet-100 text-violet-700'
       : 'bg-slate-100 text-slate-600'
     : ({
-        green: 'bg-brand-100 text-brand-700',
+        green: 'bg-ok-100 text-ok-700',
         amber: 'bg-amber-100 text-amber-700',
         red: 'bg-red-100 text-red-600',
       }[status.color] ?? 'bg-violet-100 text-violet-700')

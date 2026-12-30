@@ -1,7 +1,7 @@
 import { CalendarClock } from 'lucide-react'
 import { COLLECTION_STATES, collectedPercent } from '../../../utils/gradeCollection'
 
-const TONES = { done: 'bg-brand-400', partial: 'bg-amber-400', none: 'bg-red-400' }
+const TONES = { done: 'bg-ok-400', partial: 'bg-amber-400', none: 'bg-red-400' }
 const ORDER = ['done', 'partial', 'none']
 
 // Kepala Pengumpulan Nilai: persen nilai terkumpul, hitung mundur, dan bilah status guru. Bagian bilah serta

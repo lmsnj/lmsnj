@@ -29,7 +29,7 @@ import { StudentPager } from '../rapor/students/StudentBrowser'
 // Tanpa nilai; nilai & rapor ada di Rapor > Rapor Siswa. Biodata hanya bila dikirim backend (admin & wali kelas).
 
 const SECTION_ICONS = [IdCard, School, Users, House]
-const BAR_TONES = { brand: 'bg-brand-600', amber: 'bg-amber-500', red: 'bg-red-500' }
+const BAR_TONES = { brand: 'bg-ok-600', amber: 'bg-amber-500', red: 'bg-red-500' }
 
 function Portrait({ student }) {
   const frame =
@@ -71,11 +71,11 @@ function CompletenessPanel({ info, onEdit }) {
   const done = info.missing.length === 0
   return (
     <section
-      className={`rounded-xl p-4 ring-1 ${done ? 'bg-brand-50 ring-brand-200' : 'bg-amber-50 ring-amber-200'}`}
+      className={`rounded-xl p-4 ring-1 ${done ? 'bg-ok-50 ring-ok-200' : 'bg-amber-50 ring-amber-200'}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3
-          className={`flex items-center gap-2 text-sm font-semibold ${done ? 'text-brand-900' : 'text-amber-900'}`}
+          className={`flex items-center gap-2 text-sm font-semibold ${done ? 'text-ok-900' : 'text-amber-900'}`}
         >
           {done ? (
             <CircleCheck className="size-4" aria-hidden="true" />

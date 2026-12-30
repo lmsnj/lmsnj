@@ -80,7 +80,7 @@ function WeightsEditor({ value, onChange, error }) {
           <Plus className="size-3.5" aria-hidden="true" /> Komponen
         </Button>
         {rows.length > 0 && (
-          <span className={`text-sm ${total === 100 ? 'text-brand-700' : 'text-red-600'}`}>
+          <span className={`text-sm ${total === 100 ? 'text-ok-700' : 'text-red-600'}`}>
             Total {total}%
           </span>
         )}

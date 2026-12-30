@@ -38,6 +38,7 @@ class SchoolSerializer(LogoSerializerMixin, serializers.ModelSerializer):
             "logo",
             "logo_url",
             "remove_logo",
+            "theme_color",
             "is_active",
             "grades",
         ]
@@ -79,7 +80,7 @@ class SchoolSerializer(LogoSerializerMixin, serializers.ModelSerializer):
 
 
 class SchoolIdentitySerializer(SchoolSerializer):
-    """Untuk admin sekolah: hanya nama, slogan, dan logo sekolahnya sendiri."""
+    """Untuk admin sekolah: hanya nama, slogan, logo, dan warna tema sekolahnya sendiri."""
 
     class Meta(SchoolSerializer.Meta):
         read_only_fields = ["code", "level", "is_active", "grades"]
@@ -170,7 +171,7 @@ class PublicSchoolSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = School
-        fields = ["id", "code", "name", "level_display", "slogan", "logo_url", "is_active"]
+        fields = ["id", "code", "name", "level_display", "slogan", "logo_url", "theme_color", "is_active"]
         read_only_fields = fields
 
     def get_logo_url(self, obj):

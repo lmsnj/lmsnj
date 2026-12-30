@@ -123,7 +123,7 @@ export default function SettingEditor({ setting, value, onChange, disabled }) {
           suffix="%"
           newRow={{ label: '', weight: 0 }}
           footer={
-            <span className={total === 100 ? 'text-brand-700' : 'font-semibold text-red-600'}>
+            <span className={total === 100 ? 'text-ok-700' : 'font-semibold text-red-600'}>
               Jumlah: {total}% {total !== 100 && '(harus 100%)'}
             </span>
           }
@@ -261,7 +261,7 @@ function IndicatorsEditor({ catalog, rows, onChange, disabled }) {
             </Button>
           </span>
         )}
-        <span className={total === 100 ? 'text-brand-700' : 'font-semibold text-red-600'}>
+        <span className={total === 100 ? 'text-ok-700' : 'font-semibold text-red-600'}>
           Jumlah: {total}% {total !== 100 && '(harus 100%)'}
         </span>
       </div>

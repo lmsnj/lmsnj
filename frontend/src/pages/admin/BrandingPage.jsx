@@ -8,10 +8,12 @@ import Button from '../../components/Button'
 import SchoolLogo from '../../components/brand/SchoolLogo'
 import PageHeader from '../../components/PageHeader'
 import TextField from '../../components/TextField'
+import ThemePicker from '../../components/ThemePicker'
 import useAuth from '../../hooks/useAuth'
 import useBranding from '../../hooks/useBranding'
 import useFormSubmit from '../../hooks/useFormSubmit'
 import { ROLES } from '../../utils/constants'
+import { themeOf } from '../../utils/theme'
 
 const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
 const MAX_LOGO_MB = 2
@@ -27,7 +29,7 @@ function PreviewCard({ title, children }) {
 
 /**
  * Satu halaman untuk dua jenis identitas:
- * - Admin sekolah: "Identitas Sekolah" = nama, slogan, logo sekolah yang sedang dibuka (header).
+ * - Admin sekolah: "Identitas Sekolah" = nama, slogan, logo, warna tema sekolah yang sedang dibuka (header).
  * - Admin yayasan: "Identitas Yayasan" = nama, slogan, nama aplikasi, logo yayasan (halaman login,
  *   judul tab, dan logo cadangan untuk sekolah yang belum punya logo).
  */
@@ -52,16 +54,23 @@ function useIdentitySource() {
       slogan: school?.slogan ?? '',
       app_name: app.app_name,
       logo_url: school?.logo_url ?? null,
+      theme_color: themeOf(school?.theme_color),
     },
-    save: async ({ school_name, slogan, logo, remove_logo }) => {
+    save: async ({ school_name, slogan, theme_color, logo, remove_logo }) => {
       const saved = await schoolsApi.update(school.id, {
         name: school_name,
         slogan,
+        theme_color,
         logo,
         remove_logo,
       })
       await reloadSchools()
-      return { school_name: saved.name, slogan: saved.slogan, app_name: app.app_name }
+      return {
+        school_name: saved.name,
+        slogan: saved.slogan,
+        app_name: app.app_name,
+        theme_color: saved.theme_color,
+      }
     },
   }
 }
@@ -70,11 +79,13 @@ export default function BrandingPage() {
   const { isApp, current, save } = useIdentitySource()
   const { app } = useBranding()
   const branding = current
-  const [form, setForm] = useState({
+  const savedForm = {
     school_name: branding.school_name,
     slogan: branding.slogan,
     app_name: branding.app_name,
-  })
+    theme_color: branding.theme_color, // tidak ada di identitas aplikasi
+  }
+  const [form, setForm] = useState(savedForm)
   const [logoFile, setLogoFile] = useState(null)
   const [removeLogo, setRemoveLogo] = useState(false)
   const [fileError, setFileError] = useState('')
@@ -83,9 +94,7 @@ export default function BrandingPage() {
 
   // Data dari server bisa datang setelah halaman dibuka: isi form jika belum diubah.
   const [touched, setTouched] = useState(false)
-  const shown = touched
-    ? form
-    : { school_name: branding.school_name, slogan: branding.slogan, app_name: branding.app_name }
+  const shown = touched ? form : savedForm
 
   // Alamat sementara untuk pratinjau logo baru (dilepas lagi saat diganti/halaman ditutup).
   const preview = useMemo(() => (logoFile ? URL.createObjectURL(logoFile) : null), [logoFile])
@@ -119,7 +128,12 @@ export default function BrandingPage() {
       logo: logoFile ?? undefined,
       remove_logo: removeLogo || undefined,
     })
-    setForm({ school_name: saved.school_name, slogan: saved.slogan, app_name: saved.app_name })
+    setForm({
+      school_name: saved.school_name,
+      slogan: saved.slogan,
+      app_name: saved.app_name,
+      theme_color: saved.theme_color,
+    })
     setTouched(false)
     setLogoFile(null)
     setRemoveLogo(false)
@@ -146,7 +160,7 @@ export default function BrandingPage() {
         description={
           isApp
             ? 'Nama, slogan, dan logo aplikasi tampil di halaman login Super Admin; nama aplikasi menjadi judul tab. Logo ini juga dipakai sekolah yang belum mengunggah logo.'
-            : 'Atur nama, slogan, dan logo sekolah ini. Tampil di header dan Beranda saat sekolah ini dibuka.'
+            : 'Atur nama, slogan, logo, dan warna tema sekolah ini. Tampil di header dan Beranda saat sekolah ini dibuka.'
         }
       />
       <Alert type="success" className="mb-4">
@@ -234,6 +248,13 @@ export default function BrandingPage() {
             maxLength={150}
             hint="Opsional. Tampil di bawah nama sekolah."
           />
+          {!isApp && (
+            <ThemePicker
+              value={shown.theme_color}
+              onChange={(value) => update('theme_color', value)}
+              error={errors.theme_color}
+            />
+          )}
           {isApp && (
             <TextField
               label="Nama aplikasi"
@@ -265,6 +286,30 @@ export default function BrandingPage() {
                   <span className="block truncate text-xs text-slate-500">{shown.slogan}</span>
                 </span>
                 <Bell className="size-5 text-slate-400" aria-hidden="true" />
+              </div>
+            </PreviewCard>
+          )}
+          {!isApp && (
+            <PreviewCard title="Pratinjau warna">
+              <div
+                data-theme={shown.theme_color}
+                className="flex overflow-hidden rounded-xl bg-white text-sm shadow-sm ring-1 ring-slate-200"
+              >
+                <div className="w-32 space-y-1 bg-brand-900 p-3 text-brand-100">
+                  <p className="rounded-lg bg-sas-gold px-2 py-1.5 font-semibold text-sas-ink">
+                    Beranda
+                  </p>
+                  <p className="px-2 py-1.5">Kelas</p>
+                  <p className="px-2 py-1.5">Materi</p>
+                </div>
+                <div className="flex-1 space-y-3 p-4">
+                  <p className="rounded-lg bg-brand-50 px-3 py-2 font-medium text-brand-700">
+                    Contoh kotak
+                  </p>
+                  <span className="inline-block rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white">
+                    Contoh tombol
+                  </span>
+                </div>
               </div>
             </PreviewCard>
           )}

@@ -186,7 +186,7 @@ function ContentTabs({ material, currentId, onSelect }) {
           >
             {progress && (
               <Icon
-                className={`size-4 shrink-0 ${content.done ? 'text-brand-600' : 'text-slate-400'}`}
+                className={`size-4 shrink-0 ${content.done ? 'text-ok-600' : 'text-slate-400'}`}
                 aria-hidden="true"
               />
             )}
@@ -321,7 +321,7 @@ function LearningPanel({ material, onChange }) {
           <Target className="size-4" aria-hidden="true" /> Capaian Pembelajaran
         </h3>
         <span
-          className={`text-xs font-semibold ${progress.completed ? 'text-brand-700' : 'text-sky-800'}`}
+          className={`text-xs font-semibold ${progress.completed ? 'text-ok-700' : 'text-sky-800'}`}
         >
           {progress.completed ? 'Tercapai, materi berikutnya terbuka' : `${done}/${total} syarat`}
         </span>
@@ -360,12 +360,12 @@ function LearningPanel({ material, onChange }) {
                 <li key={index} className="space-y-2">
                   <div className="flex items-start gap-2 rounded-lg bg-white p-2 text-sm text-slate-800 ring-1 ring-slate-200">
                     <Icon
-                      className={`mt-0.5 size-4 shrink-0 ${checked ? 'text-brand-600' : 'text-slate-400'}`}
+                      className={`mt-0.5 size-4 shrink-0 ${checked ? 'text-ok-600' : 'text-slate-400'}`}
                       aria-hidden="true"
                     />
                     <span className="min-w-0 flex-1">{text}</span>
                     {checked ? (
-                      <span className="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-800">
+                      <span className="shrink-0 rounded-full bg-ok-100 px-2 py-0.5 text-xs font-semibold text-ok-800">
                         Lulus
                       </span>
                     ) : (
@@ -399,7 +399,7 @@ function LearningPanel({ material, onChange }) {
           return (
             <li key={check.key} className="flex items-center gap-2">
               <Icon
-                className={`size-4 shrink-0 ${check.done ? 'text-brand-600' : 'text-slate-400'}`}
+                className={`size-4 shrink-0 ${check.done ? 'text-ok-600' : 'text-slate-400'}`}
                 aria-hidden="true"
               />
               <span className={check.done ? 'text-slate-700' : 'text-slate-900'}>

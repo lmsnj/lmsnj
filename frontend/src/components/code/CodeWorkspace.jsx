@@ -183,7 +183,7 @@ export default function CodeWorkspace({
           )}
         </div>
         {passed && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-800">
+          <span className="inline-flex items-center gap-1 rounded-full bg-ok-100 px-2.5 py-1 text-xs font-semibold text-ok-800">
             <CheckCircle2 className="size-3.5" aria-hidden="true" /> Lulus
           </span>
         )}
@@ -290,7 +290,7 @@ export default function CodeWorkspace({
         <p className="text-sm font-medium text-slate-700">
           Pemeriksaan{' '}
           {summary && (
-            <span className={summary.done ? 'text-brand-700' : 'text-red-600'}>
+            <span className={summary.done ? 'text-ok-700' : 'text-red-600'}>
               ({summary.passed}/{summary.total} lulus)
             </span>
           )}
@@ -303,7 +303,7 @@ export default function CodeWorkspace({
                 {result ? (
                   result.ok ? (
                     <CheckCircle2
-                      className="mt-0.5 size-4 shrink-0 text-brand-600"
+                      className="mt-0.5 size-4 shrink-0 text-ok-600"
                       aria-label="Lulus"
                     />
                   ) : (
@@ -331,7 +331,7 @@ export default function CodeWorkspace({
           })}
         </ul>
         {summary?.done && (
-          <p className="mt-3 rounded-lg bg-brand-50 p-3 text-sm text-brand-800">
+          <p className="mt-3 rounded-lg bg-ok-50 p-3 text-sm text-ok-800">
             Hebat! Semua pemeriksaan lulus
             {preview ? ' (mode coba).' : '. Pekerjaanmu sudah tersimpan.'}
           </p>

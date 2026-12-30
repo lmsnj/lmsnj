@@ -9,8 +9,8 @@ export function pickSchool(schools, storedId, { firstAsDefault = true } = {}) {
   return stored ?? (firstAsDefault ? open[0] : null) ?? null
 }
 
-// Identitas yang tampil: identitas yayasan/aplikasi, ditimpa nama, slogan, dan logo sekolah yang
-// sedang dibuka. Sekolah tanpa logo memakai logo yayasan. Nama aplikasi (judul tab) tetap.
+// Identitas yang tampil: identitas yayasan/aplikasi, ditimpa nama, slogan, logo, dan warna tema
+// sekolah yang sedang dibuka. Sekolah tanpa logo memakai logo yayasan. Nama aplikasi (judul tab) tetap.
 export function mergeBranding(app, school) {
   if (!school) return app
   return {
@@ -18,5 +18,6 @@ export function mergeBranding(app, school) {
     school_name: school.name,
     slogan: school.slogan,
     logo_url: school.logo_url ?? app.logo_url,
+    theme_color: school.theme_color,
   }
 }

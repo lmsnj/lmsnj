@@ -41,12 +41,12 @@ function Feedback({ result, dir }) {
   return (
     <div
       className={`space-y-2 rounded-lg p-3 ring-1 ${
-        result.correct ? 'bg-brand-50 ring-brand-200' : 'bg-red-50 ring-red-200'
+        result.correct ? 'bg-ok-50 ring-ok-200' : 'bg-red-50 ring-red-200'
       }`}
       role="status"
     >
       <p
-        className={`flex items-center gap-2 font-semibold ${result.correct ? 'text-brand-800' : 'text-red-700'}`}
+        className={`flex items-center gap-2 font-semibold ${result.correct ? 'text-ok-800' : 'text-red-700'}`}
       >
         {result.correct ? (
           <CircleCheck className="size-5" aria-hidden="true" />
@@ -328,7 +328,7 @@ export default function InteractiveVideoInput({
                 </span>
                 <span
                   className={`shrink-0 text-xs font-medium ${
-                    skipped ? 'text-slate-500' : done ? 'text-brand-700' : 'text-amber-700'
+                    skipped ? 'text-slate-500' : done ? 'text-ok-700' : 'text-amber-700'
                   }`}
                 >
                   {skipped ? 'Dilewati' : done ? 'Terjawab' : 'Belum'}

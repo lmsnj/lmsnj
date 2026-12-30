@@ -4,7 +4,7 @@
 export const LEVELS = {
   hard: { label: 'Sulit', color: 'red', bar: 'bg-red-500' },
   medium: { label: 'Sedang', color: 'amber', bar: 'bg-amber-400' },
-  easy: { label: 'Mudah', color: 'green', bar: 'bg-brand-500' },
+  easy: { label: 'Mudah', color: 'green', bar: 'bg-ok-500' },
 }
 
 // Rekomendasi per soal (apps/assessments/item_analysis.py VERDICT_LABELS).

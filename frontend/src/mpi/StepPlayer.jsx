@@ -99,8 +99,8 @@ function ResultPanel({ result, onRetry, user }) {
   }
   if (result.correct) {
     return (
-      <div className="rounded-xl bg-brand-50 p-4 ring-1 ring-brand-200" role="status">
-        <p className="flex items-center gap-2 font-bold text-brand-800">
+      <div className="rounded-xl bg-ok-50 p-4 ring-1 ring-ok-200" role="status">
+        <p className="flex items-center gap-2 font-bold text-ok-800">
           <CircleCheck className="size-5" aria-hidden="true" /> Benar! Hebat.
         </p>
         <Rich text={result.explanation} user={user} className="mt-1 text-[0.95em]" />
@@ -156,9 +156,9 @@ function Summary({
   }
   return (
     <div className="space-y-5">
-      <div className="rounded-xl bg-brand-50 p-5 text-center ring-1 ring-brand-200">
+      <div className="rounded-xl bg-ok-50 p-5 text-center ring-1 ring-ok-200">
         <Trophy className="mx-auto size-12 text-amber-500" aria-hidden="true" />
-        <p className="mt-2 text-[1.2em] font-bold text-brand-900">Stasiun selesai!</p>
+        <p className="mt-2 text-[1.2em] font-bold text-ok-900">Stasiun selesai!</p>
         <div className="mt-2 flex justify-center">
           <Stars value={finish.stars} size="size-8" />
         </div>
@@ -207,7 +207,7 @@ function Summary({
           <ul className="space-y-1.5">
             {station.summary.map((point, index) => (
               <li key={index} className="flex gap-2">
-                <CircleCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden="true" />
+                <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok-600" aria-hidden="true" />
                 <Rich text={point} user={user} />
               </li>
             ))}
@@ -530,8 +530,8 @@ export default function StepPlayer({
         )}
 
         {doneBefore && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-200">
-            <span className="flex items-center gap-2 font-semibold text-brand-800">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-ok-50 p-3 ring-1 ring-ok-200">
+            <span className="flex items-center gap-2 font-semibold text-ok-800">
               <CircleCheck className="size-5" aria-hidden="true" /> Sudah kamu tuntaskan.
             </span>
             <Button variant="secondary" size="sm" onClick={reveal} loading={busy}>

@@ -121,6 +121,19 @@ class FoundationTests(APITestCase):
         self.assertEqual(logo.status_code, status.HTTP_200_OK)
         self.assertEqual(b"".join(logo.streaming_content), PNG)
 
+    def test_school_admin_changes_theme_color(self):
+        self.client.force_authenticate(self.admin_smk)
+        self.assertEqual(self.client.get(self.detail(self.smk)).data["theme_color"], "green")
+        res = self.client.patch(self.detail(self.smk), {"theme_color": "blue"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        # Halaman login subdomain (publik) ikut memakai warna ini; sekolah lain tidak berubah.
+        public = self.client.get(reverse("school-public"), {"code": self.smk.code})
+        self.assertEqual(public.data["theme_color"], "blue")
+        self.mi.refresh_from_db()
+        self.assertEqual(self.mi.theme_color, "green")
+        res = self.client.patch(self.detail(self.smk), {"theme_color": "#ff0000"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_level_locked_and_delete_protected_when_school_has_classes(self):
         self.client.force_authenticate(self.foundation)
         res = self.client.patch(self.detail(self.mi), {"level": "sd"}, format="json")

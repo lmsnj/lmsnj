@@ -65,12 +65,12 @@ function ResultView({ items, result, preview, onRetry, onClose }) {
         {items.map((item, number) => (
           <li key={item.id} className="rounded-lg p-3 text-sm ring-1 ring-slate-200">
             <div className="flex items-start gap-2 font-medium text-slate-900">
-              <CircleCheck className="size-5 shrink-0 text-brand-600" aria-hidden="true" />
+              <CircleCheck className="size-5 shrink-0 text-ok-600" aria-hidden="true" />
               <span className="shrink-0">{number + 1}.</span>
               <RichText text={item.text} className="min-w-0 flex-1" />
             </div>
             {result.results[item.id]?.explanation && (
-              <p className="mt-2 rounded-lg bg-brand-50 p-2 text-xs text-brand-900">
+              <p className="mt-2 rounded-lg bg-ok-50 p-2 text-xs text-ok-900">
                 {result.results[item.id].explanation}
               </p>
             )}

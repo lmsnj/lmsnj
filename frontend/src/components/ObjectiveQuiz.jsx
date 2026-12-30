@@ -64,7 +64,7 @@ export default function ObjectiveQuiz({ material, index, preview = false, onPass
                 <RichText text={item.text} className="min-w-0 flex-1" />
                 {itemResult &&
                   (itemResult.correct ? (
-                    <CircleCheck className="size-5 shrink-0 text-brand-600" aria-label="benar" />
+                    <CircleCheck className="size-5 shrink-0 text-ok-600" aria-label="benar" />
                   ) : (
                     <CircleX className="size-5 shrink-0 text-red-600" aria-label="belum tepat" />
                   ))}
@@ -79,7 +79,7 @@ export default function ObjectiveQuiz({ material, index, preview = false, onPass
                 }
               />
               {itemResult?.explanation && (
-                <p className="rounded-lg bg-brand-50 p-2 text-xs text-brand-900">
+                <p className="rounded-lg bg-ok-50 p-2 text-xs text-ok-900">
                   {itemResult.explanation}
                 </p>
               )}

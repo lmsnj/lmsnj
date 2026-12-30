@@ -18,7 +18,7 @@ export function Question({ step, user }) {
 }
 
 function tone({ selected, isKey, wrong }) {
-  if (isKey) return 'border-brand-600 bg-brand-50'
+  if (isKey) return 'border-ok-600 bg-ok-50'
   if (wrong) return 'border-red-400 bg-red-50'
   if (selected) return 'border-brand-600 bg-brand-50 ring-1 ring-brand-600'
   return 'border-slate-300 bg-white hover:border-slate-500'
@@ -127,7 +127,7 @@ export function OrderingStep({ step, value, onChange, review, user }) {
               key={id}
               className={`flex items-center gap-2 rounded-xl border bg-white p-2 ${
                 correct === true
-                  ? 'border-brand-500 bg-brand-50'
+                  ? 'border-ok-500 bg-ok-50'
                   : correct === false
                     ? 'border-red-400 bg-red-50'
                     : 'border-slate-300'
@@ -194,7 +194,7 @@ export function CategorizeStep({ step, value, onChange, review, user }) {
               key={item.id}
               className={`space-y-2 rounded-xl border bg-white p-3 ${
                 correct === true
-                  ? 'border-brand-500'
+                  ? 'border-ok-500'
                   : correct === false
                     ? 'border-red-400 bg-red-50'
                     : 'border-slate-300'
@@ -287,7 +287,7 @@ export function HotspotStep({ step, value, onChange, review, user }) {
               }}
               className={`absolute flex min-h-8 min-w-8 items-center justify-center rounded-lg border-2 text-[0.75em] font-bold transition ${
                 isKey
-                  ? 'border-brand-600 bg-brand-500/30'
+                  ? 'border-ok-600 bg-ok-500/30'
                   : wrong
                     ? 'border-red-500 bg-red-500/30'
                     : selected

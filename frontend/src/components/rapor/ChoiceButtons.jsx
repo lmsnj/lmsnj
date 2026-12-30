@@ -1,5 +1,5 @@
 const TONES = {
-  green: 'bg-brand-600 text-white ring-brand-600',
+  green: 'bg-ok-600 text-white ring-ok-600',
   red: 'bg-red-600 text-white ring-red-600',
   amber: 'bg-amber-400 text-slate-900 ring-amber-400',
   gray: 'bg-slate-600 text-white ring-slate-600',

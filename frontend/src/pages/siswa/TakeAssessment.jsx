@@ -154,7 +154,7 @@ function FontSizeControl({ value, onChange }) {
 const NUMBER_STYLES = {
   current: 'bg-white text-slate-900 ring-[3px] ring-orange-500',
   flagged: 'bg-yellow-300 text-slate-900 ring-1 ring-yellow-500',
-  answered: 'bg-brand-600 text-white',
+  answered: 'bg-ok-600 text-white',
   empty: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-200',
 }
 

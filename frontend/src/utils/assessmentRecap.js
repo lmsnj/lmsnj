@@ -1,6 +1,6 @@
 // Tampilan sel rekap asesmen (admin & wali kelas). Status dari backend results.py.
 const STATUS_CLASSES = {
-  passed: 'font-semibold text-brand-700',
+  passed: 'font-semibold text-ok-700',
   graded: 'text-slate-900',
   remedial: 'font-semibold text-amber-700',
   pending: 'text-amber-700',

@@ -113,7 +113,7 @@ Pola yang wajib dipakai ulang:
 
 ## Model Data
 
-- **School** (sekolah): `code` (slug unik, mis. `smknj`), `name`, `level` (sd/mi/smp/mts/sma/ma/smk), `slogan`, `logo`, `is_active`. `grades` = tingkat per jenjang (SD/MI I–VI, SMP/MTs VII–IX, SMA/MA/SMK X–XII).
+- **School** (sekolah): `code` (slug unik, mis. `smknj`), `name`, `level` (sd/mi/smp/mts/sma/ma/smk), `slogan`, `logo`, `theme_color`, `is_active`. `grades` = tingkat per jenjang (SD/MI I–VI, SMP/MTs VII–IX, SMA/MA/SMK X–XII).
 - **User** (custom, `AUTH_USER_MODEL = "accounts.User"`): username, `full_name`, email, `role` (nilai: `foundation`/`admin`/`teacher`/`student`, label: Admin Yayasan/Admin/Guru/Siswa; `ADMIN_ROLES` = admin + yayasan, cek dengan `user.is_admin_role`), `nis` (siswa, unik per sekolah — dicek di serializer & impor) / `nip` (guru, unik global), `classroom` (FK ke Classroom, khusus siswa, SET_NULL), `schools` (M2M ke School; guru & admin boleh lebih dari satu sekolah).
 - **Classroom** (kelas): `school` (PROTECT), `name` (mis. "XI RPL 1"), `grade` (harus ada di `school.grades`), `major` (huruf besar), `academic_year` ("2026/2027"), `homeroom_teacher` (wali kelas). Unik per (sekolah, nama, tahun ajaran).
 - **Subject** (mapel): `school` (PROTECT), `code` (unik per sekolah, huruf besar), `name`.
@@ -143,7 +143,7 @@ Pola yang wajib dipakai ulang:
   bisa membuka semua sekolah aktif dan di sana bertindak sebagai admin (`IsAdmin` mencakup yayasan). Khusus
   yayasan (`IsFoundation`): tambah/hapus/nonaktifkan sekolah, ubah jenjang (dikunci jika tingkatnya beda dan
   sudah ada kelas), identitas aplikasi (`/api/branding/`), memberi peran Admin Yayasan, ringkasan lintas sekolah.
-  Admin sekolah hanya boleh mengubah nama/slogan/logo sekolahnya (`SchoolIdentitySerializer`).
+  Admin sekolah hanya boleh mengubah nama/slogan/logo/warna tema sekolahnya (`SchoolIdentitySerializer`).
   Upload logo memakai `apps/common/images.py::LogoSerializerMixin`.
 - **Frontend multi-sekolah:** `AuthProvider` memuat `/api/schools/` setelah login dan menyediakan
   `school`, `schools`, `selectSchool`, `reloadSchools` (lewat `useAuth`). Id sekolah aktif disimpan di
@@ -480,6 +480,12 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
 - Warna utama hijau `brand-600` = `#1F8A4C` (palet `brand-50`–`brand-900` di `src/index.css`).
   Latar halaman `bg-surface` (abu-abu sangat muda). Jangan menulis kode warna hex langsung di
   komponen (kecuali di file logo SVG); pakai token `brand-*` atau warna Tailwind.
+- **Warna tema per sekolah** (`School.theme_color`, dipilih di Identitas Sekolah / Daftar Sekolah lewat
+  `components/ThemePicker.jsx`): palet siap pakai `[data-theme='...']` di `src/index.css` menimpa `--color-brand-*` dan
+  `--color-sas-*`; `BrandingProvider` memasangnya di `<html>` (`utils/theme.js::applyTheme`, diingat di localStorage).
+  Palet baru = blok CSS + `THEMES` + `ThemeColor` di backend (`utils/theme.test.js` menjaga kesamaan & kontras). Mode
+  Super Admin selalu hijau. Warna yang berarti benar/lulus/hadir/berhasil memakai `ok-*` (hijau tetap),
+  bukan `brand-*`, agar tidak ikut merah di tema marun.
 - Kartu/panel: `rounded-xl bg-white shadow-sm ring-1 ring-slate-200`. Tombol & input: `rounded-lg`.
 - Font: Plus Jakarta Sans (dibundel lewat `@fontsource-variable`, tidak bergantung internet).
 - Ikon hanya dari `lucide-react`, selalu dengan `aria-hidden="true"` jika ada teks di sebelahnya.

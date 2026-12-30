@@ -1,5 +1,6 @@
 import { apiUrl } from '../../api/client'
 import useBranding from '../../hooks/useBranding'
+import { themeOf } from '../../utils/theme'
 
 // Logo sekolah. Jika admin sudah mengunggah logo (menu "Identitas Sekolah"), logo itu yang tampil.
 // Jika belum, tampil logo PLACEHOLDER buatan sendiri (perisai + buku + inisial "NJ").
@@ -18,6 +19,7 @@ export default function SchoolLogo({ className = 'size-10', src }) {
 export function SchoolLogoBox({ school, className = 'size-12' }) {
   return (
     <span
+      data-theme={themeOf(school.theme_color)}
       className={`flex shrink-0 items-center justify-center rounded-xl bg-white p-1 ring-1 ring-slate-200 ${className}`}
     >
       {school.logo_url ? (
@@ -36,7 +38,10 @@ export function SchoolLogoBox({ school, className = 'size-12' }) {
 export function DefaultLogo({ className = 'size-10', label = 'Logo sekolah' }) {
   return (
     <svg viewBox="0 0 48 48" className={className} role="img" aria-label={label}>
-      <path d="M24 3 42 9v13c0 11.5-7.6 19.6-18 23C13.6 41.6 6 33.5 6 22V9l18-6Z" fill="#1f8a4c" />
+      <path
+        d="M24 3 42 9v13c0 11.5-7.6 19.6-18 23C13.6 41.6 6 33.5 6 22V9l18-6Z"
+        className="fill-brand-600"
+      />
       <path
         d="M24 6.2 39 11.2V22c0 9.8-6.3 16.8-15 19.9C15.3 38.8 9 31.8 9 22V11.2l15-5Z"
         fill="none"

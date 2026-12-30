@@ -37,7 +37,7 @@ export function filterParams(filters) {
 /** Warna status menurut posisinya di monitoring.ambang_status (0 = tertinggi, terakhir = merah). */
 export function statusTone(level, bandCount = 3) {
   if (level === null || level === undefined) return 'bg-slate-100 text-slate-500 ring-slate-200'
-  if (level === 0) return 'bg-brand-50 text-brand-700 ring-brand-200'
+  if (level === 0) return 'bg-ok-50 text-ok-700 ring-ok-200'
   if (level >= bandCount - 1) return 'bg-red-50 text-red-700 ring-red-200'
   return 'bg-amber-50 text-amber-700 ring-amber-200'
 }

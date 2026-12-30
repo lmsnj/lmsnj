@@ -6,6 +6,9 @@ import '@fontsource/noto-naskh-arabic/arabic-400.css'
 import '@fontsource/noto-naskh-arabic/arabic-700.css'
 import './index.css'
 import App from './App.jsx'
+import { applySavedTheme } from './utils/theme'
+
+applySavedTheme()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
