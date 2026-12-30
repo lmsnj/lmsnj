@@ -1,0 +1,1 @@
+var e=e=>e.flatMap(e=>e.actions.map(t=>({...t,color:e.color})));export{e as t};
