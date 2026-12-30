@@ -59,7 +59,11 @@ export default function DashboardLayout() {
   // Pengaturan pembelajaran & saklar fitur sekolah aktif (useSetting / useFeature). Dimuat ulang
   // saat pindah sekolah; gagal dimuat = fitur baru dianggap mati (aplikasi tetap seperti biasa).
   const settings = useFetch(loadEffectiveSettings, { school: school?.id ?? null, user: user.id })
-  useAppearance(school?.id, settings.data?.values?.['tampilan.gaya'])
+  useAppearance(
+    school?.id,
+    settings.data?.values?.['tampilan.gaya'],
+    settings.data?.values?.['tampilan.huruf'],
+  )
   const features = settings.data?.features
   const monitoring = useFetch(loadMonitoringAccess, {
     enabled: Boolean(features?.monitoring),

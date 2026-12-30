@@ -67,11 +67,16 @@
   --font-arabic: 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', serif;
 }
 
-/* Gaya "Ringan": huruf bawaan perangkat (Segoe UI di Windows, Roboto di Android) dengan judul tidak
+/* Segoe UI tidak punya tebal 800: tanpa ini browser memakai 900 yang terlalu hitam. */
+[data-font='segoe'] {
+  --font-weight-extrabold: 700;
+}
+
+/* Gaya "Ringan": Segoe UI (Open Sans yang mirip di HP/Mac, dimuat useAppearance) dengan judul tidak
    terlalu tebal, dan sudut lebih kecil. Noto Naskh Arabic TIDAK ditaruh pertama: tinggi hurufnya membuat
    semua teks naik dari ikonnya. Teks Arab di soal tetap Noto Naskh (utility arabic-text). */
 [data-style='ringan'] {
-  --font-sans: 'Segoe UI', Roboto, 'Noto Naskh Arabic', system-ui, 'Helvetica Neue', sans-serif;
+  --font-sans: 'Segoe UI', 'Open Sans Variable', 'Noto Naskh Arabic', system-ui, sans-serif;
   --font-weight-bold: 600;
   --font-weight-extrabold: 600;
   --text-xs: 0.78rem;

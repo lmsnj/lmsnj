@@ -6,6 +6,8 @@ import { schoolsApi } from '../../api/schools'
 import Alert from '../../components/Alert'
 import Button from '../../components/Button'
 import SchoolLogo from '../../components/brand/SchoolLogo'
+import SelectField from '../../components/SelectField'
+import FontPicker from '../../components/settings/FontPicker'
 import PageHeader from '../../components/PageHeader'
 import TextField from '../../components/TextField'
 import ThemePicker from '../../components/ThemePicker'
@@ -13,7 +15,9 @@ import ThemePreview from '../../components/ThemePreview'
 import useAuth from '../../hooks/useAuth'
 import useBranding from '../../hooks/useBranding'
 import useFormSubmit from '../../hooks/useFormSubmit'
+import { useSchoolSettings } from '../../hooks/useSetting'
 import { ROLES } from '../../utils/constants'
+import { FONT_OPTIONS, STYLE_OPTIONS } from '../../utils/fonts'
 import { themeFields } from '../../utils/theme'
 
 const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
@@ -79,11 +83,13 @@ function useIdentitySource() {
 export default function BrandingPage() {
   const { isApp, current, save } = useIdentitySource()
   const { app } = useBranding()
+  const settings = useSchoolSettings()
   const branding = current
   const savedForm = {
     school_name: branding.school_name,
     slogan: branding.slogan,
     app_name: branding.app_name,
+    ...(isApp && { style: branding.style ?? 'standar', font: branding.font ?? 'bawaan' }),
     ...themeFields(branding), // tidak dipakai di identitas aplikasi
   }
   const [form, setForm] = useState(savedForm)
@@ -134,8 +140,10 @@ export default function BrandingPage() {
       school_name: saved.school_name,
       slogan: saved.slogan,
       app_name: saved.app_name,
+      ...(isApp && { style: saved.style, font: saved.font }),
       ...themeFields(saved),
     })
+    if (isApp) settings.reload() // gaya & huruf mode Super Admin langsung berubah
     setTouched(false)
     setLogoFile(null)
     setRemoveLogo(false)
@@ -270,6 +278,30 @@ export default function BrandingPage() {
               hint="Tampil sebagai judul tab browser, mis. “LMS Sigma”."
               required
             />
+          )}
+          {isApp && (
+            <section className="space-y-3 border-t border-slate-100 pt-4">
+              <div>
+                <h2 className="font-semibold text-slate-900">Tampilan mode Super Admin</h2>
+                <p className="text-sm text-slate-500">
+                  Hanya untuk halaman Super Admin. Tampilan tiap sekolah diatur di Pengaturan
+                  Pembelajaran sekolah itu.
+                </p>
+              </div>
+              <SelectField
+                label="Gaya tampilan"
+                value={shown.style}
+                onChange={(event) => update('style', event.target.value)}
+                options={STYLE_OPTIONS}
+                error={errors.style}
+              />
+              <p className="text-sm font-medium text-slate-700">Huruf tampilan</p>
+              <FontPicker
+                options={FONT_OPTIONS}
+                value={shown.font}
+                onChange={(font) => update('font', font)}
+              />
+            </section>
           )}
 
           <div className="flex justify-end border-t border-slate-100 pt-4">

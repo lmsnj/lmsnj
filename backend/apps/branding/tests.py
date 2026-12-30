@@ -72,6 +72,19 @@ class BrandingTests(APITestCase):
         res = self.client.patch(self.url, {"school_name": "  "}, format="json")
         self.assertIn("school_name", res.data)
 
+    def test_super_admin_style_and_font_apply_only_without_school(self):
+        self.client.force_authenticate(self.admin)
+        res = self.client.patch(self.url, {"style": "ringan", "font": "poppins"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        effective = reverse("school-settings-effective")
+        values = self.client.get(effective).data["values"]
+        self.assertEqual((values["tampilan.gaya"], values["tampilan.huruf"]), ("ringan", "poppins"))
+        # Sekolah yang dibuka tetap memakai pengaturannya sendiri.
+        values = self.client.get(effective, HTTP_X_SCHOOL=str(default_school().pk)).data["values"]
+        self.assertEqual((values["tampilan.gaya"], values["tampilan.huruf"]), ("standar", "bawaan"))
+        res = self.client.patch(self.url, {"font": "comic"}, format="json")
+        self.assertIn("font", res.data)
+
     def test_logo_upload_replace_serve_and_remove(self):
         self.client.force_authenticate(self.admin)
         res = self.upload("logo.png", PNG)

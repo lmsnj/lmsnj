@@ -495,8 +495,12 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
   `PageHero` polos, tabel lapang. `hooks/useAppearance.js` (di `DashboardLayout`) memasang `<html data-style="ringan">`; variabel
   huruf/sudut di `index.css`, sisanya varian Tailwind `ringan:` di komponen bersama. Halaman cetak & login selalu standar. Komponen
   berlatar warna yang baru: pastikan terbaca juga di gaya ringan.
+- **Huruf tampilan per sekolah** (pengaturan `tampilan.huruf`, tab Umum; bawaan `bawaan` = ikut gaya). Daftar pilihan:
+  `backend/apps/common/appearance.py` = `frontend/src/utils/fonts.js` (WAJIB sama, ada test), berkasnya dimuat hanya saat dipakai
+  (`utils/loadFont.js`). Segoe UI milik Windows, tidak boleh dibundel: perangkat lain memakai Open Sans. Mode Super Admin tidak
+  punya pengaturan sekolah: gaya & hurufnya `SiteSettings.style`/`font` (Identitas Aplikasi), dikirim lewat `/effective/`.
 - Kartu/panel: `rounded-xl bg-white shadow-sm ring-1 ring-slate-200`. Tombol & input: `rounded-lg`.
-- Font: Plus Jakarta Sans (dibundel lewat `@fontsource-variable`, tidak bergantung internet).
+- Font bawaan: Plus Jakarta Sans (dibundel lewat `@fontsource-variable`, tidak bergantung internet).
 - Ikon hanya dari `lucide-react`, selalu dengan `aria-hidden="true"` jika ada teks di sebelahnya.
   Ilustrasi = ikon lucide berukuran besar di dalam kotak berwarna muda (lihat `ActionCard`).
 

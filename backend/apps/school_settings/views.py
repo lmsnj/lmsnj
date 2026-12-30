@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from apps.academics.models import Classroom, Subject
 from apps.accounts.permissions import IsAdmin, IsFoundation
+from apps.branding.models import SiteSettings
 from apps.schools.context import active_school, require_school
 
 from . import services
@@ -184,9 +185,14 @@ class EffectiveSettingsView(APIView):
                     raise ValidationError({name: "Data tidak ditemukan di sekolah ini."})
                 lookup[name] = int(raw)
         reader = services.SettingReader(school)
+        values = reader.all_values(**lookup)
+        if school is None:
+            # Mode Super Admin tidak punya pengaturan sekolah: tampilannya dari Identitas Aplikasi.
+            site = SiteSettings.load()
+            values.update({"tampilan.gaya": site.style, "tampilan.huruf": site.font})
         return Response(
             {
-                "values": reader.all_values(**lookup),
+                "values": values,
                 "features": services.features_for(school),
                 # Mode kelas yang berlaku (Tahap 2), lengkap dengan nama & butuh perangkat atau tidak.
                 "class_mode": services.mode_info(reader.get(services.MODE_KEY, **lookup)),

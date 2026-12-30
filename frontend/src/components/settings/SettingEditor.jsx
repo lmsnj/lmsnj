@@ -4,6 +4,7 @@ import { newIndicatorRow, unusedIndicators } from '../../utils/monitoring'
 import { totalWeight } from '../../utils/settings'
 import Button from '../Button'
 import { inputClass } from '../TextField'
+import FontPicker from './FontPicker'
 
 const fieldClass = `${inputClass} ring-slate-300`
 
@@ -42,6 +43,17 @@ export default function SettingEditor({ setting, value, onChange, disabled }) {
         </div>
       )
     case 'choice':
+      if (setting.key === 'tampilan.huruf') {
+        return (
+          <FontPicker
+            options={setting.options}
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+          />
+        )
+      }
+    // falls through: pilihan lain & mode kelas memakai dropdown yang sama
     case 'mode':
       return (
         <select

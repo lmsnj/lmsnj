@@ -14,7 +14,17 @@ class SiteSettingsSerializer(LogoSerializerMixin, serializers.ModelSerializer):
 
     class Meta:
         model = SiteSettings
-        fields = ["school_name", "slogan", "app_name", "logo", "logo_url", "remove_logo", "updated_at"]
+        fields = [
+            "school_name",
+            "slogan",
+            "app_name",
+            "style",
+            "font",
+            "logo",
+            "logo_url",
+            "remove_logo",
+            "updated_at",
+        ]
         read_only_fields = ["updated_at"]
 
     def get_logo_url(self, obj):

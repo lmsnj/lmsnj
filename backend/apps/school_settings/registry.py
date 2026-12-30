@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 
 from rest_framework.exceptions import ValidationError
 
+from apps.common.appearance import DEFAULT_FONT, DEFAULT_STYLE, FONT_CHOICES, STYLE_CHOICES
+
 from .models import ClassMode, Scope
 
 S, C, M, K = Scope.SCHOOL, Scope.CATEGORY, Scope.SUBJECT, Scope.CLASSROOM
@@ -178,10 +180,20 @@ SETTINGS = [
         "umum",
         "Gaya tampilan",
         "choice",
-        "standar",
-        options=(("standar", "Standar"), ("ringan", "Ringan")),
+        DEFAULT_STYLE,
+        options=STYLE_CHOICES,
         help="Ringan = menu samping putih, bar atas berwarna tema sekolah, huruf yang lebih ringan, kartu angka "
         "berwarna penuh, dan tabel lapang. Warnanya tetap mengikuti tema di Identitas Sekolah.",
+    ),
+    Setting(
+        "tampilan.huruf",
+        "umum",
+        "Huruf tampilan",
+        "choice",
+        DEFAULT_FONT,
+        options=FONT_CHOICES,
+        help="Berlaku di semua halaman setelah login untuk admin, guru, dan siswa. Halaman cetak dan teks Arab "
+        "di soal tidak berubah.",
     ),
     # --- Umum: periode tagihan di Status Pembayaran & syarat kartu ujian (apps/payments/periods.py) ---
     Setting(
