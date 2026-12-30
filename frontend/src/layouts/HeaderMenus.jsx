@@ -17,7 +17,7 @@ import { previewText } from '../utils/chatNotices'
 import { ROLE_LABELS, ROLES } from '../utils/constants'
 
 const iconButton =
-  'relative flex items-center gap-1 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+  'relative flex items-center gap-1 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 ringan:text-white ringan:hover:bg-white/15 ringan:hover:text-white'
 
 const ADMIN_NOTICES = [
   ['students_without_classroom', 'siswa belum punya kelas', '/admin/pengguna'],
@@ -88,7 +88,7 @@ export function NotificationBell({ chat = [] }) {
         <>
           <Bell className="size-5" aria-hidden="true" />
           {count > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white ring-2 ring-white">
+            <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white ring-2 ring-white ringan:ring-brand-700">
               {count > 99 ? '99+' : count}
             </span>
           )}
@@ -180,20 +180,22 @@ export function UserMenu() {
   return (
     <Dropdown
       label="Menu pengguna"
-      buttonClassName="flex items-center gap-2 rounded-xl p-1 pr-2 hover:bg-slate-100"
+      buttonClassName="flex items-center gap-2 rounded-xl p-1 pr-2 hover:bg-slate-100 ringan:hover:bg-white/15"
       button={({ open }) => (
         <>
-          <span className="flex size-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
+          <span className="flex size-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white ringan:bg-white ringan:text-brand-800">
             {initials(user.full_name)}
           </span>
           <span className="hidden max-w-40 text-left md:block">
-            <span className="block truncate text-sm font-semibold text-slate-900">
+            <span className="block truncate text-sm font-semibold text-slate-900 ringan:text-white">
               {user.full_name}
             </span>
-            <span className="block text-xs text-slate-500">{ROLE_LABELS[user.role]}</span>
+            <span className="block text-xs text-slate-500 ringan:text-white/80">
+              {ROLE_LABELS[user.role]}
+            </span>
           </span>
           <ChevronDown
-            className={`hidden size-4 text-slate-400 transition md:block ${open ? 'rotate-180' : ''}`}
+            className={`hidden size-4 text-slate-400 ringan:text-white/80 transition md:block ${open ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />
         </>

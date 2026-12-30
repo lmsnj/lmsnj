@@ -48,7 +48,7 @@ export default function SchoolSwitcher() {
       label={school ? 'Ganti sekolah' : 'Pilih sekolah'}
       align="left"
       width="w-72"
-      buttonClassName="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50"
+      buttonClassName="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 ringan:text-white ringan:ring-white/40 ringan:hover:bg-white/15"
       button={() => (
         <>
           <ArrowLeftRight className="size-4" aria-hidden="true" />

@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Gaya tampilan "Ringan" per sekolah (pengaturan tampilan.gaya, hooks/useAppearance.js). */
+@custom-variant ringan (&:where([data-style='ringan'] *));
+
 /* Tema LMS Sigma. Aturan tampilan lengkap ada di CLAUDE.md (bagian "Aturan Tampilan"). */
 @theme {
   /* Warna bawaan (hijau): brand-600 = #1F8A4C; tiap sekolah bisa memilih palet lain di bawah */
@@ -62,6 +65,22 @@
   }
 
   --font-arabic: 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', serif;
+}
+
+/* Gaya "Ringan": huruf bawaan perangkat (Segoe UI di Windows, Roboto di Android) dengan judul tidak
+   terlalu tebal, dan sudut lebih kecil. Noto Naskh Arabic TIDAK ditaruh pertama: tinggi hurufnya membuat
+   semua teks naik dari ikonnya. Teks Arab di soal tetap Noto Naskh (utility arabic-text). */
+[data-style='ringan'] {
+  --font-sans: 'Segoe UI', Roboto, 'Noto Naskh Arabic', system-ui, 'Helvetica Neue', sans-serif;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --text-xs: 0.78rem;
+  --text-sm: 0.9375rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.5rem;
+  --color-surface: #fbfcfd;
 }
 
 /* Warna tema per sekolah (School.theme_color), dipasang di <html> oleh BrandingProvider. Boleh juga

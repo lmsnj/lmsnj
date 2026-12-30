@@ -29,16 +29,19 @@ export default function PageHero({
   actions,
 }) {
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-brand-600 text-white shadow-sm">
+    <section className="relative overflow-hidden rounded-2xl bg-brand-600 text-white shadow-sm ringan:rounded-none ringan:border-b ringan:border-slate-200 ringan:bg-transparent ringan:text-slate-900 ringan:shadow-none">
       <div
-        className="absolute -top-24 -right-16 hidden size-80 rounded-full bg-accent/90 lg:block"
+        className="absolute -top-24 -right-16 hidden size-80 rounded-full bg-accent/90 lg:block ringan:hidden"
         aria-hidden="true"
       />
       <div
-        className="absolute -right-10 -bottom-20 size-48 rounded-full bg-brand-500 lg:right-1/4 lg:size-64"
+        className="absolute -right-10 -bottom-20 size-48 rounded-full bg-brand-500 lg:right-1/4 lg:size-64 ringan:hidden"
         aria-hidden="true"
       />
-      <div className="absolute inset-y-0 right-0 hidden w-1/2 lg:block" aria-hidden="true">
+      <div
+        className="absolute inset-y-0 right-0 hidden w-1/2 lg:block ringan:hidden"
+        aria-hidden="true"
+      >
         {icons.slice(0, SLOTS.length).map((Icon, index) => (
           <span
             key={index}
@@ -52,9 +55,13 @@ export default function PageHero({
         )}
       </div>
 
-      <div className="relative px-5 py-7 sm:px-8 sm:py-9 lg:max-w-[58%]">
+      <div className="relative px-5 py-7 sm:px-8 sm:py-9 lg:max-w-[58%] ringan:max-w-none ringan:px-1 ringan:pt-0 ringan:pb-5">
         <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-        {description && <p className="mt-1 text-sm text-brand-50 sm:text-base">{description}</p>}
+        {description && (
+          <p className="mt-1 text-sm text-brand-50 sm:text-base ringan:text-slate-600">
+            {description}
+          </p>
+        )}
         {search && (
           <form
             role="search"
@@ -62,7 +69,7 @@ export default function PageHero({
               event.preventDefault()
               search.onSubmit?.()
             }}
-            className="mt-5 flex items-center gap-2 rounded-xl bg-white p-1.5 shadow-lg"
+            className="mt-5 flex items-center gap-2 rounded-xl bg-white p-1.5 shadow-lg ringan:max-w-2xl ringan:shadow-none ringan:ring-1 ringan:ring-slate-300"
           >
             <Search className="ml-2 size-5 shrink-0 text-slate-400" aria-hidden="true" />
             <input
@@ -83,10 +90,13 @@ export default function PageHero({
         )}
         {actions && <div className="mt-5 flex flex-wrap gap-2">{actions}</div>}
         {stats.length > 0 && (
-          <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-brand-50">
+          <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-brand-50 ringan:text-slate-600 ringan:[&_strong]:text-slate-900">
             {stats.map(({ icon: Icon, content }, index) => (
               <li key={index} className="flex items-center gap-2">
-                <Icon className="size-4 text-accent-light" aria-hidden="true" />
+                <Icon
+                  className="size-4 text-accent-light ringan:text-brand-600"
+                  aria-hidden="true"
+                />
                 <span>{content}</span>
               </li>
             ))}
@@ -102,7 +112,7 @@ export function HeroButton({ icon: Icon, children, ...props }) {
   return (
     <button
       type="button"
-      className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ringan:bg-brand-600 ringan:text-white ringan:hover:bg-brand-700 ringan:focus-visible:outline-brand-600"
       {...props}
     >
       {Icon && <Icon className="size-4" aria-hidden="true" />}

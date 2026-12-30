@@ -490,6 +490,11 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
   browser oleh `utils/palette.js::buildPalette` (OKLCH, kontras dijamin untuk warna apa pun, ada test-nya) dan dipasang
   sebagai variabel CSS. `ThemePicker` menawarkan kombinasi dari logo (`utils/logoColors.js` -> `extractColors`);
   `ThemePreview` = Beranda/Login/HP. Selalu baca lewat `themeFields`/`themeProps`/`applyTheme` (`utils/theme.js`).
+- **Gaya tampilan per sekolah** (pengaturan `tampilan.gaya`, tab Umum Pengaturan Pembelajaran; bawaan `standar`). `ringan` = menu
+  samping putih, bar atas `brand-700`, huruf Segoe UI/Roboto bawaan perangkat, `StatCard` berwarna penuh + "Selengkapnya", banner
+  `PageHero` polos, tabel lapang. `hooks/useAppearance.js` (di `DashboardLayout`) memasang `<html data-style="ringan">`; variabel
+  huruf/sudut di `index.css`, sisanya varian Tailwind `ringan:` di komponen bersama. Halaman cetak & login selalu standar. Komponen
+  berlatar warna yang baru: pastikan terbaca juga di gaya ringan.
 - Kartu/panel: `rounded-xl bg-white shadow-sm ring-1 ring-slate-200`. Tombol & input: `rounded-lg`.
 - Font: Plus Jakarta Sans (dibundel lewat `@fontsource-variable`, tidak bergantung internet).
 - Ikon hanya dari `lucide-react`, selalu dengan `aria-hidden="true"` jika ada teks di sebelahnya.

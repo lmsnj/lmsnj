@@ -172,6 +172,17 @@ SETTINGS = [
         "diklik, misi & progres belajar siswa, antrean penilaian guru, dan pantauan kelas saat ini untuk admin. "
         "Berlaku untuk admin, guru, dan siswa.",
     ),
+    # --- Umum: gaya tampilan semua halaman setelah login (frontend: hooks/useAppearance.js) ---
+    Setting(
+        "tampilan.gaya",
+        "umum",
+        "Gaya tampilan",
+        "choice",
+        "standar",
+        options=(("standar", "Standar"), ("ringan", "Ringan")),
+        help="Ringan = menu samping putih, bar atas berwarna tema sekolah, huruf yang lebih ringan, kartu angka "
+        "berwarna penuh, dan tabel lapang. Warnanya tetap mengikuti tema di Identitas Sekolah.",
+    ),
     # --- Umum: periode tagihan di Status Pembayaran & syarat kartu ujian (apps/payments/periods.py) ---
     Setting(
         "pembayaran.periode",
