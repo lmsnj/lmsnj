@@ -26,6 +26,10 @@
   --color-ok-800: #155934;
   --color-ok-900: #11472a;
 
+  /* Aksen hiasan banner & halaman login (kuning; bisa diganti palet tema) */
+  --color-accent: #ffb900;
+  --color-accent-light: #ffd230;
+
   /* Latar halaman abu-abu sangat muda */
   --color-surface: #f4f6f5;
 
@@ -78,6 +82,9 @@
   --color-sas-line: #e3e9e3;
   --color-sas-ink: #10231a;
   --color-sas-muted: #4d6458;
+  --color-sas-gold: #ffb020;
+  --color-accent: #ffb900;
+  --color-accent-light: #ffd230;
 }
 [data-theme='teal'] {
   --color-brand-50: #f0fdfa;
@@ -94,6 +101,9 @@
   --color-sas-line: #dfe9e8;
   --color-sas-ink: #0c2220;
   --color-sas-muted: #4b6361;
+  --color-sas-gold: #ffb020;
+  --color-accent: #ffb900;
+  --color-accent-light: #ffd230;
 }
 [data-theme='blue'] {
   --color-brand-50: #eff6ff;
@@ -110,6 +120,9 @@
   --color-sas-line: #e2e8f0;
   --color-sas-ink: #0f172a;
   --color-sas-muted: #475569;
+  --color-sas-gold: #ffb020;
+  --color-accent: #ffb900;
+  --color-accent-light: #ffd230;
 }
 [data-theme='navy'] {
   --color-brand-50: #f1f5fb;
@@ -126,6 +139,9 @@
   --color-sas-line: #e2e8f0;
   --color-sas-ink: #0f172a;
   --color-sas-muted: #475569;
+  --color-sas-gold: #ffb020;
+  --color-accent: #ffb900;
+  --color-accent-light: #ffd230;
 }
 [data-theme='purple'] {
   --color-brand-50: #f5f3ff;
@@ -142,6 +158,9 @@
   --color-sas-line: #e7e5ef;
   --color-sas-ink: #1c1530;
   --color-sas-muted: #5b5470;
+  --color-sas-gold: #ffb020;
+  --color-accent: #ffb900;
+  --color-accent-light: #ffd230;
 }
 [data-theme='maroon'] {
   --color-brand-50: #fdf2f4;
@@ -158,6 +177,9 @@
   --color-sas-line: #ece4e6;
   --color-sas-ink: #27120f;
   --color-sas-muted: #6b5558;
+  --color-sas-gold: #ffb020;
+  --color-accent: #ffb900;
+  --color-accent-light: #ffd230;
 }
 [data-theme='orange'] {
   --color-brand-50: #fff7ed;
@@ -174,6 +196,30 @@
   --color-sas-line: #ece6e1;
   --color-sas-ink: #27170f;
   --color-sas-muted: #6b5a50;
+  --color-sas-gold: #ffb020;
+  --color-accent: #ffb900;
+  --color-accent-light: #ffd230;
+}
+
+/* Dari logo SMK Insan Terpadu: toska #36bcba + aksen oranye #ff7801. */
+[data-theme='tealorange'] {
+  --color-brand-50: #effafa;
+  --color-brand-100: #d3f2f1;
+  --color-brand-200: #a9e5e4;
+  --color-brand-300: #74d3d1;
+  --color-brand-400: #36bcba;
+  --color-brand-500: #1a9c9a;
+  --color-brand-600: #0f7a79;
+  --color-brand-700: #0e6362;
+  --color-brand-800: #104f4f;
+  --color-brand-900: #0f3e40;
+  --color-sas-forest: #082b2d;
+  --color-sas-line: #dcebea;
+  --color-sas-ink: #0c2220;
+  --color-sas-muted: #4b6361;
+  --color-sas-gold: #ff7801;
+  --color-accent: #ff7801;
+  --color-accent-light: #ffc38a;
 }
 
 @layer base {

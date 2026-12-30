@@ -31,7 +31,7 @@ export default function PageHero({
   return (
     <section className="relative overflow-hidden rounded-2xl bg-brand-600 text-white shadow-sm">
       <div
-        className="absolute -top-24 -right-16 hidden size-80 rounded-full bg-amber-400/90 lg:block"
+        className="absolute -top-24 -right-16 hidden size-80 rounded-full bg-accent/90 lg:block"
         aria-hidden="true"
       />
       <div
@@ -86,7 +86,7 @@ export default function PageHero({
           <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-brand-50">
             {stats.map(({ icon: Icon, content }, index) => (
               <li key={index} className="flex items-center gap-2">
-                <Icon className="size-4 text-amber-300" aria-hidden="true" />
+                <Icon className="size-4 text-accent-light" aria-hidden="true" />
                 <span>{content}</span>
               </li>
             ))}

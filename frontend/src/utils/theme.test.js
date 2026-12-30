@@ -45,7 +45,7 @@ test('pilihan tema sama dengan ThemeColor di backend', () => {
 
 test('setiap palet lengkap dan teksnya terbaca', () => {
   const names = Object.keys(palette('green')).sort()
-  assert.equal(names.length, 14)
+  assert.equal(names.length, 17)
   for (const { value } of THEMES) {
     const colors = palette(value)
     assert.deepEqual(Object.keys(colors).sort(), names, value)
@@ -54,9 +54,10 @@ test('setiap palet lengkap dan teksnya terbaca', () => {
       ['#ffffff', colors['brand-600'], value === 'green' ? 4.3 : 4.5], // teks tombol
       [colors['brand-700'], colors['brand-50'], 4.5], // lencana & tautan
       [colors['brand-200'], colors['brand-900'], 4.5], // teks sidebar
-      ['#ffb020', colors['sas-forest'], 4.5], // teks emas kartu ujian
-      [colors['sas-ink'], '#ffb020', 4.5], // menu aktif
+      [colors['sas-gold'], colors['sas-forest'], 4.5], // teks emas kartu ujian
+      [colors['sas-ink'], colors['sas-gold'], 4.5], // menu aktif
       [colors['sas-muted'], '#ffffff', 4.5],
+      [colors['accent-light'], colors['brand-600'], 3], // judul besar halaman login
     ]
     for (const [a, b, min] of pairs) assert.ok(contrast(a, b) >= min, `${value}: ${a} di ${b}`)
   }

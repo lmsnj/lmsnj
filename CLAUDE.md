@@ -481,8 +481,8 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
   Latar halaman `bg-surface` (abu-abu sangat muda). Jangan menulis kode warna hex langsung di
   komponen (kecuali di file logo SVG); pakai token `brand-*` atau warna Tailwind.
 - **Warna tema per sekolah** (`School.theme_color`, dipilih di Identitas Sekolah / Daftar Sekolah lewat
-  `components/ThemePicker.jsx`): palet siap pakai `[data-theme='...']` di `src/index.css` menimpa `--color-brand-*` dan
-  `--color-sas-*`; `BrandingProvider` memasangnya di `<html>` (`utils/theme.js::applyTheme`, diingat di localStorage).
+  `components/ThemePicker.jsx`): palet siap pakai `[data-theme='...']` di `src/index.css` menimpa `--color-brand-*`,
+  `--color-sas-*`, dan aksen (`--color-sas-gold`, `--color-accent`, `--color-accent-light`); `BrandingProvider` memasangnya di `<html>` (`utils/theme.js::applyTheme`, diingat di localStorage).
   Palet baru = blok CSS + `THEMES` + `ThemeColor` di backend (`utils/theme.test.js` menjaga kesamaan & kontras). Mode
   Super Admin selalu hijau. Warna yang berarti benar/lulus/hadir/berhasil memakai `ok-*` (hijau tetap),
   bukan `brand-*`, agar tidak ikut merah di tema marun.

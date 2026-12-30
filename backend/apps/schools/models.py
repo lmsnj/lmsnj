@@ -35,6 +35,7 @@ class ThemeColor(models.TextChoices):
     PURPLE = "purple", "Ungu"
     MAROON = "maroon", "Merah Marun"
     ORANGE = "orange", "Oranye"
+    TEAL_ORANGE = "tealorange", "Toska & Oranye"
 
 
 class School(models.Model):

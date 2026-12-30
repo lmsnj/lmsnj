@@ -8,6 +8,7 @@ export const THEMES = [
   { value: 'purple', label: 'Ungu' },
   { value: 'maroon', label: 'Merah Marun' },
   { value: 'orange', label: 'Oranye' },
+  { value: 'tealorange', label: 'Toska & Oranye' },
 ]
 
 export const DEFAULT_THEME = 'green'

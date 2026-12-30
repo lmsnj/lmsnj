@@ -138,7 +138,7 @@ export default function LoginPage() {
       {/* Panel kiri (layar lebar) / pita atas (HP): identitas sekolah */}
       <aside className="relative overflow-hidden bg-brand-600 text-white">
         <div
-          className="absolute -top-24 -right-24 size-80 rounded-full bg-amber-400/90"
+          className="absolute -top-24 -right-24 size-80 rounded-full bg-accent/90"
           aria-hidden="true"
         />
         <div
@@ -174,7 +174,7 @@ export default function LoginPage() {
 
           <div className="mt-10 hidden max-w-lg lg:mt-auto lg:block">
             <h1 className="text-4xl leading-tight font-extrabold">
-              Belajar lebih mudah, <span className="text-amber-300">kapan saja</span> dan di mana
+              Belajar lebih mudah, <span className="text-accent-light">kapan saja</span> dan di mana
               saja.
             </h1>
             <p className="mt-3 text-brand-50">

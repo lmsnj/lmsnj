@@ -21,7 +21,7 @@ export default function ThemePicker({ value, onChange, error }) {
               onChange={() => onChange(theme.value)}
               className="sr-only"
             />
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-accent bg-brand-600 text-white">
               {value === theme.value && <Check className="size-4" aria-hidden="true" />}
             </span>
             {theme.label}
