@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { FullPageSpinner } from '../components/Spinner'
 import useAuth from '../hooks/useAuth'
+import HomeSwitch from '../components/home/HomeSwitch'
 import DashboardLayout from '../layouts/DashboardLayout'
 import LoginPage from '../pages/auth/LoginPage'
 import { ADMIN_ROLES, ROLE_HOME, ROLES } from '../utils/constants'
@@ -10,6 +11,7 @@ import ProtectedRoute from './ProtectedRoute'
 // Setiap halaman dimuat saat pertama kali dibuka (code splitting), agar unduhan awal kecil
 // untuk internet sekolah yang lambat. Tampilan "memuat" diatur oleh <Suspense> di layout.
 const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'))
+const AdminLive = lazy(() => import('../pages/home/live/AdminLive'))
 const FoundationDashboard = lazy(() => import('../pages/admin/FoundationDashboard'))
 const AssignmentsPage = lazy(() => import('../pages/admin/AssignmentsPage'))
 const BrandingPage = lazy(() => import('../pages/admin/BrandingPage'))
@@ -31,6 +33,7 @@ const DirectGradingPage = lazy(() => import('../pages/guru/DirectGradingPage'))
 const ClassPresentationPage = lazy(() => import('../pages/guru/ClassPresentationPage'))
 const QrQuizPage = lazy(() => import('../pages/guru/QrQuizPage'))
 const TeacherDashboard = lazy(() => import('../pages/guru/TeacherDashboard'))
+const TeacherLive = lazy(() => import('../pages/home/live/TeacherLive'))
 const TeacherMaterialsPage = lazy(() => import('../pages/guru/TeacherMaterialsPage'))
 const TeacherTasksPage = lazy(() => import('../pages/guru/TeacherTasksPage'))
 const TeacherTaskPage = lazy(() => import('../pages/guru/TeacherTaskPage'))
@@ -88,6 +91,7 @@ const StudentAssessmentsPage = lazy(() => import('../pages/siswa/StudentAssessme
 const ProfilePage = lazy(() => import('../pages/ProfilePage'))
 const MySubjectsPage = lazy(() => import('../pages/siswa/MySubjectsPage'))
 const StudentDashboard = lazy(() => import('../pages/siswa/StudentDashboard'))
+const StudentLive = lazy(() => import('../pages/home/live/StudentLive'))
 const StudentGradesPage = lazy(() => import('../pages/siswa/StudentGradesPage'))
 const StudentMaterialsPage = lazy(() => import('../pages/siswa/StudentMaterialsPage'))
 const StudentMediaPage = lazy(() => import('../pages/siswa/StudentMediaPage'))
@@ -99,7 +103,11 @@ const StudentTasksPage = lazy(() => import('../pages/siswa/StudentTasksPage'))
 // (dan admin yayasan yang sedang membuka sebuah sekolah) melihat Beranda sekolah itu.
 function AdminHome() {
   const { user, school } = useAuth()
-  return user.role === ROLES.FOUNDATION && !school ? <FoundationDashboard /> : <AdminDashboard />
+  return user.role === ROLES.FOUNDATION && !school ? (
+    <FoundationDashboard />
+  ) : (
+    <HomeSwitch classic={<AdminDashboard />} interactive={<AdminLive />} />
+  )
 }
 
 // Halaman data satu sekolah. Admin yayasan yang belum membuka sekolah diarahkan ke Beranda.
@@ -222,7 +230,12 @@ export default function AppRoutes() {
             </Route>
 
             <Route path="guru" element={<ProtectedRoute roles={[ROLES.TEACHER]} />}>
-              <Route index element={<TeacherDashboard />} />
+              <Route
+                index
+                element={
+                  <HomeSwitch classic={<TeacherDashboard />} interactive={<TeacherLive />} />
+                }
+              />
               <Route path="kelas" element={<MyClassesPage />} />
               <Route path="kelas/:id" element={<TeacherClassPage />} />
               <Route path="kelas/:id/penilaian" element={<DirectGradingPage />} />
@@ -254,7 +267,12 @@ export default function AppRoutes() {
             </Route>
 
             <Route path="siswa" element={<ProtectedRoute roles={[ROLES.STUDENT]} />}>
-              <Route index element={<StudentDashboard />} />
+              <Route
+                index
+                element={
+                  <HomeSwitch classic={<StudentDashboard />} interactive={<StudentLive />} />
+                }
+              />
               <Route path="mapel" element={<MySubjectsPage />} />
               <Route path="mapel/:id" element={<StudentSubjectPage />} />
               <Route path="materi" element={<StudentMaterialsPage />} />

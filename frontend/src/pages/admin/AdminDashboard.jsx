@@ -23,27 +23,12 @@ import {
 } from '../../components/Dashboard'
 import HomeTop from '../../components/home/HomeTop'
 import useScrollToHash from '../../hooks/useScrollToHash'
+import { ATTENTION } from '../home/attention'
 import { HOME_CARDS } from '../home/cards'
 import useFetch from '../../hooks/useFetch'
 import AdminCardContent from './AdminCardContent'
 import { ROLES } from '../../utils/constants'
 import { formatDate } from '../../utils/media'
-
-// Hal yang perlu ditindaklanjuti admin; hanya yang jumlahnya > 0 yang ditampilkan.
-const ATTENTION = [
-  {
-    key: 'students_without_classroom',
-    label: 'siswa belum dimasukkan ke kelas',
-    to: '/admin/pengguna',
-  },
-  {
-    key: 'teachers_without_assignment',
-    label: 'guru belum mengampu mapel di tahun ajaran ini',
-    to: '/admin/pengampu',
-  },
-  { key: 'classrooms_without_homeroom', label: 'kelas belum punya wali kelas', to: '/admin/kelas' },
-  { key: 'classrooms_without_students', label: 'kelas belum punya siswa', to: '/admin/kelas' },
-]
 
 // Isi data asli di kotak judul tiap kartu Beranda (bukan sekadar judul + ikon).
 function cardContentFor(data) {

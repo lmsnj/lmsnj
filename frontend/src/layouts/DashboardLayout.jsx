@@ -91,6 +91,7 @@ export default function DashboardLayout() {
     values: settings.data?.values ?? {},
     features: features ?? {},
     reload: settings.reload,
+    ready: Boolean(settings.data || settings.error), // dipakai HomeSwitch (gaya Beranda)
     nav, // dipakai "Mau ke mana?" di Beranda
   }
   return (

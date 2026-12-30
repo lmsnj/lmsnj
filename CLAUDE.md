@@ -528,6 +528,14 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
   berwarna lembut + ikon besar di pojok), panel tab `HomePanel` (guru & siswa: Jadwal Hari Ini dari `/api/timetable/` lewat
   `utils/timetable.js::todayLessons`; lalu Papan Pengumuman, Tugas Hari Ini,
   Tugas Mendatang — data dari API), lalu bagian "Ringkasan" (`StatCard` berikon, `Panel`).
+- **Dua gaya Beranda per sekolah** (pengaturan `tampilan.beranda`, tab Umum Pengaturan Pembelajaran; bawaan `klasik` = uraian di
+  atas). `interaktif` (dibuat untuk SMK Insan Terpadu): `components/home/HomeSwitch.jsx` memilih halaman klasik atau
+  `pages/home/live/{Admin,Teacher,Student}Live.jsx`; komponen di `components/home/live/`, data `hooks/useLiveHome.js` =
+  `/api/dashboard/` + `/api/dashboard/live/` (`apps/dashboard/live.py`, baca saja, disegarkan berkala), fungsi murni
+  `utils/liveHome.js`. Isi: `LiveHero` (satu langkah terpenting + kartu keadaan sekarang), `NowCard` (hitung mundur
+  pelajaran memakai jam server WIB), `WeekAgenda` (7 hari bisa diklik), `MissionList` (siswa, dari tugas/asesmen/materi
+  asli), `ClassBoard` (admin, penggeser jam). Dua gaya memakai `pages/home/cards.js` & `attention.js` yang sama. Super
+  Admin di mode Super Admin tidak terpengaruh.
 - Halaman login: dua kolom di layar lebar (panel hijau identitas sekolah + keunggulan aplikasi,
   lalu kartu formulir dengan ikon & tombol tampilkan password); di HP hanya pita logo + formulir.
 - Kartu Beranda admin berisi data asli di kotak judulnya (`key` kartu -> `pages/admin/AdminCardContent.jsx`, lewat
@@ -1071,6 +1079,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET/PUT | `/api/monitoring/letterhead/` | GET login (sekolah aktif), PUT admin: kop surat |
 | GET/PUT | `/api/monitoring/contacts/{user_id}/` (`whatsapp`) | Pemilik akun, admin, Kepala Sekolah |
 | GET    | `/api/dashboard/statistics/`      | Admin (sekolah aktif): data grafik Statistik Sekolah — siswa per kelas, pengumpulan & kehadiran 8 minggu, rata-rata nilai per kelas (`apps/dashboard/statistics.py`) |
+| GET    | `/api/dashboard/live/`            | Login: data Beranda Interaktif (siswa: agenda 7 hari, progres mapel, asesmen terbuka; guru: agenda + presensi terisi, pengumpulan per kelas; admin: pelajaran hari ini tiap kelas, presensi hari ini) |
 | GET    | `/api/dashboard/`                 | Login; isi sesuai peran (admin: statistik & hal yang perlu ditindaklanjuti; guru: perlu dinilai & tenggat 7 hari; siswa: tugas tertunda, nilai & materi terbaru) |
 
 ## Progres

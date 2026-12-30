@@ -160,6 +160,18 @@ def _indicators(*pairs):
 
 
 SETTINGS = [
+    # --- Umum: gaya Beranda (halaman pertama setelah login) semua peran di sekolah ini ---
+    Setting(
+        "tampilan.beranda",
+        "umum",
+        "Tampilan Beranda",
+        "choice",
+        "klasik",
+        options=(("klasik", "Klasik"), ("interaktif", "Interaktif")),
+        help="Interaktif = pelajaran yang sedang berlangsung dengan hitung mundur, kalender 7 hari yang bisa "
+        "diklik, misi & progres belajar siswa, antrean penilaian guru, dan pantauan kelas saat ini untuk admin. "
+        "Berlaku untuk admin, guru, dan siswa.",
+    ),
     # --- Umum: mode presentasi kelas (Tahap 4) ---
     Setting(
         "presentasi.ukuran_huruf",

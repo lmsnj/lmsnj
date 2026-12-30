@@ -153,7 +153,7 @@ class ContactAndLetterheadTests(MonitoringData):
         self.assertEqual(normalize_whatsapp("0812-3456-7890"), "6281234567890")
         self.assertEqual(normalize_whatsapp("+62 812 3456 7890"), "6281234567890")
         self.assertEqual(normalize_whatsapp(""), "")
-        day = timezone.localdate().replace(month=11)
+        day = timezone.localdate().replace(month=11, day=1)
         self.assertEqual(
             format_number("{no}/ST/{kode}/{bulan}/{tahun}", 7, day, "smknj"), f"007/ST/SMKNJ/XI/{day.year}"
         )

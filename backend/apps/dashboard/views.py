@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import IsAdmin
 from apps.schools.context import active_school
 
+from .live import live_dashboard
 from .services import DASHBOARDS, current_academic_year
 from .statistics import school_statistics
 
@@ -14,6 +15,13 @@ class DashboardView(APIView):
 
     def get(self, request):
         return Response(DASHBOARDS[request.user.role](request.user, active_school(request)))
+
+
+class LiveDashboardView(APIView):
+    """Data tambahan Beranda Interaktif: agenda 7 hari, progres, dan keadaan kelas hari ini."""
+
+    def get(self, request):
+        return Response(live_dashboard(request))
 
 
 class StatisticsView(APIView):
