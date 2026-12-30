@@ -42,7 +42,7 @@ export function RequirementFields({ form, onChange, errors = {}, teachers, loadi
         value={form.label}
         onChange={(e) => set('label', e.target.value)}
         error={errors.label}
-        placeholder="Lunas Kos Makan Santri Wilayah Pusat sampai Desember 2026"
+        placeholder="Mis. Lunas daftar ulang, atau buku perpustakaan sudah kembali"
         maxLength={150}
         required
       />
@@ -133,8 +133,8 @@ export function RequirementFields({ form, onChange, errors = {}, teachers, loadi
         <span>
           Boleh ditandai &quot;Tidak berlaku&quot;
           <span className="block text-xs text-slate-500">
-            Untuk syarat yang hanya berlaku bagi sebagian siswa, mis. lunas Kos Makan hanya untuk
-            santri Wilayah Pusat.
+            Untuk syarat yang hanya berlaku bagi sebagian siswa, mis. lunas asrama hanya untuk siswa
+            yang tinggal di asrama.
           </span>
         </span>
       </label>

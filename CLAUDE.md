@@ -189,7 +189,7 @@ Pola yang wajib dipakai ulang:
   tambah kunci di registry, tanpa kolom baru. `SchoolSetting` (school, scope school/category/subject/classroom,
   scope_id, key, value JSON) hanya berisi nilai yang DIUBAH; tanpa baris = bawaan (sekolah baru otomatis dapat paket
   bawaan). `SettingChange` = riwayat (nilai lama/baru, null = bawaan; fitur dicatat dengan kunci `fitur.<kode>`).
-  `SchoolFeature`: tanpa baris = MATI; ubah khusus Super Admin. Baca HANYA lewat `services.get_setting(school, key,
+  `SchoolFeature`: tanpa baris = MATI; ubah khusus Super Admin. Fitur belum jadi = `Feature(available=False)` ("Segera", tidak bisa dinyalakan). Baca HANYA lewat `services.get_setting(school, key,
   classroom=, subject=, category=)` / `SettingReader` (satu query per sekolah, sengaja tanpa cache lintas request
   karena cPanel multi-proses) dan `feature_enabled(school, code)`. Frontend: `DashboardLayout` memuat `/api/school-settings/effective/` ke `SettingsContext`;
   `useSetting(key)`, `useFeature(code)`; item menu boleh diberi `feature: '<kode>'` (disaring
@@ -1075,6 +1075,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | PUT/DELETE | `/api/school-settings/{key}/` (PUT `scope`, `scope_id`, `value`; DELETE `?scope=&scope_id=` = kembalikan ke bawaan) | Admin; tercatat di riwayat |
 | GET    | `/api/school-settings/effective/` (`?classroom=`, `?subject=`) | Login: `{values, features}` sekolah aktif (tanpa sekolah = bawaan, fitur mati) |
 | GET/PUT | `/api/school-features/`, `/api/school-features/{code}/` (`is_active`) | Baca: admin. Ubah: Super Admin |
+| GET/PUT | `/api/schools/{id}/features/` (PUT `features: {kode: true/false}`), GET `/api/schools/feature-catalog/` | Super Admin: fitur satu sekolah dari Daftar Sekolah; saat menambah sekolah kirim `features: "kode,kode"` |
 | CRUD   | `/api/grade-types/` (+ `starter/`, `reorder/` `grade_types`) | Baca: admin & guru. Tulis: admin |
 | CRUD   | `/api/grade-activities/?teaching_assignment=` (`grade_type`, `title`, `date`) | Baca: admin & guru tim. Tulis: guru tim, fitur `penilaian_langsung` menyala |
 | GET/PUT | `/api/grade-activities/{id}/scores/` (PUT `records: [{student, value, status, note}]`, semua atau tidak sama sekali) | GET admin & guru tim; PUT guru tim |

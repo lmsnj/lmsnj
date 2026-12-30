@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -16,6 +16,8 @@ from apps.assessments.models import Assessment
 from apps.common.files import delete_file, file_response
 from apps.common.mixins import ProtectedDeleteMixin
 from apps.materials.models import Material
+from apps.school_settings import services as settings_services
+from apps.school_settings.registry import FEATURES
 from apps.tasks.models import Submission, Task
 
 from .context import school_from_code, schools_for
@@ -40,7 +42,7 @@ class SchoolViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     )
 
     def get_permissions(self):
-        if self.action in ("create", "destroy", "summary"):
+        if self.action in ("create", "destroy", "summary", "features", "feature_catalog"):
             return [IsFoundation()]
         if self.action in ("update", "partial_update"):
             return [IsAdmin()]
@@ -92,6 +94,22 @@ class SchoolViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             raise NotFound("Alamat sekolah tidak dikenal.")
         return Response(PublicSchoolSerializer(school).data)
 
+    @action(detail=False, url_path="feature-catalog")
+    def feature_catalog(self, request):
+        """Fitur yang bisa dipilih saat menambah sekolah (Super Admin)."""
+        return Response([feature.as_dict() for feature in FEATURES])
+
+    @action(detail=True, methods=["get", "put"])
+    def features(self, request, pk=None):
+        """Fitur satu sekolah tanpa harus membukanya dulu (Super Admin). PUT {features: {kode: true/false}}."""
+        school = self.get_object()
+        if request.method == "PUT":
+            values = request.data.get("features")
+            if not isinstance(values, dict) or not all(isinstance(v, bool) for v in values.values()):
+                raise ValidationError({"features": "Pilihan fitur tidak dikenal."})
+            settings_services.set_features(school, values, request.user)
+        return Response(settings_services.feature_list(school))
+
     @action(detail=False)
     def summary(self, request):
         """Ringkasan semua sekolah untuk Beranda & Daftar Sekolah admin yayasan.
@@ -110,6 +128,11 @@ class SchoolViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 {
                     **SchoolSerializer(school, context={"request": request}).data,
                     "academic_year": year,
+                    "features": [
+                        f["label"]
+                        for f in settings_services.feature_list(school)
+                        if f["is_active"] and f["available"]
+                    ],
                     "students": students.count(),
                     "teachers": members.filter(role=Role.TEACHER).count(),
                     "admins": members.filter(role=Role.ADMIN).count(),

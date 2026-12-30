@@ -104,7 +104,7 @@ class GradeFormTests(GradeFormBase):
         for text in (
             "Formatif Hardskill 1-8",
             "A = Karakter Moral: religius",
-            "D = Panca Kesadaran Santri",
+            "D = Kerja Sama & Komunikasi",
             "5 = Sangat Baik: selalu",
             "Softskill boleh dikosongkan",
         ):
@@ -116,6 +116,15 @@ class GradeFormTests(GradeFormBase):
         )
         self.assertEqual(sheet["S7"].value, "RERATA")
         self.assertEqual(sheet["C6"].value, "FORMATIF HARDSKILL (0-100)")
+
+    def test_softskill_aspects_follow_school_setting(self):
+        rows = [{"label": f"Aspek {n}", "text": "contoh" if n == 1 else ""} for n in range(1, 5)]
+        SchoolSetting.objects.create(school=self.school, scope="school", key="rapor.softskill", value=rows)
+        workbook = self.download()
+        guide = [str(c.value) for (c,) in workbook["Petunjuk"].iter_rows(max_col=1) if c.value]
+        self.assertIn("      A = Aspek 1: contoh.", guide)
+        self.assertIn("      D = Aspek 4.", guide)
+        self.assertEqual(workbook["X-RPL PAI"]["R7"].value, "D\nAspek 4")
 
     def make_exam(self, title="SAS Genap Pendidikan Agama"):
         assignment, _ = TeachingAssignment.objects.get_or_create(

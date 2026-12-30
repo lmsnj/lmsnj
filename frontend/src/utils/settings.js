@@ -17,6 +17,8 @@ export function formatSettingValue(setting, value) {
       return value.map((band) => `${band.label} ≥ ${band.min}`).join(', ')
     case 'weights':
       return value.map((item) => `${item.label} ${item.weight}%`).join(', ')
+    case 'aspects':
+      return value.map((item) => item.label).join(', ')
     case 'indicators':
       return value
         .map((item) => {
@@ -55,6 +57,26 @@ export function sourceLabel(source, scope) {
 export function sameValue(a, b) {
   return JSON.stringify(a) === JSON.stringify(b)
 }
+
+// Contoh isian aspek softskill untuk sekolah pesantren (pengaturan `rapor.softskill`).
+export const PESANTREN_ASPECTS = [
+  {
+    label: 'Karakter Moral',
+    text: 'religius, rendah hati, sopan santun, hormat, peduli, toleransi',
+  },
+  {
+    label: 'Karakter Kerja',
+    text: 'rajin, tekun, teliti, inovatif, bersungguh-sungguh, memiliki kualitas kerja atau berjiwa wirausaha',
+  },
+  {
+    label: 'Trilogi Santri',
+    text: "memperhatikan kewajiban fardhu 'ain, mawas diri dengan meninggalkan dosa-dosa besar, berbudi luhur kepada Allah dan sesama",
+  },
+  {
+    label: 'Panca Kesadaran Santri',
+    text: 'kesadaran beragama, berilmu, bermasyarakat, berbangsa dan bernegara, serta berorganisasi',
+  },
+]
 
 /** Jumlah bobot (isian jenis weights). */
 export function totalWeight(items) {

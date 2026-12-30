@@ -101,6 +101,26 @@ def features_for(school):
     return {f.code: f.code in active for f in FEATURES}
 
 
+def feature_list(school):
+    """Katalog fitur + keadaannya di sekolah ini, untuk halaman pengaturan."""
+    rows = {f.code: f for f in SchoolFeature.objects.filter(school=school)}
+    return [
+        {
+            **feature.as_dict(),
+            "is_active": bool(rows.get(feature.code) and rows[feature.code].is_active),
+            "updated_at": rows[feature.code].updated_at if feature.code in rows else None,
+        }
+        for feature in FEATURES
+    ]
+
+
+@transaction.atomic
+def set_features(school, values, user):
+    """values: {kode: aktif}. Semua atau tidak sama sekali."""
+    for code, is_active in values.items():
+        set_feature(school, code, is_active, user)
+
+
 def feature_enabled(school, code):
     return features_for(school).get(code, False)
 
@@ -194,6 +214,8 @@ FEATURE_KEY_PREFIX = "fitur."
 def set_feature(school, code, is_active, user):
     if code not in FEATURES_BY_CODE:
         raise ValidationError({"code": "Fitur tidak dikenal."})
+    if is_active and not FEATURES_BY_CODE[code].available:
+        raise ValidationError({"code": f"{FEATURES_BY_CODE[code].label} belum tersedia."})
     feature, _ = SchoolFeature.objects.select_for_update().get_or_create(school=school, code=code)
     if feature.is_active == is_active:
         return feature

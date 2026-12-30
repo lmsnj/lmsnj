@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { newIndicatorRow, unusedIndicators } from '../../utils/monitoring'
-import { totalWeight } from '../../utils/settings'
+import { PESANTREN_ASPECTS, totalWeight } from '../../utils/settings'
 import Button from '../Button'
 import { inputClass } from '../TextField'
 import FontPicker from './FontPicker'
@@ -142,6 +142,8 @@ export default function SettingEditor({ setting, value, onChange, disabled }) {
         />
       )
     }
+    case 'aspects':
+      return <AspectsEditor rows={value} onChange={onChange} disabled={disabled} />
     case 'indicators':
       return (
         <IndicatorsEditor
@@ -282,6 +284,51 @@ function IndicatorsEditor({ catalog, rows, onChange, disabled }) {
 }
 
 // Daftar baris "label + angka" (predikat, status, bobot).
+// Aspek softskill rapor (jumlah tetap = kolom A-D di Form Nilai Guru).
+function AspectsEditor({ rows, onChange, disabled }) {
+  const update = (index, patch) =>
+    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+  return (
+    <div className="space-y-3">
+      {rows.map((row, index) => {
+        const letter = String.fromCharCode(65 + index)
+        return (
+          <div key={letter} className="flex items-start gap-3">
+            <span className="mt-2 w-4 font-semibold text-slate-500">{letter}</span>
+            <div className="grid flex-1 gap-2 lg:grid-cols-[15rem_minmax(0,1fr)]">
+              <input
+                aria-label={`Nama aspek ${letter}`}
+                value={row.label}
+                maxLength={30}
+                disabled={disabled}
+                onChange={(event) => update(index, { label: event.target.value })}
+                className={fieldClass}
+              />
+              <input
+                aria-label={`Penjelasan aspek ${letter}`}
+                placeholder="Penjelasan (opsional)"
+                value={row.text}
+                maxLength={200}
+                disabled={disabled}
+                onChange={(event) => update(index, { text: event.target.value })}
+                className={fieldClass}
+              />
+            </div>
+          </div>
+        )
+      })}
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={disabled}
+        onClick={() => onChange(PESANTREN_ASPECTS)}
+      >
+        Pakai contoh pesantren
+      </Button>
+    </div>
+  )
+}
+
 function RowsEditor({
   rows,
   onChange,

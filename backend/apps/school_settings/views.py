@@ -206,18 +206,7 @@ class FeatureListView(APIView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
-        school = require_school(request)
-        rows = {f.code: f for f in SchoolFeature.objects.filter(school=school).select_related("updated_by")}
-        return Response(
-            [
-                {
-                    **feature.as_dict(),
-                    "is_active": bool(rows.get(feature.code) and rows[feature.code].is_active),
-                    "updated_at": rows[feature.code].updated_at if feature.code in rows else None,
-                }
-                for feature in FEATURES
-            ]
-        )
+        return Response(services.feature_list(require_school(request)))
 
 
 class FeatureSerializer(serializers.Serializer):

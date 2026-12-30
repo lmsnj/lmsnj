@@ -89,9 +89,10 @@ class Feature:
     code: str
     label: str
     help: str = ""
+    available: bool = True  # False = belum selesai dibuat: tampil "Segera", tidak bisa dinyalakan
 
     def as_dict(self):
-        return {"code": self.code, "label": self.label, "help": self.help}
+        return {"code": self.code, "label": self.label, "help": self.help, "available": self.available}
 
 
 def _bands(*pairs):
@@ -473,6 +474,29 @@ SETTINGS = [
         True,
         help="Jika dimatikan, bobot STS yang kosong dibagi ke formatif dan SAS.",
     ),
+    Setting(
+        "rapor.softskill",
+        "penilaian",
+        "Form Nilai Rapor: aspek softskill",
+        "aspects",
+        [
+            {
+                "label": "Karakter Moral",
+                "text": "religius, jujur, rendah hati, sopan santun, peduli, toleransi",
+            },
+            {"label": "Karakter Kerja", "text": "rajin, tekun, teliti, inovatif, bersungguh-sungguh"},
+            {
+                "label": "Disiplin & Tanggung Jawab",
+                "text": "tepat waktu, menaati aturan, menyelesaikan tugas",
+            },
+            {
+                "label": "Kerja Sama & Komunikasi",
+                "text": "bekerja dalam tim, menghargai pendapat, santun berbicara",
+            },
+        ],
+        help="Empat aspek (A-D) yang tertulis di Form Nilai Guru, diisi guru dengan skor 1-5. Unduh ulang form "
+        "setelah mengubahnya.",
+    ),
     # --- Kuis kartu QR (Tahap 5) ---
     Setting(
         "kuis_qr.jumlah_opsi",
@@ -612,7 +636,12 @@ FEATURES = [
         "penilaian_langsung", "Penilaian Langsung", "Guru memasukkan nilai tanpa pengumpulan dari siswa."
     ),
     Feature("kuis_qr", "Kuis Kartu QR", "Kuis satu kelas memakai kartu QR, dipindai HP guru."),
-    Feature("lkpd_foto", "LKPD Ber-QR & Foto Massal", "Bukti tugas kertas difoto dan masuk ke akun siswa."),
+    Feature(
+        "lkpd_foto",
+        "LKPD Ber-QR & Foto Massal",
+        "Bukti tugas kertas difoto dan masuk ke akun siswa.",
+        available=False,
+    ),
     Feature(
         "monitoring",
         "Monitoring Progres Guru",
@@ -769,6 +798,23 @@ def _check_mode(setting, value):
     return value
 
 
+def _check_aspects(setting, value):
+    """Jumlah aspek tetap (kolom form Excel), nama wajib & berbeda, penjelasan boleh kosong."""
+    total = len(setting.default)
+    if not isinstance(value, list) or len(value) != total:
+        raise ValidationError(f"Harus ada tepat {total} aspek.")
+    result = []
+    for item in value:
+        label = _clean_label(item)
+        text = item.get("text", "")
+        if not isinstance(text, str) or len(text.strip()) > 200:
+            raise ValidationError(f"Penjelasan {label} maksimal 200 karakter.")
+        result.append({"label": label, "text": text.strip()})
+    if len({row["label"].lower() for row in result}) != total:
+        raise ValidationError("Nama aspek tidak boleh sama.")
+    return result
+
+
 CHECKERS = {
     "int": _check_int,
     "choice": _check_choice,
@@ -779,6 +825,7 @@ CHECKERS = {
     "fields": _check_fields,
     "mode": _check_mode,
     "indicators": _check_indicators,
+    "aspects": _check_aspects,
 }
 
 

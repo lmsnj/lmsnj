@@ -34,23 +34,7 @@ FIRST_ROW = 8
 FORMATIVE = range(3, 11)  # kolom C-J
 AVERAGE, STS, SAS, FINAL = 11, 12, 13, 14  # K, L, M, N
 SOFTSKILL = range(15, 19)  # O-R
-# Aspek A-D dan skala mengikuti "Ketentuan Pengisian Nilai Asesmen Peserta Didik" dari Waka Kurikulum (RPT-C11).
-SOFTSKILL_ASPECTS = [
-    ("Karakter Moral", "religius, rendah hati, sopan santun, hormat, peduli, toleransi"),
-    (
-        "Karakter Kerja",
-        "rajin, tekun, teliti, inovatif, bersungguh-sungguh, memiliki kualitas kerja atau berjiwa wirausaha",
-    ),
-    (
-        "Trilogi Santri",
-        "memperhatikan kewajiban fardhu 'ain, mawas diri dengan meninggalkan dosa-dosa besar, "
-        "berbudi luhur kepada Allah dan sesama",
-    ),
-    (
-        "Panca Kesadaran Santri",
-        "kesadaran beragama, berilmu, bermasyarakat, berbangsa dan bernegara, serta berorganisasi",
-    ),
-]
+# Aspek A-D = pengaturan sekolah `rapor.softskill`; skala 1-5 mengikuti ketentuan pengisian nilai (RPT-C11).
 SOFTSKILL_LEVELS = [  # skor 1-5
     ("Sangat Kurang", "sering menunjukkan perilaku negatif, perlu pendampingan intensif"),
     ("Kurang", "kurang tanggung jawab, sering perlu diingatkan"),
@@ -82,6 +66,7 @@ def rules_for(school):
         "sts": weights[1],
         "sas": weights[2],
         "max_score": top,
+        "softskill": reader.get("rapor.softskill"),
         "sas_min": min(reader.get("rapor.sas_terendah"), top),
         # bobot STS 100% = tidak ada komponen lain yang bisa menggantikannya
         "sts_required": reader.get("rapor.sts_wajib") or weights[1] == 100,
@@ -275,8 +260,11 @@ def _guide(sheet, rules):
         "Jika semua mengisi, nilai rapor = rata-rata N.A mereka; jika hanya satu yang mengisi, nilainya yang dipakai.",
         "12. Formatif Hardskill 1-8 = nilai pengetahuan/keterampilan dari tugas, praktik, atau ulangan harian. Kolom 1 = "
         "penilaian ke-1, dan seterusnya. Isi sebanyak penilaian yang ada; kolom yang kosong tidak dihitung 0.",
-        "13. Softskill = sikap, kebiasaan, karakter santri, dan nilai kepesantrenan. Diisi ANGKA 1-5 (bukan huruf):",
-        *(f"      {letter} = {name}: {text}." for letter, (name, text) in zip("ABCD", SOFTSKILL_ASPECTS)),
+        "13. Softskill = sikap, kebiasaan, dan karakter siswa. Diisi ANGKA 1-5 (bukan huruf):",
+        *(
+            f"      {letter} = {a['label']}" + (f": {a['text']}." if a["text"] else ".")
+            for letter, a in zip("ABCD", rules["softskill"])
+        ),
         "14. Arti angka softskill (rerata A-D dan kategorinya terisi otomatis):",
         *(
             f"      {score} = {name}: {text}."
@@ -301,7 +289,7 @@ def _title(group, curriculum, used):
     return title
 
 
-def _head(sheet, group, curriculum, term, teacher):
+def _head(sheet, group, curriculum, term, teacher, rules):
     sheet["A1"] = "DAFTAR NILAI ASESMEN PESERTA DIDIK"
     sheet["A2"] = f"SEMESTER {term.get_semester_display().upper()} TAHUN AJARAN {term.academic_year}"
     for row in (1, 2):
@@ -322,7 +310,7 @@ def _head(sheet, group, curriculum, term, teacher):
     for column, text in enumerate([*range(1, 9), "RERATA", "STS", "SAS"], start=3):
         sheet.cell(7, column, text)
     for column, text in enumerate(
-        [*(f"{letter}\n{name}" for letter, (name, _) in zip("ABCD", SOFTSKILL_ASPECTS)), "RERATA"], start=15
+        [*(f"{letter}\n{a['label']}" for letter, a in zip("ABCD", rules["softskill"])), "RERATA"], start=15
     ):
         sheet.cell(7, column, text)
     for row in (6, 7):
@@ -354,7 +342,7 @@ def _sas_note(sheet, found, total):
 def _fill_sheet(sheet, group, curriculum, term, rules):
     owners = access.owners_of(group, curriculum, access.class_teachers([group.classroom_id]))
     teacher = " / ".join(owner.full_name for owner in owners)
-    _head(sheet, group, curriculum, term, teacher)
+    _head(sheet, group, curriculum, term, teacher, rules)
     if len(owners) > 1:
         sheet["A3"] = (
             f"Mapel ini diampu {len(owners)} guru: SEMUA boleh mengisi, masing-masing di formnya sendiri. "

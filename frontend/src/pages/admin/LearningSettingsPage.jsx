@@ -12,6 +12,7 @@ import PageHeader from '../../components/PageHeader'
 import Pagination from '../../components/Pagination'
 import SelectField from '../../components/SelectField'
 import SettingEditor from '../../components/settings/SettingEditor'
+import { SoonBadge } from '../../components/Dropdown'
 import Spinner from '../../components/Spinner'
 import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
@@ -172,7 +173,9 @@ function FeaturesPanel({ canToggle, onChanged }) {
             <h3 className="font-semibold text-slate-900">{feature.label}</h3>
             <p className="text-sm text-slate-500">{feature.help}</p>
           </div>
-          {canToggle ? (
+          {!feature.available ? (
+            <SoonBadge />
+          ) : canToggle ? (
             <Button
               variant={feature.is_active ? 'primary' : 'secondary'}
               loading={busy === feature.code}

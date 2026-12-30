@@ -11,6 +11,7 @@ import {
   Pencil,
   Plus,
   School,
+  ToggleRight,
   Trash2,
   Users,
 } from 'lucide-react'
@@ -24,6 +25,7 @@ import Button from '../../components/Button'
 import { SchoolLogoBox } from '../../components/brand/SchoolLogo'
 import DeleteDialog from '../../components/DeleteDialog'
 import EmptyState from '../../components/EmptyState'
+import FeatureChecklist from '../../components/settings/FeatureChecklist'
 import FileInput from '../../components/FileInput'
 import FormModal from '../../components/FormModal'
 import Modal from '../../components/Modal'
@@ -67,6 +69,8 @@ function SchoolFormModal({ school, onClose, onSaved }) {
     admin_full_name: '',
     admin_password: '',
   })
+  const catalog = useFetch(school ? async () => null : schoolsApi.featureCatalog)
+  const [features, setFeatures] = useState([])
   const [logo, setLogo] = useState(null)
   const savedLogo = school?.logo_url ? apiUrl(school.logo_url) : null
   const logoPreview = useMemo(() => (logo ? URL.createObjectURL(logo) : null), [logo])
@@ -77,7 +81,7 @@ function SchoolFormModal({ school, onClose, onSaved }) {
       delete data.admin_username
       delete data.admin_full_name
       delete data.admin_password
-    }
+    } else data.features = features.join(',')
     const saved = school ? await schoolsApi.update(school.id, data) : await schoolsApi.create(data)
     onSaved(saved, Boolean(school))
   })
@@ -191,6 +195,17 @@ function SchoolFormModal({ school, onClose, onSaved }) {
           />
         </fieldset>
       )}
+      {!school && catalog.data && (
+        <fieldset className="space-y-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+          <legend className="px-1 text-sm font-semibold text-slate-800">Fitur tambahan</legend>
+          <p className="-mt-2 text-xs text-slate-500">
+            Materi, tugas, ujian, presensi, jadwal, dan pengumuman selalu tersedia. Fitur di bawah
+            bisa dinyalakan atau dimatikan kapan saja.
+          </p>
+          <FeatureChecklist features={catalog.data} value={features} onChange={setFeatures} />
+          {errors.features && <p className="text-xs text-red-600">{errors.features}</p>}
+        </fieldset>
+      )}
       {school && (
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input
@@ -202,6 +217,45 @@ function SchoolFormModal({ school, onClose, onSaved }) {
           />
           Sekolah aktif (bisa dibuka pengguna)
         </label>
+      )}
+    </FormModal>
+  )
+}
+
+// Nyalakan/matikan fitur satu sekolah langsung dari daftar.
+function SchoolFeaturesModal({ school, onClose, onSaved }) {
+  const features = useFetch(schoolsApi.features, school.id)
+  const [picked, setPicked] = useState(null) // null = belum diubah
+  const active = (features.data ?? []).filter((f) => f.is_active && f.available).map((f) => f.code)
+  const value = picked ?? active
+  const { submit, submitting, generalError, errors } = useFormSubmit(async () => {
+    const usable = features.data.filter((f) => f.available)
+    await schoolsApi.setFeatures(
+      school.id,
+      Object.fromEntries(usable.map((f) => [f.code, value.includes(f.code)])),
+    )
+    onSaved()
+  })
+  return (
+    <FormModal
+      title={`Fitur ${school.name}`}
+      onClose={onClose}
+      onSubmit={submit}
+      submitting={submitting}
+      error={generalError || errors.code || errors.features || features.error}
+    >
+      {features.data ? (
+        <>
+          <p className="text-sm text-slate-600">
+            Mematikan fitur hanya menyembunyikannya; datanya tetap tersimpan dan muncul lagi saat
+            dinyalakan.
+          </p>
+          <FeatureChecklist features={features.data} value={value} onChange={setPicked} />
+        </>
+      ) : (
+        <div className="py-8 text-center text-brand-600">
+          <Spinner />
+        </div>
       )}
     </FormModal>
   )
@@ -388,6 +442,12 @@ export default function SchoolsPage() {
                     icon: BookOpen,
                     content: `${school.subjects} mapel · ${school.materials} materi · ${school.tasks} tugas`,
                   },
+                  {
+                    icon: ToggleRight,
+                    content: school.features.length
+                      ? `Fitur: ${school.features.join(', ')}`
+                      : 'Fitur tambahan belum ada yang menyala',
+                  },
                 ]}
                 actions={
                   <>
@@ -397,6 +457,13 @@ export default function SchoolsPage() {
                       onClick={() => setDialog({ type: 'form', school })}
                     >
                       <Pencil className="size-4" aria-hidden="true" /> Ubah
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDialog({ type: 'features', school })}
+                    >
+                      <ToggleRight className="size-4" aria-hidden="true" /> Fitur
                     </Button>
                     <Button
                       variant="ghost"
@@ -422,6 +489,13 @@ export default function SchoolsPage() {
             done(`Sekolah ${saved.name} ${isEdit ? 'diperbarui' : 'ditambahkan'}.`)
             if (saved.admin) setDialog({ type: 'credentials', school: saved })
           }}
+        />
+      )}
+      {dialog?.type === 'features' && (
+        <SchoolFeaturesModal
+          school={dialog.school}
+          onClose={closeDialog}
+          onSaved={() => done(`Fitur ${dialog.school.name} disimpan.`)}
         />
       )}
       {dialog?.type === 'credentials' && (

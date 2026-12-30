@@ -107,8 +107,25 @@ class NewSchoolSerializer(SchoolSerializer):
         write_only=True, required=False, allow_blank=True, style={"input_type": "password"}
     )
 
+    # Kode fitur yang langsung dinyalakan, dipisah koma (form bisa dikirim sebagai multipart bila ada logo).
+    features = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
     class Meta(SchoolSerializer.Meta):
-        fields = [*SchoolSerializer.Meta.fields, "admin_username", "admin_full_name", "admin_password"]
+        fields = [
+            *SchoolSerializer.Meta.fields,
+            "admin_username",
+            "admin_full_name",
+            "admin_password",
+            "features",
+        ]
+
+    def validate_features(self, value):
+        from apps.school_settings.registry import FEATURES
+
+        codes = [code.strip() for code in value.split(",") if code.strip()]
+        if not set(codes) <= {f.code for f in FEATURES if f.available}:
+            raise serializers.ValidationError("Ada fitur yang tidak dikenal atau belum tersedia.")
+        return codes
 
     def validate_admin_username(self, value):
         from apps.accounts.models import User
@@ -143,11 +160,15 @@ class NewSchoolSerializer(SchoolSerializer):
         # Impor di dalam fungsi: modul accounts mengimpor serializer sekolah (hindari impor melingkar).
         from apps.accounts.models import Role, User
         from apps.accounts.user_import import generate_password
+        from apps.school_settings.services import set_features
 
         username = validated_data.pop("admin_username", "")
         full_name = validated_data.pop("admin_full_name", "")
         password = validated_data.pop("admin_password", "") or ""
+        features = validated_data.pop("features", [])
         school = super().create(validated_data)
+        request = self.context.get("request")
+        set_features(school, dict.fromkeys(features, True), request.user if request else None)
         if not username:
             return school
 

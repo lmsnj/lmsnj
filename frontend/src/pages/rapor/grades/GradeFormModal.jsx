@@ -229,10 +229,12 @@ export default function GradeFormModal({ term, onClose, onSaved }) {
                 Isi sebanyak penilaian yang ada, minimal satu.
               </li>
               <li>
-                <b>Softskill</b> (sikap dan karakter santri): angka 1–5. A = Karakter Moral, B =
-                Karakter Kerja, C = Trilogi Santri, D = Panca Kesadaran Santri. 5 = sangat baik, 4 =
-                baik, 3 = cukup, 2 = kurang, 1 = sangat kurang; penjelasannya ada di lembar
-                Petunjuk. Boleh dikosongkan, tidak dihitung dalam nilai rapor.
+                <b>Softskill</b> (sikap dan karakter siswa): angka 1–5.{' '}
+                {overview.data.rules.softskill
+                  .map((aspect, index) => `${'ABCD'[index]} = ${aspect.label}`)
+                  .join(', ')}
+                . 5 = sangat baik, 4 = baik, 3 = cukup, 2 = kurang, 1 = sangat kurang; penjelasannya
+                ada di lembar Petunjuk. Boleh dikosongkan, tidak dihitung dalam nilai rapor.
               </li>
               <li>
                 <b>Mapel diampu 2 guru atau lebih</b>: semua guru boleh mengisi, masing-masing di
