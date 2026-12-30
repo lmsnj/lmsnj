@@ -32,7 +32,7 @@ function Summary({ classroomId, dateFrom, dateTo }) {
       {summary.data && (
         <StatGrid>
           <StatCard label="Pertemuan tercatat" value={summary.data.meetings} hint="semua mapel" />
-          <StatCard label="Rata-rata kehadiran" tone="brand" value={formatRate(average)} />
+          <StatCard label="Rata-rata kehadiran" tone="green" value={formatRate(average)} />
           <StatCard
             label="Di bawah 90%"
             tone="amber"

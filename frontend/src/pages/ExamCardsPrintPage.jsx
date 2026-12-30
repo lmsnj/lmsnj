@@ -11,22 +11,23 @@ import useFetch from '../hooks/useFetch'
 import { isAdminRole } from '../utils/constants'
 import { formatDateRange, paginate } from '../utils/exams'
 
-function Field({ label, value }) {
+function Field({ label, value, narrow = false }) {
+  const columns = narrow ? 'grid-cols-[2.75rem_0.5rem_1fr]' : 'grid-cols-[4.75rem_0.5rem_1fr]'
   return (
-    <div className="grid grid-cols-[6rem_0.5rem_1fr] text-[10pt] leading-snug">
+    <div className={`grid ${columns} text-[9.5pt] leading-snug`}>
       <span className="text-slate-600">{label}</span>
       <span>:</span>
-      <span className="font-semibold break-words text-slate-900">{value || '-'}</span>
+      <span className="min-w-0 font-semibold break-words text-slate-900">{value || '-'}</span>
     </div>
   )
 }
 
-// Satu kartu peserta (ukuran ± 1/8 halaman A4). Garis putus-putus = batas potong.
+// Satu kartu peserta (1/8 halaman A4, tinggi tetap ± 66 mm: isian dipadatkan agar muat). Garis putus-putus = batas potong.
 function ExamCard({ card, data }) {
   const { event, school } = data
   return (
-    <article className="flex h-full flex-col border border-dashed border-slate-400 p-3 text-slate-900">
-      <header className="flex items-center gap-2 border-b-2 border-brand-700 pb-2">
+    <article className="flex h-full flex-col border border-dashed border-slate-400 p-2 text-slate-900">
+      <header className="flex items-center gap-2 border-b-2 border-brand-700 pb-1.5">
         <SchoolLogo className="size-11 shrink-0" />
         <div className="min-w-0">
           <p className="text-[9pt] font-bold tracking-wide text-brand-700 uppercase">
@@ -36,26 +37,30 @@ function ExamCard({ card, data }) {
           <p className="truncate text-[9pt] text-slate-600">{event.name}</p>
         </div>
       </header>
-      <div className="mt-2 space-y-0.5">
+      <div className="mt-1 space-y-0.5">
         <Field label="Nama" value={card.student_name} />
-        <Field label="NIS" value={card.nis} />
-        <Field label="Kelas" value={data.classroom_name} />
-        <Field label="No. Peserta" value={card.exam_number} />
-        <Field label="Ruang" value={card.room} />
+        <div className="grid grid-cols-[1.6fr_1fr] gap-x-1 gap-y-0.5">
+          <Field label="NIS" value={card.nis} />
+          <Field label="Kelas" value={data.classroom_name} narrow />
+          <Field label="No. Peserta" value={card.exam_number} />
+          <Field label="Ruang" value={card.room} narrow />
+        </div>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2 rounded border border-slate-400 px-2 py-1">
+      <div className="mt-1 flex items-center justify-between gap-2 rounded border border-slate-400 px-2 py-0.5">
         <span className="text-[8pt] font-semibold text-slate-600">TOKEN UJIAN ONLINE</span>
-        <span className="font-mono text-[14pt] font-bold tracking-[0.25em]">{card.token}</span>
+        <span className="font-mono text-[13pt] leading-tight font-bold tracking-[0.25em]">
+          {card.token}
+        </span>
       </div>
-      <footer className="mt-auto flex items-end justify-between gap-3 pt-2">
-        <p className="min-w-0 text-[8pt] leading-snug text-slate-600">
+      <footer className="mt-auto flex items-end justify-between gap-3 pt-1.5">
+        <p className="min-w-0 text-[7.5pt] leading-snug text-slate-600">
           {formatDateRange(event.exam_start, event.exam_end)}
-          {event.card_note && <span className="mt-0.5 block">{event.card_note}</span>}
+          {event.card_note && <span className="mt-0.5 line-clamp-3">{event.card_note}</span>}
         </p>
         {(event.signer_title || event.signer_name) && (
           <div className="w-36 shrink-0 text-center text-[8pt]">
             <p>{event.signer_title}</p>
-            <div className="h-7" />
+            <div className="h-6" />
             <p className="border-t border-slate-500 pt-0.5 font-semibold">
               {event.signer_name || ' '}
             </p>

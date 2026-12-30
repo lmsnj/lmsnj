@@ -142,7 +142,7 @@ export default function ExamParticipationPage() {
         <StatCard icon={Users} label="Peserta (siswa × asesmen)" value={totals.seats} />
         <StatCard
           icon={ClipboardCheck}
-          tone="brand"
+          tone="green"
           label="Sudah ikut"
           value={totals.submitted}
           hint={`${percent}% sudah mengumpulkan`}

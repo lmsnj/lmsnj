@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mergeBranding, pickSchool } from './schools.js'
+import { mergeBranding, pickSchool, schoolInitials } from './schools.js'
 
 const schools = [
   { id: 1, name: 'MI Nurul Jadid', is_active: true },
@@ -39,4 +39,12 @@ test('identitas sekolah menimpa identitas yayasan', () => {
     theme_color: 'blue',
   })
   assert.equal(mergeBranding(app, { ...smk, logo_url: '/logo-smk' }).logo_url, '/logo-smk')
+})
+
+test('inisial logo bawaan mengikuti nama sekolah tanpa jenjang', () => {
+  assert.equal(schoolInitials('SMKS Nurul Jadid'), 'NJ')
+  assert.equal(schoolInitials('SMK Insan Terpadu'), 'IT')
+  assert.equal(schoolInitials('SMP Negeri 1 Paiton'), '1P')
+  assert.equal(schoolInitials('SMK'), 'S')
+  assert.equal(schoolInitials(undefined), '')
 })

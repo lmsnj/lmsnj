@@ -24,6 +24,8 @@ export function SummaryHeading({ subtitle }) {
 const TONES = {
   default: { value: 'text-slate-900', tile: 'bg-slate-100 text-slate-600' },
   brand: { value: 'text-brand-700', tile: 'bg-brand-100 text-brand-700' },
+  // Hijau tetap (hadir, tuntas, lengkap): tidak ikut warna tema sekolah.
+  green: { value: 'text-ok-700', tile: 'bg-ok-100 text-ok-700' },
   blue: { value: 'text-blue-700', tile: 'bg-blue-100 text-blue-600' },
   violet: { value: 'text-violet-700', tile: 'bg-violet-100 text-violet-700' },
   amber: { value: 'text-amber-700', tile: 'bg-amber-100 text-amber-700' },

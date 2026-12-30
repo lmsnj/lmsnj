@@ -1,9 +1,10 @@
 import { apiUrl } from '../../api/client'
 import useBranding from '../../hooks/useBranding'
+import { schoolInitials } from '../../utils/schools'
 import { themeOf } from '../../utils/theme'
 
 // Logo sekolah. Jika admin sudah mengunggah logo (menu "Identitas Sekolah"), logo itu yang tampil.
-// Jika belum, tampil logo PLACEHOLDER buatan sendiri (perisai + buku + inisial "NJ").
+// Jika belum, tampil logo PLACEHOLDER buatan sendiri (perisai + buku + inisial nama sekolah).
 // `src` (opsional) = pratinjau logo yang belum disimpan; `null` = pratinjau logo bawaan.
 export default function SchoolLogo({ className = 'size-10', src }) {
   const { branding } = useBranding()
@@ -12,7 +13,7 @@ export default function SchoolLogo({ className = 'size-10', src }) {
   if (logo) {
     return <img src={logo} alt={label} className={`object-contain ${className}`} />
   }
-  return <DefaultLogo className={className} label={label} />
+  return <DefaultLogo className={className} label={label} name={branding.school_name} />
 }
 
 // Logo satu sekolah tertentu (bukan sekolah aktif) dalam kotak putih, mis. di daftar sekolah.
@@ -29,13 +30,13 @@ export function SchoolLogoBox({ school, className = 'size-12' }) {
           className="size-full object-contain"
         />
       ) : (
-        <DefaultLogo className="size-full" label={`Logo ${school.name}`} />
+        <DefaultLogo className="size-full" label={`Logo ${school.name}`} name={school.name} />
       )}
     </span>
   )
 }
 
-export function DefaultLogo({ className = 'size-10', label = 'Logo sekolah' }) {
+export function DefaultLogo({ className = 'size-10', label = 'Logo sekolah', name }) {
   return (
     <svg viewBox="0 0 48 48" className={className} role="img" aria-label={label}>
       <path
@@ -62,7 +63,7 @@ export function DefaultLogo({ className = 'size-10', label = 'Logo sekolah' }) {
         fontWeight="800"
         fill="#fff"
       >
-        NJ
+        {schoolInitials(name)}
       </text>
     </svg>
   )

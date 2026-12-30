@@ -96,7 +96,7 @@ function SchoolFormModal({ school, onClose, onSaved }) {
         value={form.name}
         onChange={handleChange}
         error={errors.name}
-        hint="Contoh: MTs Nurul Jadid. Tampil di header setelah sekolah dibuka."
+        hint="Contoh: SMK Insan Mandiri. Tampil di header setelah sekolah dibuka."
         required
       />
       <div className="grid gap-4 sm:grid-cols-2">

@@ -15,18 +15,18 @@ import LetterheadHeader from '../../components/monitoring/LetterheadHeader'
 const fieldClass = `${inputClass} ring-slate-300`
 // [kunci, label, contoh]. Baris kop (urut atas ke bawah): yayasan, nama lengkap, keterangan, wilayah.
 const FIELDS = [
-  ['foundation', 'Baris 1 — Yayasan / instansi induk', 'YAYASAN NURUL JADID'],
-  ['official_name', 'Baris 2 — Nama lengkap sekolah', 'SEKOLAH MENENGAH KEJURUAN NURUL JADID'],
+  ['foundation', 'Baris 1 — Yayasan / instansi induk', 'YAYASAN PENDIDIKAN CONTOH'],
+  ['official_name', 'Baris 2 — Nama lengkap sekolah', 'SEKOLAH MENENGAH KEJURUAN CONTOH'],
   ['tagline', 'Baris 3 — Keterangan (tanpa tanda petik)', 'Terakreditasi'],
-  ['region', 'Baris 4 — Wilayah', 'PAITON PROBOLINGGO'],
-  ['address', 'Alamat', 'Jln. KH. Zaini Mun’im Karanganyar'],
-  ['phone', 'Telepon', '0335 – 774585'],
-  ['fax', 'Fax', '0335 – 774121'],
-  ['email', 'Email', 'smknurja.paiton@gmail.com'],
-  ['website', 'Website', 'smknj.sch.id'],
+  ['region', 'Baris 4 — Wilayah', 'KECAMATAN KABUPATEN'],
+  ['address', 'Alamat', 'Jln. Pendidikan No. 1'],
+  ['phone', 'Telepon', '0335 – 123456'],
+  ['fax', 'Fax', '0335 – 123457'],
+  ['email', 'Email', 'info@sekolah.sch.id'],
+  ['website', 'Website', 'sekolah.sch.id'],
   ['npsn', 'NPSN (kosongkan jika tidak ditampilkan)', ''],
   ['city', 'Kota (tempat & tanggal surat)', 'Probolinggo'],
-  ['number_format', 'Format nomor surat', 'NJ-H/18/{no}/A.IX/{bulan}.{tahun}'],
+  ['number_format', 'Format nomor surat', '{no}/SMK/{bulan}/{tahun}'],
   ['greeting_open', 'Salam pembuka (kosong = "Dengan hormat,")', "Assalamu'alaikum War. Wab."],
   ['greeting_close', 'Salam penutup (boleh kosong)', "Wassalamu'alaikum War. Wab."],
 ]

@@ -129,7 +129,7 @@ export default function QuestionRecapPage() {
         <StatCard icon={UsersRound} label="Guru" value={allTeachers.length} />
         <StatCard
           icon={FileCheck2}
-          tone="brand"
+          tone="green"
           label="Sudah lengkap"
           value={doneCount}
           hint="Semua kelas-mapelnya sudah ada soal & kunci"

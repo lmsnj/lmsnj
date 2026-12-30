@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Tema LMS SMKS Nurul Jadid. Aturan tampilan lengkap ada di CLAUDE.md (bagian "Aturan Tampilan"). */
+/* Tema LMS Sigma. Aturan tampilan lengkap ada di CLAUDE.md (bagian "Aturan Tampilan"). */
 @theme {
   /* Warna bawaan (hijau): brand-600 = #1F8A4C; tiap sekolah bisa memilih palet lain di bawah */
   --color-brand-50: #eef8f2;

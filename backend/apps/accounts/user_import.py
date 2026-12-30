@@ -126,7 +126,7 @@ def build_template(school):
 
     guide = workbook.create_sheet("Petunjuk", 0)
     lines = [
-        ("Petunjuk Impor Pengguna — LMS SMKS Nurul Jadid", True),
+        (f"Petunjuk Impor Pengguna — {school.name}", True),
         ("", False),
         (f"Isi data di lembar '{DATA_SHEET}', mulai baris ke-2. Maksimal {MAX_ROWS} baris per file.", False),
         ("Kolom bertanda * wajib diisi.", False),
@@ -151,7 +151,7 @@ def build_template(school):
     examples = [
         [label for _, label, _ in COLUMNS],
         ["Muhammad Rizki", "", "siswa", "26001", "", example_class, "", ""],
-        ["Siti Aminah", "bu.siti", "guru", "", "198702022012", "", "siti@smknj.sch.id", ""],
+        ["Siti Aminah", "bu.siti", "guru", "", "198702022012", "", "siti@sekolah.sch.id", ""],
     ]
     start = len(lines) + 1
     for offset, values in enumerate(examples):

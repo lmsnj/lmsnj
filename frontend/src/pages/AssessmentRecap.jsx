@@ -177,7 +177,7 @@ function GroupDetail({ id }) {
           value={`${summary.submitted}/${summary.students}`}
           hint={`${classrooms.length} kelas`}
         />
-        <StatCard label="Tuntas" value={summary.passed} tone="brand" />
+        <StatCard label="Tuntas" value={summary.passed} tone="green" />
         <StatCard
           label="Remedial / belum tuntas"
           value={summary.remedial + summary.failed}

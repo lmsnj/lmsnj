@@ -61,7 +61,7 @@ export default function ClassroomsTab({ options, params }) {
               label="Rata-rata kehadiran"
               value={formatPercent(data.attendance_rate)}
               hint={periodLabel(data.period)}
-              tone="brand"
+              tone="green"
             />
             <StatCard
               label="Mapel sudah ada nilai"

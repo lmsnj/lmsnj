@@ -39,7 +39,7 @@ export default function SummaryTab({ data, onStatus }) {
           label="Guru berstatus tertinggi"
           value={`${data.teacher_active} / ${data.teacher_total}`}
           hint={data.statuses[0]?.label ? `Status ${data.statuses[0].label}` : null}
-          tone="brand"
+          tone="green"
         />
         <StatCard
           icon={CalendarCheck}

@@ -667,7 +667,7 @@ def build_question_template():
     return build_template(
         SHEET,
         COLUMNS,
-        "Template Soal Lembar Asesmen - LMS SMKS Nurul Jadid",
+        "Template Soal Lembar Asesmen",
         GUIDE,
         EXAMPLES,
         max_rows=300,

@@ -20,7 +20,7 @@ export default function LetterheadHeader({ head }) {
             className="size-16 shrink-0 object-contain sm:size-28"
           />
         ) : (
-          <DefaultLogo className="size-16 shrink-0 sm:size-28" label="" />
+          <DefaultLogo className="size-16 shrink-0 sm:size-28" label="" name={head.school_name} />
         )}
         <div className="flex-1 text-center font-['Times_New_Roman',Times,serif] leading-tight font-bold uppercase">
           {head.foundation && <p className="text-lg sm:text-[26px]">{head.foundation}</p>}

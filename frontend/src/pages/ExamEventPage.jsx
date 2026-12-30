@@ -335,7 +335,7 @@ function ClassEligibility({ event, classroomId, isAdmin, onSaved }) {
     <>
       <StatGrid>
         <StatCard label="Siswa" value={counts.total} hint={result.data.classroom_name} />
-        <StatCard label="Memenuhi syarat" tone="brand" value={counts.met} />
+        <StatCard label="Memenuhi syarat" tone="green" value={counts.met} />
         <StatCard label="Dikecualikan" tone="blue" value={counts.exempted} />
         <StatCard label="Belum memenuhi" tone="red" value={counts.notEligible} />
       </StatGrid>

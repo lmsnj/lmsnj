@@ -777,7 +777,7 @@ function CompactHead({ head }) {
       {head.logo_url ? (
         <img src={apiUrl(head.logo_url)} alt="" className="size-12 shrink-0 object-contain" />
       ) : (
-        <DefaultLogo className="size-12 shrink-0" label="" />
+        <DefaultLogo className="size-12 shrink-0" label="" name={head.school_name} />
       )}
       <div className="leading-tight">
         {head.foundation && <p className="text-[11px] uppercase">{head.foundation}</p>}

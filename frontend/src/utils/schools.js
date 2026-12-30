@@ -21,3 +21,16 @@ export function mergeBranding(app, school) {
     theme_color: school.theme_color,
   }
 }
+
+// Inisial untuk logo bawaan (sekolah tanpa logo): huruf awal dua kata pertama setelah jenjang,
+// mis. "SMK Insan Terpadu" -> "IT", "SMP Negeri 1 Paiton" -> "1P".
+const LEVEL_WORDS =
+  /^(sd|sdn|sdi|sdit|mi|min|smp|smpn|smpit|mts|mtsn|sma|sman|smas|ma|man|mas|smk|smkn|smks|negeri|swasta)$/i
+export function schoolInitials(name = '') {
+  const words = name.split(/\s+/).filter((word) => /^[\p{L}\p{N}]/u.test(word))
+  const main = words.filter((word) => !LEVEL_WORDS.test(word))
+  return (main.length ? main : words)
+    .slice(0, 2)
+    .map((word) => [...word][0].toUpperCase())
+    .join('')
+}

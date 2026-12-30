@@ -42,7 +42,7 @@ export default function StudentAttendancePage() {
             <StatGrid>
               <StatCard
                 label="Kehadiran"
-                tone="brand"
+                tone="green"
                 value={formatRate(data.overall.rate)}
                 hint="semua mapel"
               />
