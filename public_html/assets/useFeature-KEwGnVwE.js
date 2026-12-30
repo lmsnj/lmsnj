@@ -1,1 +1,0 @@
-import{o as e,r as t}from"./jsx-runtime-4SRsSD1t.js";import{Jt as n}from"./index-CaP69hTv.js";var r=e(t(),1);function i(e){return!!(0,r.useContext)(n)?.features?.[e]}export{i as t};
