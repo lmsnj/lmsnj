@@ -74,14 +74,15 @@ def build(school, term):
         "report_date": services.term_report_date(term),
         "grades": sorted({g.grade for g in groups}, key=lambda grade: (len(grade), grade)),
         # tingkat yang belum punya nilai apa pun (mis. XII yang masih PKL) tidak dicentang saat dibuka
-        "graded": sorted(_graded(groups, term)),
+        "graded": sorted(graded_levels(groups, term)),
         "teachers": sorted(rows.values(), key=lambda r: (r["id"] is not None, r["name"])),
         "outside": sorted(outside, key=lambda r: (r["teacher"], r["class_group_name"], r["subject"])),
         "default_message": DEFAULT_MESSAGE,
     }
 
 
-def _graded(groups, term):
+def graded_levels(groups, term):
+    """Tingkat yang sudah punya nilai apa pun semester ini."""
     counts = Counter(
         ReportGrade.objects.filter(term=term, class_group__in=groups, score__isnull=False).values_list(
             "class_group__grade", flat=True

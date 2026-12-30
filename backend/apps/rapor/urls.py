@@ -163,6 +163,16 @@ urlpatterns = [
         progress_views.CollectionRemindView.as_view(),
         name="rpt-collection-remind",
     ),
+    path(
+        "rapor/homeroom-progress/",
+        progress_views.HomeroomProgressView.as_view(),
+        name="rpt-homeroom-progress",
+    ),
+    path(
+        "rapor/homeroom-progress/remind/",
+        progress_views.HomeroomProgressRemindView.as_view(),
+        name="rpt-homeroom-progress-remind",
+    ),
     path("rapor/progress/remind/", progress_views.ProgressRemindView.as_view(), name="rpt-progress-remind"),
     path("rapor/report-print/", status_views.ReportPrintView.as_view(), name="rpt-report-print"),
     path("rapor/print-template/", status_views.PrintTemplateView.as_view(), name="rpt-print-template"),

@@ -1,6 +1,7 @@
 """API Dasbor Progres Rapor (RPT-J01..J03): /api/rapor/progress/ dan /api/rapor/progress/remind/.
 
-Pengumpulan Nilai (RPT-J05): /api/rapor/collection/ dan /api/rapor/collection/remind/."""
+Pengumpulan Nilai (RPT-J05): /api/rapor/collection/ dan /api/rapor/collection/remind/.
+Progres Wali Kelas (RPT-J06): /api/rapor/homeroom-progress/ dan /api/rapor/homeroom-progress/remind/."""
 
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -9,7 +10,7 @@ from rest_framework.views import APIView
 from apps.accounts.views import impersonator_id
 from apps.schools.context import require_school
 
-from . import access, collection, progress
+from . import access, collection, homeroom_progress, progress
 from .access import RaporAccess
 from .grade_views import resolve_term
 
@@ -45,6 +46,21 @@ class CollectionView(APIView):
         return Response(collection.build(school, term))
 
 
+class HomeroomProgressView(APIView):
+    """GET ?term= : isian wali kelas per rombel. Pimpinan & admin semua rombel; wali kelas hanya rombelnya."""
+
+    permission_classes = [RaporAccess]
+
+    def get(self, request):
+        school = require_school(request)
+        term = resolve_term(school, request.query_params.get("term"))
+        if access.sees_all_grades(request.user, school):
+            return Response(homeroom_progress.build(school, term))
+        if not access.is_homeroom(request.user, school):
+            raise PermissionDenied("Progres wali kelas hanya untuk wali kelas, pimpinan, dan admin sekolah.")
+        return Response(homeroom_progress.build(school, term, teacher=request.user))
+
+
 class ProgressRemindView(APIView):
     """POST {term, users: [id], message} : pengingat lewat Ruang Obrolan berisi rincian yang belum lengkap."""
 
@@ -75,9 +91,18 @@ class CollectionRemindView(ProgressRemindView):
 
     default_message = collection.DEFAULT_MESSAGE
 
+    source = collection
+
     def lines_for(self, school, term):
         names = self.request.data.get("grades")
         if names is not None and not (isinstance(names, list) and all(isinstance(n, str) for n in names)):
             raise ValidationError({"grades": "Tingkat tidak dikenal."})
-        data = collection.build(school, term)
-        return lambda user_id: collection.details_for(data, user_id, names)
+        data = self.source.build(school, term)
+        return lambda user_id: self.source.details_for(data, user_id, names)
+
+
+class HomeroomProgressRemindView(CollectionRemindView):
+    """POST {term, users, message, grades?} : pengingat isian wali kelas yang belum lengkap."""
+
+    default_message = homeroom_progress.DEFAULT_MESSAGE
+    source = homeroom_progress

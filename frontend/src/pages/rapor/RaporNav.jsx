@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Table2,
   TrendingUp,
+  UserCheck,
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
@@ -23,6 +24,7 @@ const GROUPS = [
     items: [
       { id: 'progres', label: 'Dasbor Progres', icon: Gauge },
       { id: 'pengumpulan', label: 'Pengumpulan Nilai', icon: ListChecks },
+      { id: 'progres-wali', label: 'Progres Wali Kelas', icon: UserCheck },
       { id: 'nilai', label: 'Nilai', icon: NotebookPen },
       { id: 'wali-kelas', label: 'Wali Kelas', icon: ClipboardCheck },
       { id: 'pkl', label: 'PKL', icon: Handshake },

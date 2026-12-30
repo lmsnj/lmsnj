@@ -12,6 +12,7 @@ import SettingsTab from './settings/SettingsTab'
 import GradesTab from './grades/GradesTab'
 import GraduationTab from './graduation/GraduationTab'
 import PromotionTab from './promotion/PromotionTab'
+import HomeroomProgressTab from './homeroom/HomeroomProgressTab'
 import HomeroomTab from './homeroom/HomeroomTab'
 import LegerTab from './leger/LegerTab'
 import PklTab from './pkl/PklTab'
@@ -25,6 +26,8 @@ const LEADER_TABS = [
   { id: 'progres', label: 'Dasbor Progres' },
   { id: 'pengumpulan', label: 'Pengumpulan Nilai' },
 ]
+// Pimpinan melihat semua rombel; wali kelas hanya rombelnya sendiri.
+const HOMEROOM_PROGRESS_TAB = { id: 'progres-wali', label: 'Progres Wali Kelas' }
 const TABS = [
   { id: 'nilai', label: 'Nilai' },
   { id: 'siswa', label: 'Rapor Siswa' },
@@ -42,7 +45,9 @@ const TABS = [
 export default function RaporPage() {
   const access = useFetch(raporApi.access)
   // Dasbor Progres & Pengumpulan Nilai hanya untuk pimpinan & admin (yang melihat nilai semua rombel); bagi mereka Dasbor Progres jadi tab pertama.
-  const tabs = access.data?.all_grades ? [...LEADER_TABS, ...TABS] : TABS
+  let tabs = TABS
+  if (access.data?.all_grades) tabs = [...LEADER_TABS, HOMEROOM_PROGRESS_TAB, ...TABS]
+  else if (access.data?.homeroom) tabs = [TABS[0], HOMEROOM_PROGRESS_TAB, ...TABS.slice(1)]
   const [tab, , selectTab] = useTabs(tabs)
 
   const [params] = useSearchParams()
@@ -64,6 +69,7 @@ export default function RaporPage() {
     body = <Alert type="warning">Modul Rapor belum diaktifkan untuk sekolah ini.</Alert>
   else if (tab === 'progres') body = <ProgressTab />
   else if (tab === 'pengumpulan') body = <CollectionTab />
+  else if (tab === 'progres-wali') body = <HomeroomProgressTab />
   else if (tab === 'nilai') body = <GradesTab />
   else if (tab === 'wali-kelas') body = <HomeroomTab />
   else if (tab === 'leger') body = <LegerTab access={access.data} />

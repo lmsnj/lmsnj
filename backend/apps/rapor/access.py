@@ -21,6 +21,8 @@ from apps.monitoring.models import LeadershipAccess
 from apps.school_settings.services import feature_enabled
 from apps.schools.context import require_school
 
+from .models import ClassGroup
+
 FEATURE = "rapor"
 HEADMASTER = "kepala_sekolah"
 CURRICULUM = "waka_kurikulum"
@@ -92,8 +94,13 @@ def can_edit_homeroom(user, class_group):
     return is_operator(user) or class_group.homeroom_teacher_id == user.id
 
 
+def is_homeroom(user, school):
+    """Wali kelas rombel rapor (tahun ajaran mana pun)."""
+    return ClassGroup.objects.filter(school=school, homeroom_teacher=user).exists()
+
+
 def access_for(user, school):
-    """Untuk menu frontend: {feature, allowed, operator, curriculum, all_grades}."""
+    """Untuk menu frontend: {feature, allowed, operator, curriculum, all_grades, homeroom}."""
     feature = school is not None and feature_enabled(school, FEATURE)
     allowed = feature and user.is_authenticated and user.role != Role.STUDENT
     return {
@@ -102,6 +109,7 @@ def access_for(user, school):
         "operator": allowed and is_operator(user),
         "curriculum": allowed and is_curriculum_lead(user, school),
         "all_grades": allowed and sees_all_grades(user, school),
+        "homeroom": allowed and is_homeroom(user, school),
     }
 
 

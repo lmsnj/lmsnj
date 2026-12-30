@@ -5,7 +5,7 @@ const TONES = { done: 'bg-ok-400', partial: 'bg-amber-400', none: 'bg-red-400' }
 const ORDER = ['done', 'partial', 'none']
 
 // Kepala Pengumpulan Nilai: persen nilai terkumpul, hitung mundur, dan bilah status guru. Bagian bilah serta
-// angkanya bisa diklik untuk menyaring daftar; diklik lagi = semua guru.
+// angkanya bisa diklik untuk menyaring daftar; diklik lagi = semua. Dipakai juga Progres Wali Kelas.
 export default function CollectionHero({
   rows,
   counts,
@@ -15,6 +15,10 @@ export default function CollectionHero({
   select,
   actions,
   live,
+  title = 'Pengumpulan Nilai',
+  unit = 'guru',
+  noun = 'nilai terkumpul',
+  states = COLLECTION_STATES,
 }) {
   const total = {
     collected: rows.reduce((sum, row) => sum + row.collected, 0),
@@ -27,7 +31,7 @@ export default function CollectionHero({
     <header className="rounded-2xl bg-brand-900 p-5 text-white shadow-sm sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          <h2 className="text-xl font-bold text-balance sm:text-2xl">Pengumpulan Nilai</h2>
+          <h2 className="text-xl font-bold text-balance sm:text-2xl">{title}</h2>
           <p className="mt-0.5 text-sm text-brand-100">{live}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -47,7 +51,7 @@ export default function CollectionHero({
           </span>
           <span className="mt-1.5 block text-sm text-brand-100">
             {total.collected.toLocaleString('id-ID')} dari {total.expected.toLocaleString('id-ID')}{' '}
-            nilai terkumpul
+            {noun}
           </span>
         </p>
         <div>
@@ -58,7 +62,7 @@ export default function CollectionHero({
                 key={state}
                 type="button"
                 tabIndex={-1}
-                title={`${COLLECTION_STATES[state].label}: ${counts[state]} guru`}
+                title={`${states[state].label}: ${counts[state]} ${unit}`}
                 onClick={() => pick(state)}
                 style={{ flexGrow: counts[state] }}
                 className={`min-w-2 basis-0 transition-all duration-500 hover:brightness-110 motion-reduce:transition-none ${TONES[state]} ${dim(state) ? 'opacity-30' : ''}`}
@@ -81,10 +85,13 @@ export default function CollectionHero({
                     className={`size-2.5 shrink-0 rounded-[3px] ${TONES[state]}`}
                     aria-hidden="true"
                   />
-                  {COLLECTION_STATES[state].short}
+                  {states[state].short}
                 </span>
                 <span className="text-2xl font-bold tabular-nums">{counts[state]}</span>
-                <span className="text-xs text-brand-200"> dari {teachers} guru</span>
+                <span className="text-xs text-brand-200">
+                  {' '}
+                  dari {teachers} {unit}
+                </span>
               </button>
             ))}
           </div>

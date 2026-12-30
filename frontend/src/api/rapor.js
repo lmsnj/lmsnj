@@ -207,6 +207,13 @@ export const collectionApi = {
   remind: (data) => api.post('/rapor/collection/remind/', data).then((res) => res.data),
 }
 
+// Progres Wali Kelas (RPT-J06): isian wajib wali kelas per rombel (wali kelas: hanya rombelnya, `own: true`).
+export const homeroomProgressApi = {
+  // { term, own, grades, graded, class_groups: [{ homeroom_teacher, state, missing, waiting }], default_message }
+  get: (params) => api.get('/rapor/homeroom-progress/', { params }).then((res) => res.data),
+  remind: (data) => api.post('/rapor/homeroom-progress/remind/', data).then((res) => res.data),
+}
+
 export const analysisApi = {
   // { subjects: [{ average, highest, lowest, predicates, top_students }], ranking, class_average, ... }
   get: (params) => api.get('/rapor/analysis/', { params }).then((res) => res.data),

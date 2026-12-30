@@ -1,5 +1,6 @@
 import { CalendarCheck, Eye, Pencil } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { gradesApi, homeroomApi } from '../../../api/rapor'
 import Alert from '../../../components/Alert'
 import Badge from '../../../components/Badge'
@@ -30,7 +31,12 @@ const DAY_FIELDS = [
 ]
 
 export default function HomeroomTab() {
-  const [selection, setSelection] = useState({ term: '', class_group: '' })
+  // Dibuka dari Progres Wali Kelas: ?semester=&rombel= langsung menampilkan rombel itu.
+  const [params] = useSearchParams()
+  const [selection, setSelection] = useState({
+    term: params.get('semester') ?? '',
+    class_group: params.get('rombel') ?? '',
+  })
   const groups = useFetch(gradesApi.classGroups, selection.term ? { term: selection.term } : null)
   const options = (groups.data?.class_groups ?? []).filter((g) => g.access === 'all')
   const classGroup = selection.class_group || String(options[0]?.id ?? '')
@@ -40,7 +46,7 @@ export default function HomeroomTab() {
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(null)
   const [picked, setPicked] = useState(() => new Set())
-  const [onlyMissing, setOnlyMissing] = useState(false)
+  const [onlyMissing, setOnlyMissing] = useState(() => params.has('rombel'))
   const [bulk, setBulk] = useState('') // extra | note
   const list = useRef(null)
   const queue = useRef(Promise.resolve())

@@ -61,16 +61,18 @@ export function collectedPercent({ collected, expected }) {
   return expected ? Math.floor((collected * 100) / expected) : 0
 }
 
-/** Cocokkan pencarian dengan nama guru, mapel, atau kelas (semua kata harus ada). */
-export function matchesSearch(row, query) {
-  const text = [row.name, ...row.items.flatMap((i) => [i.subject, i.class_group_name])]
-    .join(' ')
-    .toLowerCase()
+/** Semua kata pencarian ada di salah satu teks. */
+export function matchesWords(texts, query) {
+  const text = texts.join(' ').toLowerCase()
   return query
     .toLowerCase()
     .split(/\s+/)
     .every((word) => text.includes(word))
 }
+
+/** Cocokkan pencarian dengan nama guru, mapel, atau kelas (semua kata harus ada). */
+export const matchesSearch = (row, query) =>
+  matchesWords([row.name, ...row.items.flatMap((i) => [i.subject, i.class_group_name])], query)
 
 /** Id guru yang nilainya bertambah sejak data sebelumnya (semester sama), untuk disorot saat halaman terbuka. */
 export function freshTeachers(before, after) {
