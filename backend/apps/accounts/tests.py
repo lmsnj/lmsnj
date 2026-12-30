@@ -147,6 +147,62 @@ class UserManagementTests(APITestCase):
         self.assertEqual(user.role, Role.FOUNDATION)
 
 
+class OwnAccountTests(APITestCase):
+    """Admin & Super Admin mengubah nama, username, dan email akunnya sendiri di Profil."""
+
+    def setUp(self):
+        cache.clear()
+        self.foundation = User.objects.create_user(
+            username="superadmin", password=PASSWORD, full_name="Super Admin", role=Role.FOUNDATION
+        )
+        self.url = reverse("auth-me")
+
+    def test_username_changes_and_old_one_stops_working(self):
+        self.client.force_authenticate(self.foundation)
+        res = self.client.patch(self.url, {"username": "pemilik", "current_password": PASSWORD})
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertEqual((res.data["username"], res.data["full_name"]), ("pemilik", "Super Admin"))
+        self.client.force_authenticate(None)
+        login = reverse("auth-login")
+        old = self.client.post(login, {"username": "superadmin", "password": PASSWORD})
+        self.assertEqual(old.status_code, status.HTTP_401_UNAUTHORIZED)
+        new = self.client.post(login, {"username": "pemilik", "password": PASSWORD})
+        self.assertEqual(new.status_code, status.HTTP_200_OK)
+
+    def test_requires_password_unique_username_and_ignores_role(self):
+        make_user("admin1", Role.ADMIN)
+        self.client.force_authenticate(self.foundation)
+        for data, field in (
+            ({"username": "baru"}, "current_password"),
+            ({"username": "baru", "current_password": "salah"}, "current_password"),
+            ({"username": "ADMIN1", "current_password": PASSWORD}, "username"),
+            ({"username": "ada spasi", "current_password": PASSWORD}, "username"),
+        ):
+            res = self.client.patch(self.url, data)
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+            self.assertIn(field, res.data)
+        self.client.patch(self.url, {"role": Role.STUDENT, "is_active": False, "current_password": PASSWORD})
+        self.foundation.refresh_from_db()
+        self.assertEqual(self.foundation.role, Role.FOUNDATION)
+        self.assertTrue(self.foundation.is_active)
+        self.assertEqual(self.foundation.username, "superadmin")
+
+    def test_teacher_student_and_impersonation_refused(self):
+        data = {"username": "lain", "current_password": PASSWORD}
+        for user in (
+            make_user("guru1", Role.TEACHER, nip="1981"),
+            make_user("siswa1", Role.STUDENT, nis="1"),
+        ):
+            self.client.force_authenticate(user)
+            self.assertEqual(self.client.patch(self.url, data).status_code, status.HTTP_403_FORBIDDEN)
+        admin = make_user("admin1", Role.ADMIN)
+        self.client.force_authenticate(self.foundation)
+        access = self.client.post(reverse("auth-impersonate"), {"user": admin.pk}).data["access"]
+        self.client.force_authenticate(None)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        self.assertEqual(self.client.patch(self.url, data).status_code, status.HTTP_403_FORBIDDEN)
+
+
 class ImpersonationTests(APITestCase):
     """Admin yayasan masuk ke akun lain tanpa password, lalu kembali ke akunnya sendiri."""
 

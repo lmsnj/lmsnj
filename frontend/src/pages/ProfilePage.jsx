@@ -1,20 +1,72 @@
+import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { authApi } from '../api/auth'
 import Alert from '../components/Alert'
 import Button from '../components/Button'
+import FormModal from '../components/FormModal'
 import PageHeader from '../components/PageHeader'
 import WhatsAppCard from '../components/monitoring/WhatsAppCard'
 import TextField from '../components/TextField'
 import useAuth from '../hooks/useAuth'
 import useFeature from '../hooks/useFeature'
+import useFormSubmit from '../hooks/useFormSubmit'
 import useScrollToHash from '../hooks/useScrollToHash'
-import { ROLE_LABELS, ROLES } from '../utils/constants'
+import { isAdminRole, ROLE_LABELS, ROLES } from '../utils/constants'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
+
+// Ubah data akun sendiri (admin & Super Admin).
+function AccountFormModal({ user, onClose, onSaved }) {
+  const [form, setForm] = useState({
+    full_name: user.full_name,
+    username: user.username,
+    email: user.email ?? '',
+    current_password: '',
+  })
+  const { submit, submitting, errors, generalError } = useFormSubmit(async () => {
+    onSaved(await authApi.updateMe(form))
+  })
+  const field = (name) => ({
+    name,
+    value: form[name],
+    onChange: (event) => setForm({ ...form, [name]: event.target.value }),
+    error: errors[name],
+  })
+  return (
+    <FormModal
+      title="Ubah Data Akun"
+      onClose={onClose}
+      onSubmit={submit}
+      submitting={submitting}
+      error={generalError}
+    >
+      <TextField label="Nama lengkap" required {...field('full_name')} />
+      <TextField
+        label="Username"
+        autoComplete="off"
+        hint="Dipakai untuk login. Tanpa spasi; boleh huruf, angka, dan @ . + - _"
+        required
+        {...field('username')}
+      />
+      <TextField label="Email" type="email" {...field('email')} />
+      <TextField
+        label="Password akun ini"
+        type="password"
+        autoComplete="current-password"
+        hint="Untuk memastikan perubahan ini dari Anda."
+        required
+        {...field('current_password')}
+      />
+    </FormModal>
+  )
+}
 
 const EMPTY_FORM = { old_password: '', new_password: '', confirm_password: '' }
 
 export default function ProfilePage() {
-  const { user } = useAuth()
+  const { user, updateUser } = useAuth()
+  const [editing, setEditing] = useState(false)
+  const [saved, setSaved] = useState('')
+  const canEdit = isAdminRole(user.role) && !user.impersonator
   // Nomor WA untuk surat resmi (fitur Monitoring); tidak tampil saat "masuk sebagai".
   const showWhatsapp = useFeature('monitoring') && user.role === ROLES.TEACHER && !user.impersonator
   // Menu "Ganti Password" di header membuka /profil#ganti-password.
@@ -61,7 +113,17 @@ export default function ProfilePage() {
       <PageHeader title="Profil Saya" />
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <h2 className="mb-4 font-semibold text-slate-900">Data Akun</h2>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="font-semibold text-slate-900">Data Akun</h2>
+            {canEdit && (
+              <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+                <Pencil className="size-4" aria-hidden="true" /> Ubah
+              </Button>
+            )}
+          </div>
+          <Alert type="success" className="mb-4">
+            {saved}
+          </Alert>
           <dl className="space-y-3 text-sm">
             {details.map(([label, value]) => (
               <div key={label} className="flex justify-between gap-4">
@@ -70,9 +132,11 @@ export default function ProfilePage() {
               </div>
             ))}
           </dl>
-          <p className="mt-4 text-xs text-slate-500">
-            Perubahan data akun dilakukan oleh admin sekolah.
-          </p>
+          {!canEdit && (
+            <p className="mt-4 text-xs text-slate-500">
+              Perubahan data akun dilakukan oleh admin sekolah.
+            </p>
+          )}
         </section>
 
         {showWhatsapp && <WhatsAppCard userId={user.id} />}
@@ -121,6 +185,17 @@ export default function ProfilePage() {
           </form>
         </section>
       </div>
+      {editing && (
+        <AccountFormModal
+          user={user}
+          onClose={() => setEditing(false)}
+          onSaved={(me) => {
+            updateUser(me)
+            setEditing(false)
+            setSaved(`Data akun disimpan. Login berikutnya memakai username "${me.username}".`)
+          }}
+        />
+      )}
     </>
   )
 }

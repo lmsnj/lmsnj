@@ -5,6 +5,8 @@ export const authApi = {
     api.post('/auth/login/', { username, password }).then((res) => res.data),
   logout: (refresh) => api.post('/auth/logout/', { refresh }),
   me: () => api.get('/auth/me/').then((res) => res.data),
+  // Admin & Super Admin: { username, full_name, email, current_password }.
+  updateMe: (data) => api.patch('/auth/me/', data).then((res) => res.data),
   // Admin yayasan: daftar akun yang bisa dimasuki & masuk ke akun itu (berisi token akun tsb.).
   impersonationCandidates: (params) =>
     api.get('/auth/impersonate/', { params }).then((res) => res.data),

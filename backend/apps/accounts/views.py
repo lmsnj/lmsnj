@@ -25,6 +25,7 @@ from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
     LogoutSerializer,
+    OwnAccountSerializer,
     ResetPasswordSerializer,
     UserSerializer,
     UserWriteSerializer,
@@ -79,6 +80,24 @@ class MeView(APIView):
         admin_id = impersonator_id(request)
         impersonator = User.objects.filter(pk=admin_id).first() if admin_id else None
         return Response(me_data(request.user, impersonator))
+
+    def patch(self, request):
+        """Admin & Super Admin mengubah nama, username, dan email akunnya sendiri."""
+        if impersonator_id(request):
+            raise PermissionDenied("Data akun tidak dapat diubah saat masuk sebagai pengguna lain.")
+        if not request.user.is_admin_role:
+            raise PermissionDenied("Perubahan data akun dilakukan oleh admin sekolah.")
+        # current_password wajib walau field lain boleh tidak dikirim.
+        data = {
+            "username": request.user.username,
+            "full_name": request.user.full_name,
+            "email": request.user.email,
+            **{key: request.data[key] for key in request.data},
+        }
+        serializer = OwnAccountSerializer(request.user, data=data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(me_data(request.user))
 
 
 class ChangePasswordView(APIView):

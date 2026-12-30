@@ -154,6 +154,32 @@ class ChangePasswordSerializer(serializers.Serializer):
         return value
 
 
+class OwnAccountSerializer(serializers.ModelSerializer):
+    """Admin & Super Admin mengubah data akunnya sendiri (Profil). Password wajib, agar perangkat yang
+    ditinggal dalam keadaan login tidak bisa dipakai mengambil alih akun."""
+
+    current_password = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+    class Meta:
+        model = User
+        fields = ["username", "full_name", "email", "current_password"]
+
+    def validate_username(self, value):
+        # Beda huruf besar/kecil saja tetap dianggap sama supaya tidak ada dua akun yang mirip.
+        if User.objects.filter(username__iexact=value).exclude(pk=self.instance.pk).exists():
+            raise serializers.ValidationError("Username ini sudah dipakai akun lain.")
+        return value
+
+    def validate_current_password(self, value):
+        if not self.instance.check_password(value):
+            raise serializers.ValidationError("Password salah.")
+        return value
+
+    def update(self, instance, validated_data):
+        validated_data.pop("current_password")
+        return super().update(instance, validated_data)
+
+
 class ResetPasswordSerializer(serializers.Serializer):
     # Kosong = password dibuat otomatis lalu dikembalikan sekali (untuk kartu akun / WhatsApp).
     new_password = serializers.CharField(required=False, allow_blank=True, style={"input_type": "password"})

@@ -965,6 +965,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | POST   | `/api/auth/refresh/`              | Publik           |
 | POST   | `/api/auth/logout/`               | Login            |
 | GET    | `/api/auth/me/`                   | Login (berisi `schools`) |
+| PATCH  | `/api/auth/me/` (`username`, `full_name`, `email`, `current_password` wajib) | Admin & Super Admin: data akun sendiri (Profil -> Ubah); ditolak saat "masuk sebagai" |
 | CRUD   | `/api/schools/` (multipart `logo`, `remove_logo`; tambah: + `admin_username`, `admin_full_name`, `admin_password` opsional) | Baca: sekolah yang boleh dibuka (yayasan: semua, termasuk nonaktif; di subdomain: hanya sekolah itu). Tambah/hapus: yayasan. Ubah: yayasan, atau admin sekolah (nama/slogan/logo sekolahnya) |
 | GET    | `/api/schools/public/?code=<kode>` | Publik: identitas sekolah untuk halaman login subdomain (404 jika kode tidak dikenal) |
 | GET    | `/api/schools/summary/`           | Admin Yayasan: jumlah siswa/guru/kelas/materi/tugas per sekolah |

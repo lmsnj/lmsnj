@@ -148,6 +148,7 @@ export default function AuthProvider({ children }) {
       school: schoolState.school,
       selectSchool,
       reloadSchools,
+      updateUser: setUser, // setelah data akun sendiri diubah di Profil
     }),
     [
       user,
