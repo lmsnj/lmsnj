@@ -534,7 +534,7 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
   `/api/dashboard/` + `/api/dashboard/live/` (`apps/dashboard/live.py`, baca saja, disegarkan berkala), fungsi murni
   `utils/liveHome.js`. Isi: `LiveHero` (satu langkah terpenting + kartu keadaan sekarang), `NowCard` (hitung mundur
   pelajaran memakai jam server WIB), `WeekAgenda` (7 hari bisa diklik), `MissionList` (siswa, dari tugas/asesmen/materi
-  asli), `ClassBoard` (admin, penggeser jam). Dua gaya memakai `pages/home/cards.js` & `attention.js` yang sama. Super
+  asli), `ClassBoard` (admin, penggeser jam), `SetupGuide` (admin, langkah menyiapkan sekolah baru sampai jadwal diimpor). Dua gaya memakai `pages/home/cards.js` & `attention.js` yang sama. Super
   Admin di mode Super Admin tidak terpengaruh.
 - Halaman login: dua kolom di layar lebar (panel hijau identitas sekolah + keunggulan aplikasi,
   lalu kartu formulir dengan ikon & tombol tampilkan password); di HP hanya pita logo + formulir.

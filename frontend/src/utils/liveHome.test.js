@@ -11,6 +11,7 @@ import {
   missingAttendance,
   percentOf,
   secondsOfDay,
+  setupSteps,
   toSeconds,
 } from './liveHome.js'
 
@@ -91,4 +92,17 @@ test('persen dan label hari', () => {
   const label = dayLabels('2026-12-31')
   assert.equal(label.number, 31)
   assert.match(label.title, /Kamis/)
+})
+
+test('langkah persiapan sekolah baru mengikuti data asli', () => {
+  const empty = { teachers: 0, classrooms: 0, students: 0, subjects: 0, teaching_assignments: 0 }
+  assert.equal(setupSteps(empty, false).find((step) => !step.done).id, 'teachers')
+  const filled = { teachers: 1, classrooms: 1, students: 1, subjects: 1, teaching_assignments: 1 }
+  assert.deepEqual(
+    setupSteps(filled, false)
+      .filter((step) => !step.done)
+      .map((step) => step.id),
+    ['timetable'],
+  )
+  assert.ok(setupSteps(filled, true).every((step) => step.done))
 })

@@ -24,10 +24,11 @@ import LiveCard, { Chips, LiveEmpty } from '../../../components/home/live/LiveCa
 import LiveHero from '../../../components/home/live/LiveHero'
 import QuickLinks from '../../../components/home/live/QuickLinks'
 import Ring from '../../../components/home/live/Ring'
+import SetupGuide from '../../../components/home/live/SetupGuide'
 import useLiveHome from '../../../hooks/useLiveHome'
 import useServerClock from '../../../hooks/useServerClock'
 import { ROLES } from '../../../utils/constants'
-import { boardAt, clockText, percentOf, secondsOfDay } from '../../../utils/liveHome'
+import { boardAt, clockText, percentOf, secondsOfDay, setupSteps } from '../../../utils/liveHome'
 import { formatNumber, shortWeekLabel, weekLabel } from '../../../utils/statistics'
 import { dueLabel } from '../../../utils/tasks'
 import { ATTENTION } from '../attention'
@@ -59,7 +60,11 @@ function SchoolNow({ classrooms, attendance, offset }) {
         </Ring>
         <div>
           <p className="text-lg leading-snug font-bold">
-            {active ? 'kelas sedang belajar' : 'Tidak ada kelas yang sedang belajar'}
+            {!classrooms.length
+              ? 'Belum ada kelas'
+              : active
+                ? 'kelas sedang belajar'
+                : 'Tidak ada kelas yang sedang belajar'}
           </p>
           <p className="mt-1 text-sm text-brand-100">
             {attendance?.rate == null
@@ -227,13 +232,23 @@ export default function AdminLive() {
 function AdminContent({ data, live }) {
   const { stats, attention } = data
   const firstIssue = ATTENTION.find((item) => attention[item.key] > 0)
-  const focus = firstIssue
+  const steps = setupSteps(stats, live.has_timetable)
+  const nextStep = steps.find((step) => !step.done)
+  // Sekolah baru: arahkan ke langkah persiapan; peringatan kelengkapan belum berarti apa-apa.
+  const isNew = steps.some((step) => !step.done && step.id !== 'timetable')
+  const focus = isNew
     ? {
-        text: `${attention[firstIssue.key]} ${firstIssue.label}.`,
-        label: 'Bereskan sekarang',
-        to: firstIssue.to,
+        text: `Langkah berikutnya untuk menyiapkan sekolah: ${nextStep.label.toLowerCase()}.`,
+        label: nextStep.label,
+        to: nextStep.to,
       }
-    : { text: 'Data sekolah sudah lengkap.', label: 'Lihat statistik', to: '/admin/statistik' }
+    : firstIssue
+      ? {
+          text: `${attention[firstIssue.key]} ${firstIssue.label}.`,
+          label: 'Bereskan sekarang',
+          to: firstIssue.to,
+        }
+      : { text: 'Data sekolah sudah lengkap.', label: 'Lihat statistik', to: '/admin/statistik' }
   const figures = [
     { label: 'Siswa aktif', icon: GraduationCap, tone: 'brand', value: stats.students, to: '/admin/pengguna' },
     { label: 'Guru aktif', icon: UserCog, tone: 'blue', value: stats.teachers, to: '/admin/pengguna' },
@@ -249,6 +264,7 @@ function AdminContent({ data, live }) {
           offset={live.offset}
         />
       </LiveHero>
+      {nextStep && <SetupGuide steps={steps} />}
       <QuickLinks links={cardShortcuts(HOME_CARDS[ROLES.ADMIN])} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {figures.map((figure) => (
@@ -269,7 +285,7 @@ function AdminContent({ data, live }) {
           submissions={data.trends.submissions_by_week}
           attendance={live.attendance_by_week}
         />
-        <Attention attention={attention} />
+        {!isNew && <Attention attention={attention} />}
         <RecentActivity items={data.recent_activity} />
         <LiveAnnouncements />
       </div>

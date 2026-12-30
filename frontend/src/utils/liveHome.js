@@ -140,3 +140,33 @@ export function boardRange(classrooms) {
 /** Pelajaran hari ini yang sudah dimulai tetapi presensinya belum diisi (guru). */
 export const missingAttendance = (lessons, now) =>
   lessons.filter((lesson) => !lesson.recorded && lessonStatus(lesson, now) !== 'upcoming')
+
+/**
+ * Langkah menyiapkan sekolah baru (admin), berurutan karena langkah berikutnya butuh data sebelumnya.
+ * `done` dihitung dari data asli.
+ */
+export function setupSteps(stats, hasTimetable) {
+  return [
+    {
+      id: 'teachers',
+      label: 'Tambah guru',
+      to: '/admin/pengguna?impor=1',
+      done: stats.teachers > 0,
+    },
+    { id: 'classrooms', label: 'Buat kelas', to: '/admin/kelas', done: stats.classrooms > 0 },
+    {
+      id: 'students',
+      label: 'Tambah siswa',
+      to: '/admin/pengguna?impor=1',
+      done: stats.students > 0,
+    },
+    { id: 'subjects', label: 'Isi mata pelajaran', to: '/admin/mapel', done: stats.subjects > 0 },
+    {
+      id: 'assignments',
+      label: 'Atur guru pengampu',
+      to: '/admin/pengampu',
+      done: stats.teaching_assignments > 0,
+    },
+    { id: 'timetable', label: 'Impor jadwal pelajaran', to: '/admin/jadwal', done: hasTimetable },
+  ]
+}
