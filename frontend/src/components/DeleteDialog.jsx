@@ -30,6 +30,9 @@ export default function DeleteDialog({ item, title, message, onDelete, onDeleted
     }
   }
 
+  // Halaman boleh mengirim teks biasa atau fungsi (item) => teks.
+  const text = item && (typeof message === 'function' ? message(item) : message)
+
   return (
     <Modal
       open={Boolean(item)}
@@ -47,7 +50,7 @@ export default function DeleteDialog({ item, title, message, onDelete, onDeleted
       }
     >
       <div className="space-y-3">
-        <p className="text-sm text-slate-600">{item && message(item)}</p>
+        <p className="text-sm text-slate-600">{text}</p>
         <Alert type="error">{error}</Alert>
       </div>
     </Modal>
