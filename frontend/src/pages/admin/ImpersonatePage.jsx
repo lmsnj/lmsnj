@@ -65,7 +65,8 @@ export default function ImpersonatePage() {
     page,
     search,
     role: filters.role,
-    schools: filters.schools,
+    // Kosong = tidak dikirim: server menolak `schools=` tanpa nilai.
+    schools: filters.schools || undefined,
     classroom: filters.classroom,
     classroom__grade: filters.grade,
     classroom__major: filters.major,
