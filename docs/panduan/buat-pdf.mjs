@@ -1,4 +1,5 @@
 // Membuat PDF dari panduan Markdown di folder ini.
+// Hasilnya masuk ke frontend/public/panduan; naikkan VERSION di GuidePage.jsx setelah membuat ulang.
 // Pakai: node buat-pdf.mjs <folder berisi node_modules/marked> <path chrome.exe> <folder sementara>
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -22,6 +23,7 @@ th, td { border: 1px solid #cbd5e1; padding: 5px 8px; text-align: left; vertical
 code { font-family: Consolas, monospace; background: #f1f5f9; padding: 0 4px; border-radius: 3px }
 li:has(> input) { list-style: none; margin-left: -18px }`
 
+const output = path.join(here, '../../frontend/public/panduan') // dibuka dari menu Panduan di aplikasi
 for (const name of ['PANDUAN-SUPER-ADMIN', 'PANDUAN-ADMIN-SEKOLAH']) {
   const text = fs.readFileSync(path.join(here, `${name}.md`), 'utf8')
   const body = marked
@@ -33,6 +35,6 @@ for (const name of ['PANDUAN-SUPER-ADMIN', 'PANDUAN-ADMIN-SEKOLAH']) {
   const html = path.join(temp, `${name}.html`)
   const title = text.match(/^# (.+)/m)[1]
   fs.writeFileSync(html, `<!doctype html><html lang="id"><meta charset="utf-8"><title>${title}</title><style>${css}</style>${body}</html>`)
-  execFileSync(chrome, ['--headless=new', '--allow-file-access-from-files', '--no-pdf-header-footer', `--user-data-dir=${path.join(temp, 'chrome-pdf')}`, `--print-to-pdf=${path.join(here, `${name}.pdf`)}`, pathToFileURL(html).href], { stdio: 'ignore' })
+  execFileSync(chrome, ['--headless=new', '--allow-file-access-from-files', '--no-pdf-header-footer', `--user-data-dir=${path.join(temp, 'chrome-pdf')}`, `--print-to-pdf=${path.join(output, `${name.toLowerCase()}.pdf`)}`, pathToFileURL(html).href], { stdio: 'ignore' })
   console.log('ok', name)
 }

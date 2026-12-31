@@ -4,6 +4,8 @@ Untuk pengelola aplikasi yang menangani banyak sekolah. Alamat masuk: `admin.sig
 
 > Panduan ini untuk pengelola saja. Yang diberikan ke sekolah adalah **Panduan Admin Sekolah**.
 
+Kedua panduan juga bisa dibuka di aplikasi lewat menu **Panduan** di kiri bawah.
+
 ## 1. Dua mode kerja
 
 - **Mode Super Admin**: keadaan setelah masuk. Di sini Anda mengurus daftar sekolah dan aplikasinya.

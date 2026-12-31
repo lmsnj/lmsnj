@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CalendarSync,
   ChartColumn,
+  CircleHelp,
   ChartNoAxesCombined,
   ClipboardCheck,
   ClipboardPen,
@@ -60,6 +61,8 @@ import { ROLES } from '../utils/constants'
  *             (dicek DashboardLayout lewat /api/monitoring/access/; backend tetap memeriksa).
  */
 const PROFILE = { label: 'Profil Saya', icon: UserRound, to: '/profil' }
+// Panduan PDF untuk admin & Super Admin (pages/admin/GuidePage.jsx).
+const GUIDE = { label: 'Panduan', icon: CircleHelp, to: '/admin/panduan' }
 const home = (to) => ({ label: 'Beranda', icon: House, to })
 
 const CHAT = {
@@ -320,7 +323,7 @@ const adminNavigation = (foundation = false) => ({
       ],
     },
   ],
-  account: [PROFILE],
+  account: [GUIDE, PROFILE],
 })
 
 // Super Admin yang belum membuka sekolah: ringkasan semua sekolah & pengaturan aplikasi.
@@ -367,7 +370,7 @@ const FOUNDATION_NAVIGATION = {
       ],
     },
   ],
-  account: [PROFILE],
+  account: [GUIDE, PROFILE],
 }
 
 const TEACHER_NAVIGATION = {

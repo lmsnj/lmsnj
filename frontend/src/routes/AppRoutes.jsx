@@ -18,6 +18,7 @@ const BrandingPage = lazy(() => import('../pages/admin/BrandingPage'))
 const PromotionPage = lazy(() => import('../pages/admin/PromotionPage'))
 const PaymentsPage = lazy(() => import('../pages/admin/PaymentsPage'))
 const LearningSettingsPage = lazy(() => import('../pages/admin/LearningSettingsPage'))
+const GuidePage = lazy(() => import('../pages/admin/GuidePage'))
 const SchoolsPage = lazy(() => import('../pages/admin/SchoolsPage'))
 const ImpersonatePage = lazy(() => import('../pages/admin/ImpersonatePage'))
 const ClassroomDetailPage = lazy(() => import('../pages/admin/ClassroomDetailPage'))
@@ -192,6 +193,7 @@ export default function AppRoutes() {
             <Route path="admin" element={<ProtectedRoute roles={ADMIN_ROLES} />}>
               <Route index element={<AdminHome />} />
               <Route path="identitas" element={<BrandingPage />} />
+              <Route path="panduan" element={<GuidePage />} />
               {/* Mode Super Admin = Pustaka Media global; di sekolah = media sekolah itu. */}
               <Route path="media-interaktif" element={<MediaLibraryPage />} />
               <Route path="media-interaktif/:id" element={<MediaStudioPage />} />

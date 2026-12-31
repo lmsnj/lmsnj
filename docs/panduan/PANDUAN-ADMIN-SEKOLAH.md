@@ -4,6 +4,8 @@ Untuk admin yang mengelola LMS di sekolah: dari masuk pertama kali sampai dipaka
 
 > Sebagian menu hanya tampil jika fiturnya menyala di sekolah Anda. Bagian yang bertanda **(fitur tambahan)** bisa dilewati jika menunya tidak ada.
 
+Panduan ini juga bisa dibuka di aplikasi lewat menu **Panduan** di kiri bawah.
+
 ## 1. Masuk pertama kali
 
 1. Buka alamat sekolah Anda di browser (Chrome atau Edge), misalnya `namasekolah.sigmateknologi.my.id`.
