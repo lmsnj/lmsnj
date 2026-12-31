@@ -1,1 +1,0 @@
-import{On as e,dn as t,kn as n,on as r}from"./index-Bzf23XFB.js";function i(){let i=n(),a=e(),{user:o}=r();return()=>a.key==="default"?i(t[o.role]):i(-1)}export{i as t};
