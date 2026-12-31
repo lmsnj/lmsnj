@@ -516,8 +516,10 @@ Semua halaman baru wajib mengikuti aturan ini agar tampilan konsisten.
   di bawah; item aktif kuning `bg-sas-gold`; terbuka hanya kelompok halaman aktif, menu ≤ 12 item terbuka semua), bar atas putih (Ganti Sekolah, lonceng, pilihan bahasa, menu akun). Di < `lg`
   sidebar jadi laci hamburger. Beranda yayasan bergaya panel admin: judul "Dashboard" + tombol
   "Tambah Sekolah" (`/admin/sekolah?baru=1`), kartu angka putih (`NumberCard`), daftar sekolah.
-- Menu **Panduan** (`/admin/panduan`, `pages/admin/GuidePage.jsx`, admin & Super Admin): PDF di `frontend/public/panduan/`, sumbernya
-  `docs/panduan/*.md` -> `buat-pdf.mjs`. Nama tombol/menu berubah = perbarui panduannya.
+- Menu **Panduan** (`/admin/panduan`, `pages/admin/guide/`, admin & Super Admin): rak buku digital `/buku-panduan/:id`
+  (`BookReader`: isi dibagi menjadi halaman oleh kolom CSS, dua halaman ≥ 900px, balik halaman 3D, cari, daftar isi; fungsi
+  murni `utils/digitalBook.js`) + PDF di `frontend/public/panduan/`. Sumber keduanya `docs/panduan/*.md` -> `buat-pdf.mjs`
+  (JSON buku + PDF). Nama tombol/menu berubah = perbarui panduannya.
 - Setiap halaman di `routes/AppRoutes.jsx` dimuat dengan `lazy()` (code splitting) kecuali halaman login.
 - Lonceng pemberitahuan memakai data asli dari `/api/dashboard/` (bukan angka buatan).
 - Grafik: komponen sendiri tanpa pustaka (`components/charts/`: `ChartCard` + tombol Tabel, `ColumnChart`

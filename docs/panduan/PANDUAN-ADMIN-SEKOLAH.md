@@ -13,7 +13,7 @@ Panduan ini juga bisa dibuka di aplikasi lewat menu **Panduan** di kiri bawah.
 3. Tekan nama Anda di kanan atas, pilih **Ganti Password**, lalu buat password sendiri.
 4. Periksa nama, slogan, logo, dan warna di menu **Identitas Sekolah** (kelompok Pengaturan). Ubah jika perlu, lalu tekan **Simpan Perubahan**.
 
-![Identitas Sekolah](gambar/admin-identitas.jpg)
+![Identitas Sekolah](../../frontend/public/panduan/gambar/admin-identitas.jpg)
 
 Bingung mencari menu? Ketik namanya di kotak **Cari menu...** di kiri atas.
 
@@ -32,7 +32,7 @@ Ikuti urutan ini, karena setiap langkah memakai data langkah sebelumnya.
 
 Jika Beranda sekolah memakai tampilan Interaktif, kartu "Siapkan sekolah" menunjukkan langkah yang sudah dan belum selesai.
 
-![Kartu Siapkan sekolah](gambar/admin-siapkan.jpg)
+![Kartu Siapkan sekolah](../../frontend/public/panduan/gambar/admin-siapkan.jpg)
 
 ### Cara impor Excel (sama di semua menu)
 
@@ -51,7 +51,7 @@ Menu: **Data Sekolah**, lalu **Pengguna**.
 2. Buat kelas (bagian 4).
 3. Impor siswa. Isi kolom **Kelas** dengan memilih dari daftar di template.
 
-![Impor pengguna](gambar/admin-impor-pengguna.jpg)
+![Impor pengguna](../../frontend/public/panduan/gambar/admin-impor-pengguna.jpg)
 
 Yang perlu diketahui saat mengisi template:
 
@@ -68,7 +68,7 @@ Tekan **Cetak Kartu Akun**, pilih kelas atau peran, lalu **Buat Kartu**. Kartu b
 
 > Jika "Buat password baru" dicentang, password lama langsung tidak berlaku. Hilangkan centangnya jika akun sudah dipakai siswa.
 
-![Cetak kartu akun](gambar/admin-kartu.jpg)
+![Cetak kartu akun](../../frontend/public/panduan/gambar/admin-kartu.jpg)
 
 ### Pekerjaan sehari-hari
 
@@ -86,7 +86,7 @@ Menu: **Data Sekolah**, lalu **Ruang Kelas**. Tekan **Tambah Kelas** atau **Impo
 
 Tekan nama kelas untuk melihat isinya, menambah, atau mengeluarkan siswa.
 
-![Menambah kelas](gambar/admin-tambah-kelas.jpg)
+![Menambah kelas](../../frontend/public/panduan/gambar/admin-tambah-kelas.jpg)
 
 ## 5. Mata pelajaran dan pengampu
 
@@ -95,7 +95,7 @@ Tekan nama kelas untuk melihat isinya, menambah, atau mengeluarkan siswa.
 
 Guru baru melihat kelasnya, dan siswa baru melihat mapelnya, setelah pengampu diisi. Untuk sekolah dengan banyak kelas, pakai **Impor Excel**.
 
-![Daftar pengampu](gambar/admin-pengampu.jpg)
+![Daftar pengampu](../../frontend/public/panduan/gambar/admin-pengampu.jpg)
 
 ## 6. Jadwal pelajaran
 
@@ -103,7 +103,7 @@ Menu: **Pembelajaran**, lalu **Jadwal Pelajaran**. Tekan **Impor Excel**, isi te
 
 Setelah jadwal masuk, guru bisa membuat sesi mengajar dari jadwalnya dan mengisi presensi. Siswa melihat jadwal hari ini di Beranda.
 
-![Jadwal pelajaran](gambar/admin-jadwal.jpg)
+![Jadwal pelajaran](../../frontend/public/panduan/gambar/admin-jadwal.jpg)
 
 ## 7. Aturan sekolah
 
@@ -115,7 +115,7 @@ Menu: **Pengaturan**, lalu **Pengaturan Pembelajaran**. Setiap pengaturan sudah 
 
 Tekan **Simpan** pada setiap pengaturan yang diubah. Salah mengubah? Tekan **Kembalikan ke default**, atau lihat tab **Riwayat**.
 
-![Pengaturan Pembelajaran](gambar/admin-pengaturan.jpg)
+![Pengaturan Pembelajaran](../../frontend/public/panduan/gambar/admin-pengaturan.jpg)
 
 Tab **Fitur** memperlihatkan fitur mana yang aktif dan mati. Hanya penyedia aplikasi yang bisa menyalakannya.
 
@@ -135,7 +135,7 @@ Guru bisa ditunjuk sebagai panitia lewat panel Panitia Ujian di halaman Jadwal U
 
 > Asesmen yang terbit tanpa jam dibuka bisa langsung dikerjakan siswa. Perhatikan peringatan kuning di halaman Jadwal Ujian.
 
-![Jadwal Ujian](gambar/admin-jadwal-ujian.jpg)
+![Jadwal Ujian](../../frontend/public/panduan/gambar/admin-jadwal-ujian.jpg)
 
 ### Kartu ujian
 
@@ -145,7 +145,7 @@ Di **Syarat & Kartu Ujian**, tekan **Tambah Acara**, lalu isi tanggal dan syarat
 
 Menu: **Pemantauan**, lalu **Status Pembayaran**. Pilih kelas, tentukan setiap siswa lunas sampai kapan, lalu **Simpan**. Bisa juga lewat **Impor Excel** (dicocokkan dengan NIS). Catatan ini dipakai sebagai syarat kartu ujian, bukan pembukuan keuangan.
 
-![Status Pembayaran](gambar/admin-pembayaran.jpg)
+![Status Pembayaran](../../frontend/public/panduan/gambar/admin-pembayaran.jpg)
 
 ## 10. Monitoring guru (fitur tambahan)
 
@@ -157,7 +157,7 @@ Sebelum dipakai pimpinan, siapkan di **Pengaturan Pembelajaran**, tab **Monitori
 
 Setelah itu pimpinan membuka menu **Monitoring Guru** dari akunnya sendiri. Surat teguran hanya bisa diterbitkan Kepala Sekolah.
 
-![Pengaturan Monitoring](gambar/admin-monitoring.jpg)
+![Pengaturan Monitoring](../../frontend/public/panduan/gambar/admin-monitoring.jpg)
 
 ## 11. Rapor (fitur tambahan)
 
@@ -177,7 +177,7 @@ Setiap akhir semester:
 
 Aspek softskill yang tertulis di form nilai guru bisa diganti di Pengaturan Pembelajaran, tab Penilaian.
 
-![Pengaturan Rapor](gambar/admin-rapor.jpg)
+![Pengaturan Rapor](../../frontend/public/panduan/gambar/admin-rapor.jpg)
 
 ## 12. Tahun ajaran baru
 
@@ -189,7 +189,7 @@ Menu: **Data Sekolah**, lalu **Tahun Ajaran Baru**. Lakukan setelah nilai dan ra
 
 Kelas baru dibuat, siswa dipindahkan, dan siswa tingkat akhir dinyatakan lulus. Data tahun lama tidak dihapus.
 
-![Tahun Ajaran Baru](gambar/admin-tahun-ajaran.jpg)
+![Tahun Ajaran Baru](../../frontend/public/panduan/gambar/admin-tahun-ajaran.jpg)
 
 ## 13. Masalah yang sering muncul
 

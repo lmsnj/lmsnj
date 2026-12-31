@@ -13,7 +13,7 @@ Kedua panduan juga bisa dibuka di aplikasi lewat menu **Panduan** di kiri bawah.
 
 Untuk pindah atau kembali ke mode Super Admin, tekan tombol yang sama (namanya menjadi **Ganti Sekolah**).
 
-![Beranda Super Admin](gambar/super-beranda.jpg)
+![Beranda Super Admin](../../frontend/public/panduan/gambar/super-beranda.jpg)
 
 ## 2. Menambah sekolah baru
 
@@ -28,9 +28,9 @@ Siapkan dulu: nama resmi, logo (PNG/JPG, maks. 2 MB), kode alamat, serta nama ad
 
 > **Penting:** kode tidak bisa diganti setelah sekolah dibuat, dan password otomatis hanya tampil sekali.
 
-![Mengisi data sekolah baru](gambar/super-tambah.jpg)
+![Mengisi data sekolah baru](../../frontend/public/panduan/gambar/super-tambah.jpg)
 
-![Akun admin dan fitur tambahan](gambar/super-tambah-admin.jpg)
+![Akun admin dan fitur tambahan](../../frontend/public/panduan/gambar/super-tambah-admin.jpg)
 
 ## 3. Menyalakan dan mematikan fitur
 
@@ -40,7 +40,7 @@ Siapkan dulu: nama resmi, logo (PNG/JPG, maks. 2 MB), kode alamat, serta nama ad
 
 Pengguna yang sedang membuka aplikasi perlu memuat ulang halamannya agar menu baru terlihat. Fitur yang dimatikan hanya disembunyikan; datanya tetap tersimpan.
 
-![Memilih fitur sekolah](gambar/super-fitur.jpg)
+![Memilih fitur sekolah](../../frontend/public/panduan/gambar/super-fitur.jpg)
 
 | Fitur | Yang didapat sekolah | Yang harus disiapkan setelah menyala |
 |---|---|---|
@@ -100,7 +100,7 @@ Jika guru atau siswa melapor ada masalah, buka **Masuk sebagai Pengguna**, cari 
 
 > Gunakan hanya untuk membantu. Yang Anda ubah di akun itu tersimpan sebagai perbuatan pemilik akun.
 
-![Masuk sebagai Pengguna](gambar/super-masuk.jpg)
+![Masuk sebagai Pengguna](../../frontend/public/panduan/gambar/super-masuk.jpg)
 
 ## 7. Sekolah berhenti berlangganan
 

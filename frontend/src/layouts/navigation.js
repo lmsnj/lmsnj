@@ -61,7 +61,7 @@ import { ROLES } from '../utils/constants'
  *             (dicek DashboardLayout lewat /api/monitoring/access/; backend tetap memeriksa).
  */
 const PROFILE = { label: 'Profil Saya', icon: UserRound, to: '/profil' }
-// Panduan PDF untuk admin & Super Admin (pages/admin/GuidePage.jsx).
+// Buku panduan digital & PDF untuk admin & Super Admin (pages/admin/guide/).
 const GUIDE = { label: 'Panduan', icon: CircleHelp, to: '/admin/panduan' }
 const home = (to) => ({ label: 'Beranda', icon: House, to })
 

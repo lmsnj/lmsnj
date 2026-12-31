@@ -1,5 +1,6 @@
-// Membuat PDF dari panduan Markdown di folder ini.
-// Hasilnya masuk ke frontend/public/panduan; naikkan VERSION di GuidePage.jsx setelah membuat ulang.
+// Membuat PDF dan isi buku digital (JSON) dari panduan Markdown di folder ini.
+// PDF: frontend/public/panduan; isi buku: frontend/src/pages/admin/guide/content. Naikkan VERSION di
+// frontend/src/pages/admin/guide/guides.js setelah membuat ulang.
 // Pakai: node buat-pdf.mjs <folder berisi node_modules/marked> <path chrome.exe> <folder sementara>
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -24,8 +25,28 @@ code { font-family: Consolas, monospace; background: #f1f5f9; padding: 0 4px; bo
 li:has(> input) { list-style: none; margin-left: -18px }`
 
 const output = path.join(here, '../../frontend/public/panduan') // dibuka dari menu Panduan di aplikasi
+const content = path.join(here, '../../frontend/src/pages/admin/guide/content')
+
+// Satu bab = satu judul `##`. Ukuran gambar ditulis agar tata letak halaman tidak bergeser saat gambar dimuat.
+function writeBook(name, text) {
+  const [head, ...sections] = text.split(/^## /m)
+  const intro = head.replace(/^# .+/m, '').replace(/^.*menu \*\*Panduan\*\*.*$/m, '').trim()
+  const parse = (markdown) =>
+    marked.parse(markdown, { gfm: true }).replace(/<p><img src="[^"]*\/gambar\/([^"]+)" alt="([^"]*)"><\/p>/g, (_, file, alt) =>
+      `<figure><img src="/panduan/gambar/${file}" alt="${alt}" width="1770" height="1140"><figcaption>${alt}</figcaption></figure>`)
+  const chapters = sections.map((section) => {
+    const [title, ...lines] = section.split('\n')
+    const [, number, label] = title.trim().match(/^(\d+)\. (.+)$/)
+    return { number: Number(number), title: label, html: parse(lines.join('\n')).trim() }
+  })
+  const book = { title: text.match(/^# (.+)/m)[1], intro: parse(intro).trim(), chapters }
+  fs.mkdirSync(content, { recursive: true })
+  fs.writeFileSync(path.join(content, `${name.toLowerCase()}.json`), `${JSON.stringify(book, null, 2)}\n`)
+}
+
 for (const name of ['PANDUAN-SUPER-ADMIN', 'PANDUAN-ADMIN-SEKOLAH']) {
   const text = fs.readFileSync(path.join(here, `${name}.md`), 'utf8')
+  writeBook(name, text)
   const body = marked
     .parse(text, { gfm: true, breaks: false })
     .replace(/<p><img src="([^"]+)" alt="([^"]*)"><\/p>/g, (_, src, alt) => {

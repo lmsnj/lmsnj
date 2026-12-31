@@ -1,0 +1,76 @@
+{
+  "title": "Panduan Admin Sekolah",
+  "intro": "<p>Untuk admin yang mengelola LMS di sekolah: dari masuk pertama kali sampai dipakai guru dan siswa.</p>\n<blockquote>\n<p>Sebagian menu hanya tampil jika fiturnya menyala di sekolah Anda. Bagian yang bertanda <strong>(fitur tambahan)</strong> bisa dilewati jika menunya tidak ada.</p>\n</blockquote>",
+  "chapters": [
+    {
+      "number": 1,
+      "title": "Masuk pertama kali",
+      "html": "<ol>\n<li>Buka alamat sekolah Anda di browser (Chrome atau Edge), misalnya <code>namasekolah.sigmateknologi.my.id</code>.</li>\n<li>Masukkan username dan password dari penyedia aplikasi.</li>\n<li>Tekan nama Anda di kanan atas, pilih <strong>Ganti Password</strong>, lalu buat password sendiri.</li>\n<li>Periksa nama, slogan, logo, dan warna di menu <strong>Identitas Sekolah</strong> (kelompok Pengaturan). Ubah jika perlu, lalu tekan <strong>Simpan Perubahan</strong>.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/admin-identitas.jpg\" alt=\"Identitas Sekolah\" width=\"1770\" height=\"1140\"><figcaption>Identitas Sekolah</figcaption></figure>\n<p>Bingung mencari menu? Ketik namanya di kotak <strong>Cari menu...</strong> di kiri atas.</p>"
+    },
+    {
+      "number": 2,
+      "title": "Urutan menyiapkan sekolah",
+      "html": "<p>Ikuti urutan ini, karena setiap langkah memakai data langkah sebelumnya.</p>\n<table>\n<thead>\n<tr>\n<th>Urutan</th>\n<th>Yang diisi</th>\n<th>Menu</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>1</td>\n<td>Guru</td>\n<td>Pengguna</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Kelas dan wali kelas</td>\n<td>Ruang Kelas</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Siswa</td>\n<td>Pengguna</td>\n</tr>\n<tr>\n<td>4</td>\n<td>Mata pelajaran</td>\n<td>Mata Pelajaran</td>\n</tr>\n<tr>\n<td>5</td>\n<td>Guru mengajar apa di kelas mana</td>\n<td>Pengampu</td>\n</tr>\n<tr>\n<td>6</td>\n<td>Jadwal pelajaran</td>\n<td>Jadwal Pelajaran</td>\n</tr>\n</tbody></table>\n<p>Jika Beranda sekolah memakai tampilan Interaktif, kartu &quot;Siapkan sekolah&quot; menunjukkan langkah yang sudah dan belum selesai.</p>\n<figure><img src=\"/panduan/gambar/admin-siapkan.jpg\" alt=\"Kartu Siapkan sekolah\" width=\"1770\" height=\"1140\"><figcaption>Kartu Siapkan sekolah</figcaption></figure>\n<h3>Cara impor Excel (sama di semua menu)</h3>\n<ol>\n<li>Tekan <strong>Impor Excel</strong>, lalu unduh template-nya.</li>\n<li>Isi template di Excel. Baca lembar Petunjuk; jangan mengubah judul kolom.</li>\n<li>Pilih file, lalu tekan <strong>Periksa File</strong>. Pada tahap ini belum ada yang disimpan.</li>\n<li>Jika ada baris yang salah, perbaiki di Excel lalu unggah lagi. Jika semua benar, tekan tombol impor.</li>\n</ol>\n<p>Data disimpan hanya jika semua baris benar, jadi tidak akan ada data setengah masuk.</p>"
+    },
+    {
+      "number": 3,
+      "title": "Guru dan siswa",
+      "html": "<p>Menu: <strong>Data Sekolah</strong>, lalu <strong>Pengguna</strong>.</p>\n<ol>\n<li>Impor guru lebih dulu, karena wali kelas dipilih dari akun guru.</li>\n<li>Buat kelas (bagian 4).</li>\n<li>Impor siswa. Isi kolom <strong>Kelas</strong> dengan memilih dari daftar di template.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/admin-impor-pengguna.jpg\" alt=\"Impor pengguna\" width=\"1770\" height=\"1140\"><figcaption>Impor pengguna</figcaption></figure>\n<p>Yang perlu diketahui saat mengisi template:</p>\n<ul>\n<li>Kolom <strong>Peran</strong> diisi Siswa, Guru, atau Admin.</li>\n<li>Username siswa boleh dikosongkan; NIS akan dipakai sebagai username.</li>\n<li>Password boleh dikosongkan agar dibuat otomatis.</li>\n<li>Maksimal 1000 baris sekali impor. Jika lebih, bagi menjadi beberapa file.</li>\n</ul>\n<blockquote>\n<p><strong>Penting:</strong> password otomatis hanya tampil sekali setelah impor. Unduh daftarnya atau cetak kartunya sebelum jendela ditutup.</p>\n</blockquote>\n<h3>Membagikan akun</h3>\n<p>Tekan <strong>Cetak Kartu Akun</strong>, pilih kelas atau peran, lalu <strong>Buat Kartu</strong>. Kartu bisa dicetak atau dikirim satu per satu lewat WhatsApp.</p>\n<blockquote>\n<p>Jika &quot;Buat password baru&quot; dicentang, password lama langsung tidak berlaku. Hilangkan centangnya jika akun sudah dipakai siswa.</p>\n</blockquote>\n<figure><img src=\"/panduan/gambar/admin-kartu.jpg\" alt=\"Cetak kartu akun\" width=\"1770\" height=\"1140\"><figcaption>Cetak kartu akun</figcaption></figure>\n<h3>Pekerjaan sehari-hari</h3>\n<ul>\n<li><strong>Lupa password:</strong> cari namanya di Pengguna, lalu tekan <strong>Reset Password</strong>.</li>\n<li><strong>Guru atau siswa keluar:</strong> tekan <strong>Ubah</strong>, lalu nonaktifkan akunnya. Nilai dan riwayatnya tetap tersimpan.</li>\n<li><strong>Melengkapi NIS atau NIP</strong> akun yang sudah ada: tekan <strong>Lengkapi NIS/NIP</strong>.</li>\n</ul>"
+    },
+    {
+      "number": 4,
+      "title": "Kelas",
+      "html": "<p>Menu: <strong>Data Sekolah</strong>, lalu <strong>Ruang Kelas</strong>. Tekan <strong>Tambah Kelas</strong> atau <strong>Impor Excel</strong>.</p>\n<ul>\n<li>Tulis nama kelas lengkap, misalnya <code>X RPL 1</code>.</li>\n<li>Tahun ajaran ditulis <code>2026/2027</code>.</li>\n<li><strong>Wali kelas</strong> diambil dari akun guru. Wali kelas nantinya bisa melihat laporan nilai dan presensi kelasnya.</li>\n</ul>\n<p>Tekan nama kelas untuk melihat isinya, menambah, atau mengeluarkan siswa.</p>\n<figure><img src=\"/panduan/gambar/admin-tambah-kelas.jpg\" alt=\"Menambah kelas\" width=\"1770\" height=\"1140\"><figcaption>Menambah kelas</figcaption></figure>"
+    },
+    {
+      "number": 5,
+      "title": "Mata pelajaran dan pengampu",
+      "html": "<ol>\n<li><strong>Mata Pelajaran</strong>: isi kode singkat dan nama, misalnya <code>MTK</code> dan Matematika.</li>\n<li><strong>Pengampu</strong>: tentukan guru, mapel, dan kelas. Satu baris berarti satu guru mengajar satu mapel di satu kelas.</li>\n</ol>\n<p>Guru baru melihat kelasnya, dan siswa baru melihat mapelnya, setelah pengampu diisi. Untuk sekolah dengan banyak kelas, pakai <strong>Impor Excel</strong>.</p>\n<figure><img src=\"/panduan/gambar/admin-pengampu.jpg\" alt=\"Daftar pengampu\" width=\"1770\" height=\"1140\"><figcaption>Daftar pengampu</figcaption></figure>"
+    },
+    {
+      "number": 6,
+      "title": "Jadwal pelajaran",
+      "html": "<p>Menu: <strong>Pembelajaran</strong>, lalu <strong>Jadwal Pelajaran</strong>. Tekan <strong>Impor Excel</strong>, isi template (tersedia contohnya), periksa, lalu impor.</p>\n<p>Setelah jadwal masuk, guru bisa membuat sesi mengajar dari jadwalnya dan mengisi presensi. Siswa melihat jadwal hari ini di Beranda.</p>\n<figure><img src=\"/panduan/gambar/admin-jadwal.jpg\" alt=\"Jadwal pelajaran\" width=\"1770\" height=\"1140\"><figcaption>Jadwal pelajaran</figcaption></figure>"
+    },
+    {
+      "number": 7,
+      "title": "Aturan sekolah",
+      "html": "<p>Menu: <strong>Pengaturan</strong>, lalu <strong>Pengaturan Pembelajaran</strong>. Setiap pengaturan sudah punya nilai bawaan, jadi cukup ubah yang berbeda di sekolah Anda. Yang biasanya perlu dicek:</p>\n<ul>\n<li>Tab <strong>Umum</strong>: tampilan Beranda, huruf, dan <strong>Periode pembayaran</strong>.</li>\n<li>Tab <strong>Penilaian</strong>: KKM, skala nilai, dan predikat.</li>\n<li>Tab <strong>Jadwal Ujian</strong>: siapa yang menerbitkan ujian (guru atau panitia).</li>\n</ul>\n<p>Tekan <strong>Simpan</strong> pada setiap pengaturan yang diubah. Salah mengubah? Tekan <strong>Kembalikan ke default</strong>, atau lihat tab <strong>Riwayat</strong>.</p>\n<figure><img src=\"/panduan/gambar/admin-pengaturan.jpg\" alt=\"Pengaturan Pembelajaran\" width=\"1770\" height=\"1140\"><figcaption>Pengaturan Pembelajaran</figcaption></figure>\n<p>Tab <strong>Fitur</strong> memperlihatkan fitur mana yang aktif dan mati. Hanya penyedia aplikasi yang bisa menyalakannya.</p>"
+    },
+    {
+      "number": 8,
+      "title": "Menyelenggarakan ujian",
+      "html": "<h3>Jadwal dan pelaksanaan</h3>\n<ol>\n<li>Guru membuat asesmen beserta soalnya di kelas masing-masing.</li>\n<li>Cek guru yang belum membuat soal di <strong>Rekap Soal Guru</strong>.</li>\n<li>Di <strong>Jadwal Ujian</strong>, centang asesmen yang akan diujikan, lalu isi tanggal, jam mulai, dan jam selesai. Asesmen yang masih draf bisa diterbitkan sekaligus dari halaman ini.</li>\n<li>Lihat panel <strong>Kesiapan Ujian</strong> sebelum hari H. Panel ini menandai kelas yang belum punya soal atau jamnya berbeda.</li>\n<li>Tekan <strong>Cetak Dokumen Ujian</strong> untuk daftar hadir dan berita acara.</li>\n<li>Saat ujian berlangsung, pantau lewat <strong>Pengawasan Ujian</strong>: menambah waktu, membuka kembali jawaban, dan sebagainya.</li>\n<li>Setelah selesai, lihat siswa yang perlu susulan atau remedial di <strong>Rekap Peserta Ujian</strong>.</li>\n</ol>\n<p>Guru bisa ditunjuk sebagai panitia lewat panel Panitia Ujian di halaman Jadwal Ujian.</p>\n<blockquote>\n<p>Asesmen yang terbit tanpa jam dibuka bisa langsung dikerjakan siswa. Perhatikan peringatan kuning di halaman Jadwal Ujian.</p>\n</blockquote>\n<figure><img src=\"/panduan/gambar/admin-jadwal-ujian.jpg\" alt=\"Jadwal Ujian\" width=\"1770\" height=\"1140\"><figcaption>Jadwal Ujian</figcaption></figure>\n<h3>Kartu ujian</h3>\n<p>Di <strong>Syarat &amp; Kartu Ujian</strong>, tekan <strong>Tambah Acara</strong>, lalu isi tanggal dan syaratnya, misalnya kehadiran minimal atau pembayaran lunas. Buka acaranya untuk melihat siswa yang layak, memberi pengecualian, dan mencetak kartu per kelas.</p>"
+    },
+    {
+      "number": 9,
+      "title": "Status pembayaran",
+      "html": "<p>Menu: <strong>Pemantauan</strong>, lalu <strong>Status Pembayaran</strong>. Pilih kelas, tentukan setiap siswa lunas sampai kapan, lalu <strong>Simpan</strong>. Bisa juga lewat <strong>Impor Excel</strong> (dicocokkan dengan NIS). Catatan ini dipakai sebagai syarat kartu ujian, bukan pembukuan keuangan.</p>\n<figure><img src=\"/panduan/gambar/admin-pembayaran.jpg\" alt=\"Status Pembayaran\" width=\"1770\" height=\"1140\"><figcaption>Status Pembayaran</figcaption></figure>"
+    },
+    {
+      "number": 10,
+      "title": "Monitoring guru (fitur tambahan)",
+      "html": "<p>Sebelum dipakai pimpinan, siapkan di <strong>Pengaturan Pembelajaran</strong>, tab <strong>Monitoring</strong>:</p>\n<ol>\n<li>Tambahkan akun guru yang menjabat Kepala Sekolah atau Waka di daftar <strong>Akses Pimpinan</strong>.</li>\n<li>Isi <strong>Kop Surat</strong> sekolah. Kop ini juga dipakai di berita acara ujian.</li>\n<li>Periksa jabatan yang boleh membuka Monitoring. Bawaannya, admin sekolah tidak termasuk.</li>\n</ol>\n<p>Setelah itu pimpinan membuka menu <strong>Monitoring Guru</strong> dari akunnya sendiri. Surat teguran hanya bisa diterbitkan Kepala Sekolah.</p>\n<figure><img src=\"/panduan/gambar/admin-monitoring.jpg\" alt=\"Pengaturan Monitoring\" width=\"1770\" height=\"1140\"><figcaption>Pengaturan Monitoring</figcaption></figure>"
+    },
+    {
+      "number": 11,
+      "title": "Rapor (fitur tambahan)",
+      "html": "<p>Menu: <strong>Nilai &amp; Rapor</strong>, lalu <strong>Rapor</strong>. Siapkan sekali di awal lewat tab <strong>Pengaturan</strong> di halaman itu:</p>\n<ol>\n<li><strong>Data Sekolah</strong>: alamat, NPSN, dan kota yang tercetak di rapor.</li>\n<li><strong>Penanda Tangan</strong>: Kepala Sekolah beserta NIP-nya.</li>\n<li><strong>Tahun Ajaran &amp; Semester</strong>: termasuk tanggal rapor.</li>\n<li><strong>Program Keahlian</strong>, <strong>Rombel</strong>, <strong>Kelompok Mapel</strong>, dan <strong>Struktur Kurikulum</strong>. Kelas, siswa, dan pengampu bisa diambil dari LMS.</li>\n</ol>\n<p>Setiap akhir semester:</p>\n<ol>\n<li>Guru mengisi nilai di tab <strong>Nilai</strong>. Pantau di <strong>Pengumpulan Nilai</strong>.</li>\n<li>Wali kelas melengkapi kehadiran, catatan, dan lainnya di tab <strong>Wali Kelas</strong>. Pantau di <strong>Progres Wali Kelas</strong>.</li>\n<li>Periksa hasilnya di <strong>Leger</strong>.</li>\n<li>Sahkan di <strong>Status &amp; Validasi</strong>, lalu cetak dari <strong>Rapor Siswa</strong>.</li>\n</ol>\n<p>Aspek softskill yang tertulis di form nilai guru bisa diganti di Pengaturan Pembelajaran, tab Penilaian.</p>\n<figure><img src=\"/panduan/gambar/admin-rapor.jpg\" alt=\"Pengaturan Rapor\" width=\"1770\" height=\"1140\"><figcaption>Pengaturan Rapor</figcaption></figure>"
+    },
+    {
+      "number": 12,
+      "title": "Tahun ajaran baru",
+      "html": "<p>Menu: <strong>Data Sekolah</strong>, lalu <strong>Tahun Ajaran Baru</strong>. Lakukan setelah nilai dan rapor tahun lama selesai.</p>\n<ol>\n<li>Pilih tahun ajaran asal dan tahun ajaran baru.</li>\n<li>Buka daftar siswa setiap kelas, lalu hapus centang siswa yang tinggal kelas.</li>\n<li>Periksa ringkasannya, lalu tekan <strong>Proses Kenaikan Kelas</strong>.</li>\n</ol>\n<p>Kelas baru dibuat, siswa dipindahkan, dan siswa tingkat akhir dinyatakan lulus. Data tahun lama tidak dihapus.</p>\n<figure><img src=\"/panduan/gambar/admin-tahun-ajaran.jpg\" alt=\"Tahun Ajaran Baru\" width=\"1770\" height=\"1140\"><figcaption>Tahun Ajaran Baru</figcaption></figure>"
+    },
+    {
+      "number": 13,
+      "title": "Masalah yang sering muncul",
+      "html": "<table>\n<thead>\n<tr>\n<th>Masalah</th>\n<th>Penyebab dan solusi</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Guru tidak melihat kelasnya</td>\n<td>Pengampunya belum diisi. Buka menu Pengampu.</td>\n</tr>\n<tr>\n<td>Siswa tidak melihat mapel</td>\n<td>Siswa belum dimasukkan ke kelas, atau kelas itu belum punya pengampu.</td>\n</tr>\n<tr>\n<td>Siswa tidak melihat materi atau tugas</td>\n<td>Guru masih menyimpannya sebagai draf. Minta guru menerbitkannya.</td>\n</tr>\n<tr>\n<td>Siswa tidak bisa mulai ujian</td>\n<td>Jam dibuka belum tiba, tenggat sudah lewat, atau token kartu ujian salah.</td>\n</tr>\n<tr>\n<td>Impor ditolak</td>\n<td>Lihat keterangan di baris yang salah, perbaiki di Excel, lalu unggah lagi.</td>\n</tr>\n<tr>\n<td>Kelas tidak ada di template siswa</td>\n<td>Buat kelasnya dulu, lalu unduh ulang template.</td>\n</tr>\n<tr>\n<td>Ada menu yang tidak tampil</td>\n<td>Fiturnya belum menyala. Hubungi penyedia aplikasi.</td>\n</tr>\n<tr>\n<td>Lupa password admin</td>\n<td>Hubungi penyedia aplikasi untuk dibuatkan password baru.</td>\n</tr>\n</tbody></table>"
+    },
+    {
+      "number": 14,
+      "title": "Menjaga keamanan",
+      "html": "<ul>\n<li>Jangan memakai satu akun admin bersama-sama. Buat akun admin sendiri untuk setiap petugas.</li>\n<li>Jangan membagikan daftar password di grup. Bagikan kartu akun kepada pemiliknya.</li>\n<li>Selalu tekan <strong>Keluar</strong> jika memakai komputer bersama.</li>\n</ul>"
+    }
+  ]
+}
