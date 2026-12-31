@@ -32,7 +32,8 @@ def _ranks(averages):
 def build(student, version=conversion.VERSION_OFFICIAL, allowed=None):
     field = "official_score" if version == conversion.VERSION_OFFICIAL else "score"
     rows = (
-        ReportGrade.objects.filter(student=student)
+        ReportGrade.objects.followed()
+        .filter(student=student)
         .exclude(**{f"{field}__isnull": True})
         .select_related("class_group__program", "term", "curriculum__subject", "curriculum__subject_group")
         .order_by(
@@ -65,7 +66,8 @@ def build(student, version=conversion.VERSION_OFFICIAL, allowed=None):
         group, term = info["class_group"], info["term"]
         classmates = defaultdict(list)
         for sid, value in (
-            ReportGrade.objects.filter(class_group=group, term=term)
+            ReportGrade.objects.followed()
+            .filter(class_group=group, term=term)
             .exclude(**{f"{field}__isnull": True})
             .values_list("student_id", field)
         ):

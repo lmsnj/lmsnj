@@ -15,7 +15,7 @@ from apps.accounts.models import Role, User
 from apps.common.mixins import ProtectedDeleteMixin
 from apps.schools.context import active_school, require_school
 
-from . import access, services
+from . import access, class_subjects, services
 from .access import CurriculumWrite, OperatorWrite, RaporAccess
 from .models import (
     AcademicTerm,
@@ -257,6 +257,20 @@ class ClassGroupViewSet(SchoolScopedViewSet):
                 member.number = number
                 member.save(update_fields=["number"])
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["get", "put"], permission_classes=[CurriculumWrite])
+    def subjects(self, request, pk=None):
+        """Mapel yang diikuti rombel (RPT-A11). GET ?term=. PUT {term, excluded: [id mapel], confirm}."""
+        group = self.get_object()
+        data = request.query_params if request.method == "GET" else request.data
+        term = get_object_or_404(
+            AcademicTerm, school=self.school(), academic_year=group.academic_year, pk=data.get("term")
+        )
+        if request.method == "PUT":
+            class_subjects.save(
+                group, term, data.get("excluded"), request.user, confirm=data.get("confirm") is True
+            )
+        return Response(class_subjects.overview(group, term))
 
 
 class SubjectGroupViewSet(SchoolScopedViewSet):

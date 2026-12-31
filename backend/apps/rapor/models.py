@@ -12,7 +12,7 @@ Aturan modul:
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
@@ -451,6 +451,53 @@ class OfficialSource(models.TextChoices):
     MANUAL = "manual", "Diubah manual"
 
 
+class ClassSubjectExclusion(models.Model):
+    """Mapel struktur kurikulum yang tidak diikuti satu rombel di satu semester (RPT-A11). Tanpa baris = diikuti."""
+
+    school = models.ForeignKey(
+        "schools.School", verbose_name="sekolah", on_delete=models.CASCADE, related_name="rpt_subject_exclusions"
+    )
+    class_group = models.ForeignKey(
+        ClassGroup, verbose_name="rombel", on_delete=models.CASCADE, related_name="subject_exclusions"
+    )
+    subject = models.ForeignKey(
+        "academics.Subject", verbose_name="mapel", on_delete=models.CASCADE, related_name="rpt_exclusions"
+    )
+    semester = models.PositiveSmallIntegerField(
+        "semester", validators=[MinValueValidator(1), MaxValueValidator(2)]
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="diatur oleh", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="+",
+    )  # fmt: skip
+    created_at = models.DateTimeField("waktu", auto_now_add=True)
+
+    class Meta:
+        db_table = "rpt_class_subject_exclusion"
+        verbose_name = "mapel yang tidak diikuti rombel"
+        verbose_name_plural = "mapel yang tidak diikuti rombel"
+        ordering = ["class_group", "semester", "subject__name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["class_group", "subject", "semester"], name="rpt_unique_subject_exclusion"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.class_group} tanpa {self.subject}"
+
+
+class ReportGradeQuerySet(models.QuerySet):
+    def followed(self):
+        """Tanpa nilai mapel yang sudah dikeluarkan dari rombelnya (RPT-A11)."""
+        excluded = ClassSubjectExclusion.objects.filter(
+            class_group=OuterRef("class_group"),
+            subject=OuterRef("curriculum__subject"),
+            semester=OuterRef("term__semester"),
+        )
+        return self.filter(~Exists(excluded))
+
+
 class ReportGrade(models.Model):
     """Nilai akhir satu siswa di satu mapel pada satu semester (RPT-C01..C03).
 
@@ -506,6 +553,8 @@ class ReportGrade(models.Model):
         related_name="+",
     )
     updated_at = models.DateTimeField("diubah", auto_now=True)
+
+    objects = ReportGradeQuerySet.as_manager()
 
     def save(self, *args, **kwargs):
         # Semua jalur yang menyimpan nilai (input guru, tarik LMS, PKL, impor) lewat sini, jadi nilai resmi selalu

@@ -185,7 +185,7 @@ export default function CurriculumPanel({
         <CrudPanel
           key={`${year}-${program}-${filter.semester_number}-${version}`}
           title={`Struktur Kurikulum ${year}`}
-          description="Mapel yang tidak ada di semester ini tidak tampil di rapor semester ini."
+          description="Berlaku untuk semua kelas jurusan ini. Mapel yang hanya tidak diajarkan di satu kelas dikeluarkan lewat Leger > Atur Mapel."
           api={curriculaApi}
           params={params}
           canEdit={canEdit}

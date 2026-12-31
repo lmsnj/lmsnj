@@ -18,7 +18,7 @@ FORMAT = "rapor-transfer-1"
 # Urutan penting: baris yang dirujuk harus dibuat lebih dulu.
 MODEL_NAMES = [
     "SchoolProfile", "Signatory", "AcademicTerm", "Program", "SubjectGroup", "Predicate", "Extracurricular",
-    "PrintTemplate", "Student", "ClassGroup", "ClassMember", "Curriculum", "DescriptionBank", "ReportGrade",
+    "PrintTemplate", "Student", "ClassGroup", "ClassMember", "ClassSubjectExclusion", "Curriculum", "DescriptionBank", "ReportGrade",
     "TeacherScore", "GradeHistory", "SemesterRecord", "StudentExtra", "ReportStatus", "ReportArchive", "PklObjective",
     "PklDescription", "PklPlacement", "PklGrade", "Graduation", "Promotion", "ConversionRule", "SignatureImage",
     "DocumentIssue", "AuditLog",

@@ -86,7 +86,7 @@ def sheet(class_group):
     predicates = list(Predicate.objects.filter(school=school).order_by("min_score"))
     lowest = predicates[0] if len(predicates) > 1 else None
     low = {}
-    for grade in ReportGrade.objects.filter(
+    for grade in ReportGrade.objects.followed().filter(
         class_group=class_group, student_id__in=ids, term__semester=2, score__isnull=False
     ):
         if lowest and lowest.min_score <= grade.score <= lowest.max_score:

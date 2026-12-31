@@ -1,4 +1,4 @@
-import { FileSpreadsheet, Printer } from 'lucide-react'
+import { FileSpreadsheet, ListChecks, Printer } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { gradesApi, legerApi } from '../../../api/rapor'
 import Alert from '../../../components/Alert'
@@ -16,6 +16,7 @@ import {
   noGroupsHint,
   termLabel,
 } from '../../../utils/rapor'
+import ClassSubjectsModal from './ClassSubjectsModal'
 import OfficialGradeModal from './OfficialGradeModal'
 
 // Leger semester per rombel (RPT-F01): baca saja; ekspor xlsx bertata letak sama dengan LEGER SMT lama.
@@ -80,6 +81,7 @@ function BothCell({ cell }) {
 export default function LegerTab({ access }) {
   const [mode, setMode] = useState('resmi')
   const [editing, setEditing] = useState(null)
+  const [choosing, setChoosing] = useState(false)
   const canOverride = Boolean(access?.curriculum)
   const [selection, setSelection] = useState({ term: '', class_group: '' })
   const groups = useFetch(gradesApi.classGroups, selection.term ? { term: selection.term } : null)
@@ -184,10 +186,30 @@ export default function LegerTab({ access }) {
             >
               <Printer className="size-4" aria-hidden="true" /> Cetak Leger
             </Button>
+            {canOverride && (
+              <Button
+                variant="secondary"
+                onClick={() => setChoosing(true)}
+                title="Keluarkan mapel yang tidak diajarkan di kelas ini"
+              >
+                <ListChecks className="size-4" aria-hidden="true" /> Atur Mapel
+              </Button>
+            )}
           </div>
         )}
       </div>
       <Alert type="error">{error || leger.error}</Alert>
+      {choosing && (
+        <ClassSubjectsModal
+          classGroup={classGroup}
+          term={term}
+          onClose={() => setChoosing(false)}
+          onSaved={() => {
+            setChoosing(false)
+            leger.reload()
+          }}
+        />
+      )}
       {!options.length && (
         <Alert type="info">
           Leger hanya dapat dibuka wali kelas rombel itu dan pengelola rapor.

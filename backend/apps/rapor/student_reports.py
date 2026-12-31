@@ -11,7 +11,8 @@ def build(student, user, school):
     """Terbaru dulu. `can_open` = boleh mencetak rapor rombel itu; aturannya sama dengan halaman cetak."""
     groups = list(student.memberships.values_list("class_group_id", flat=True))
     rows = (
-        ReportGrade.objects.filter(student=student, class_group_id__in=groups)
+        ReportGrade.objects.followed()
+        .filter(student=student, class_group_id__in=groups)
         .filter(Q(score__isnull=False) | Q(official_score__isnull=False))
         .select_related("class_group__school", "term")
     )

@@ -21,6 +21,7 @@ from . import grades, printing, services, students
 from .models import (
     AuditLog,
     ClassMember,
+    ClassSubjectExclusion,
     Curriculum,
     Graduation,
     GraduationStatus,
@@ -103,6 +104,14 @@ def subjects_for(class_group, grade_rows):
         curricula += structure.filter(semester_number=number, academic_year=year).select_related(
             "subject", "subject_group"
         )
+    # mapel yang tidak diikuti rombel (RPT-A11) hanya masuk transkrip jika ada siswa yang bernilai (dari grade_rows)
+    excluded = {
+        (services.grade_index(class_group.school, e.class_group.grade) * 2 + e.semester, e.subject_id)
+        for e in ClassSubjectExclusion.objects.filter(
+            class_group__in={class_group.id, *(g.class_group_id for g in grade_rows)}
+        ).select_related("class_group")
+    }
+    curricula = [c for c in curricula if (c.semester_number, c.subject_id) not in excluded]
     known = {c.id for c in curricula}
     curricula += [g.curriculum for g in grade_rows if g.curriculum_id not in known]
     found = {}
@@ -125,7 +134,8 @@ def score_rows(student_ids, last, version="resmi"):
     `version` = "resmi" (nilai rapor resmi) atau "murni" (nilai asli), RPT-I02."""
     field = "official_score" if version == "resmi" else "score"
     rows = (
-        ReportGrade.objects.filter(student_id__in=student_ids, **{f"{field}__isnull": False})
+        ReportGrade.objects.followed()
+        .filter(student_id__in=student_ids, **{f"{field}__isnull": False})
         .select_related("curriculum__subject", "curriculum__subject_group", "term")
         .order_by("term__academic_year", "term__semester", "id")
     )

@@ -54,6 +54,12 @@ export const curriculaApi = {
   assignTeacher: (data) =>
     api.post('/rapor/curricula/subject-teachers/', data).then((res) => res.data),
 }
+// Mapel yang diikuti satu rombel: { state, subjects: [{ id, name, code, group, excluded, graded, teachers }] }
+export const classSubjectsApi = {
+  get: (id, term) =>
+    api.get(`/rapor/class-groups/${id}/subjects/`, { params: { term } }).then((res) => res.data),
+  save: (id, data) => api.put(`/rapor/class-groups/${id}/subjects/`, data).then((res) => res.data),
+}
 export const predicatesApi = {
   ...crud('predicates'),
   // Isi awal predikat & kelompok mapel (hanya yang masih kosong).

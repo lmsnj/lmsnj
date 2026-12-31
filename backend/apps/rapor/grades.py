@@ -34,6 +34,7 @@ from . import access, locks, services
 from .models import (
     LEFT_STATUSES,
     AuditLog,
+    ClassSubjectExclusion,
     Curriculum,
     DescriptionBank,
     GradeHistory,
@@ -110,14 +111,17 @@ def term_window(term):
     return timezone.make_aware(start, tz), timezone.make_aware(end, tz)
 
 
-def curricula_for(class_group, term):
+def curricula_for(class_group, term, include_excluded=False):
     """Struktur tahun ajaran semester itu. Rombel arsip rapor lama hanya memakai mapel yang bernilai di rombelnya, karena
-    mapel pilihan rombel paralel (mis. DKV 1 & DKV 2) bisa berbeda."""
+    mapel pilihan rombel paralel (mis. DKV 1 & DKV 2) bisa berbeda. Mapel yang tidak diikuti rombel ini dilewati (RPT-A11, `class_subjects.py`)."""
     queryset = Curriculum.objects.filter(
         program=class_group.program,
         semester_number=services.semester_number(class_group, term),
         academic_year=term.academic_year,
     )
+    if not include_excluded:
+        excluded = ClassSubjectExclusion.objects.filter(class_group=class_group, semester=term.semester)
+        queryset = queryset.exclude(subject_id__in=excluded.values("subject_id"))
     if services.archive_of(class_group, term):
         queryset = queryset.filter(
             pk__in=ReportGrade.objects.filter(class_group=class_group, term=term).values("curriculum_id")
