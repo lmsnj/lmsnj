@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { accessApi } from '../api/access'
 import { authApi } from '../api/auth'
 import {
@@ -106,32 +107,53 @@ export default function AuthProvider({ children }) {
     setUser(null)
   }, [selectMode])
 
+  // Ganti akun, sekolah, dan mode SEKALIGUS setelah semua datanya siap. Jika satu per satu, halaman lama sempat
+  // tampil dengan sesi akun baru dan permintaannya ditolak. flushSync: pengalihan halaman akibat pergantian peran
+  // selesai dulu, jadi navigate() pemanggil yang berlaku.
+  const switchAccount = useCallback((nextUser, state, nextMode = null) => {
+    modeStore.set(nextMode)
+    flushSync(() => {
+      setMode(nextMode)
+      setSchoolState(state)
+      setUser(nextUser)
+    })
+  }, [])
+
   // Masuk ke akun lain (Super Admin / pemegang fiturnya). Sesinya sendiri disimpan dulu agar bisa kembali.
   const impersonate = useCallback(
     async (userId) => {
       const data = await authApi.impersonate(userId)
-      impersonatorStore.set({
+      const saved = {
         refresh: tokenStore.getRefresh(),
         school: schoolStore.get(),
         mode: modeStore.get(),
-      })
+      }
+      impersonatorStore.set(saved)
       tokenStore.set(data)
       schoolStore.clear()
-      selectMode(null)
-      setSchoolState(await loadSchools(data.user))
-      setUser(data.user)
+      modeStore.set(null)
+      try {
+        switchAccount(data.user, await loadSchools(data.user))
+      } catch (error) {
+        // Gagal di tengah jalan (mis. jaringan putus): tetap di akun sendiri.
+        tokenStore.set({ refresh: saved.refresh })
+        if (saved.school) schoolStore.set(saved.school)
+        modeStore.set(saved.mode)
+        impersonatorStore.clear()
+        throw error
+      }
       return data.user
     },
-    [selectMode],
+    [switchAccount],
   )
 
-  // Kembali ke akun admin yayasan: token akun yang dimasuki dibatalkan, sesi admin dipulihkan.
-  // Jika sesi admin sudah kedaluwarsa, pengguna diarahkan ke halaman login (user = null).
+  // Kembali ke akun sendiri: token akun yang dimasuki dibatalkan, sesi asli dipulihkan.
+  // Jika sesi asli sudah kedaluwarsa, pengguna diarahkan ke halaman login (user = null).
   const stopImpersonating = useCallback(async () => {
     const saved = impersonatorStore.get()
     await endCurrentSession()
     impersonatorStore.clear()
-    selectMode(null)
+    modeStore.set(null)
     if (!saved?.refresh) {
       clearSession()
       return null
@@ -143,17 +165,15 @@ export default function AuthProvider({ children }) {
       await refreshAccessToken()
       const me = await authApi.me()
       const state = await loadSchools(me)
-      // Guru yang tadi di Mode Admin kembali ke Mode Admin.
-      if (state.access?.modules.length) selectMode(saved.mode ?? null)
-      setSchoolState(state)
-      setUser(me)
+      // Guru yang tadi di Mode Admin kembali ke Mode Admin (jika haknya masih ada).
+      switchAccount(me, state, state.access?.modules.length ? (saved.mode ?? null) : null)
       return me
     } catch {
       tokenStore.clear()
       clearSession()
       return null
     }
-  }, [clearSession, selectMode])
+  }, [clearSession, switchAccount])
 
   // Keluar saat sedang masuk ke akun lain = keluar dari kedua sesi (akun itu & admin yayasan).
   const logout = useCallback(async () => {
