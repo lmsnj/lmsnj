@@ -125,15 +125,15 @@ Tab **Fitur** memperlihatkan fitur mana yang aktif dan mati. Hanya penyedia apli
 
 1. Guru membuat asesmen beserta soalnya di kelas masing-masing.
 2. Cek guru yang belum membuat soal di **Rekap Soal Guru**.
-3. Di **Jadwal Ujian**, centang asesmen yang akan diujikan, lalu isi tanggal, jam mulai, dan jam selesai. Asesmen yang masih draf bisa diterbitkan sekaligus dari halaman ini.
-4. Lihat panel **Kesiapan Ujian** sebelum hari H. Panel ini menandai kelas yang belum punya soal atau jamnya berbeda.
-5. Tekan **Cetak Dokumen Ujian** untuk daftar hadir dan berita acara.
+3. Di **Jadwal Ujian**, seret kartu dari **ujian belum dijadwalkan** ke harinya di kalender. Di HP, tekan kartunya. Pilih jam, lalu tekan **Simpan jadwal** atau **Simpan & terbitkan**. Salah hari? Tekan **Urungkan**.
+4. Untuk mengatur banyak ujian sekaligus, buka tab **Daftar**, centang ujiannya, lalu pakai tombol di bilah bawah.
+5. Buka tab **Kesiapan** sebelum hari H. Tab ini menandai kelas yang belum punya soal atau jamnya berbeda. Tombol **Cetak Dokumen Ujian** untuk daftar hadir dan berita acara juga ada di sini.
 6. Saat ujian berlangsung, pantau lewat **Pengawasan Ujian**: menambah waktu, membuka kembali jawaban, dan sebagainya.
 7. Setelah selesai, lihat siswa yang perlu susulan atau remedial di **Rekap Peserta Ujian**.
 
-Guru bisa ditunjuk sebagai panitia lewat panel Panitia Ujian di halaman Jadwal Ujian.
+Guru bisa ditunjuk sebagai panitia di Jadwal Ujian, tab **Aturan & Panitia**.
 
-> Asesmen yang terbit tanpa jam dibuka bisa langsung dikerjakan siswa. Perhatikan peringatan kuning di halaman Jadwal Ujian.
+> Asesmen yang terbit tanpa jam dibuka bisa langsung dikerjakan siswa. Perhatikan kotak merah **Terbuka tanpa jadwal** di halaman Jadwal Ujian.
 
 ![Jadwal Ujian](../../frontend/public/panduan/gambar/admin-jadwal-ujian.jpg)
 

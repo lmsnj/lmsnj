@@ -806,8 +806,12 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   Pembelajaran, boleh per kategori/mapel/kelas): `ujian.wajib_jadwal` (tidak bisa terbit tanpa jam dibuka) dan
   `ujian.satu_hari` (tenggat = hari yang sama dengan jam dibuka), `ujian.diujikan` (bawaan nyala; dimatikan per mapel mis. BK =
   mapel itu tidak dihitung di Rekap Soal Guru, Rekap Peserta Ujian, Kesiapan Ujian; `exam_recap.examined`), diperiksa `services.schedule_errors` (form, tombol
-  Terbitkan, dan Jadwal Ujian). Halaman Jadwal Ujian: mode "Satu hari" (tanggal + jam mulai/selesai) atau bebas,
-  peringatan asesmen terbit tanpa jadwal. `ujian.penerbit` (guru / panitia): "panitia" = guru hanya menyiapkan DRAF
+  Terbitkan, dan Jadwal Ujian). Halaman Jadwal Ujian (`components/examSchedule/`,
+  fungsi murni `utils/examCalendar.js`, semua jam WIB): tab Kalender (`CalendarView`: kartu per ujian = mapel + judul + jam sama,
+  diseret ke hari lain / ditekan; tampilan "Per kelas" = `DayTimeline`), Daftar (`ListView`, bilah tindakan untuk yang
+  dicentang), Kesiapan, Aturan & Panitia. SEMUA ubah jadwal lewat `ScheduleModal` (hari, sesi, durasi, atau mode bebas;
+  bentrok kelas hanya peringatan); menyeret hanya membuka dialog. "Urungkan" (`undoRequests`) menarik dulu yang baru
+  terbit, baru mengembalikan jadwal. `NextSteps` = yang perlu dikerjakan (`STATUS_TESTS`). `ujian.penerbit` (guru / panitia): "panitia" = guru hanya menyiapkan DRAF
   (serializer menolak guru mengubah `is_published`, field `publish_by_teacher`), admin menerbitkan/menarik sekaligus
   lewat Jadwal Ujian -> `POST /api/assessments/publish/` (`services.set_published`, cek soal/kunci + jadwal, semua atau
   tidak sama sekali). Menjadwalkan lewat Jadwal Ujian mengisi `Assessment.scheduled_by` (migrasi 0013): bagi guru
@@ -831,7 +835,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   larangan terbit), `proctoring.proctorable` = semua asesmen untuk panitia. Menu guru panitia (`access: 'committee'`,
   izin dari `/api/exam-committee/access/` di `DashboardLayout`): `/guru/jadwal-ujian`, `/guru/rekap-soal`,
   `/guru/rekap-peserta-ujian` (halaman sama dengan admin). Kelola daftar panitia: admin saja.
-- **Kesiapan Ujian** (`apps/assessments/readiness.py`, panel `pages/admin/ExamReadinessPanel.jsx` di atas daftar Jadwal Ujian,
+- **Kesiapan Ujian** (`apps/assessments/readiness.py`, `pages/admin/ExamReadinessPanel.jsx` di tab Kesiapan Jadwal Ujian,
   fungsi murni `utils/examReadiness.js`; panitia, baca saja): per kelas-mapel yang ujian pada satu tanggal (dijadwalkan
   panitia untuk tingkatnya, atau punya asesmen hari itu) ditandai `missing` (tak ada yang terbit), `multiple` (>1 terbit),
   `no_questions`, `no_key`, `time` (jam buka beda dengan SESI kelas = jam buka panitia paling sering di kelas itu, min. 80%).

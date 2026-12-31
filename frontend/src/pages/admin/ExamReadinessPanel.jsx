@@ -46,8 +46,8 @@ function AssessmentLine({ a, students }) {
  * Kesiapan Ujian (panitia, baca saja): pada tanggal terpilih, apakah setiap kelas punya tepat satu asesmen
  * terbit, bersoal & berkunci, di jam sesi kelasnya. Masalah ditandai merah (lihat apps/assessments/readiness.py).
  */
-export default function ExamReadinessPanel() {
-  const [date, setDate] = useState(() => todayKey())
+export default function ExamReadinessPanel({ initialDate }) {
+  const [date, setDate] = useState(() => initialDate ?? todayKey())
   const [onlyProblems, setOnlyProblems] = useState(false)
   const { keyword, setKeyword, params } = useRecapQuery()
   const readiness = useFetch(assessmentsApi.readiness, { ...params, date })

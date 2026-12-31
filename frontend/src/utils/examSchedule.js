@@ -11,6 +11,17 @@ export const EMPTY_SCHEDULE_FILTERS = {
 /** Terbit, belum lewat tenggat, tanpa jam dibuka = siswa bisa mengerjakan SEKARANG juga. */
 export const isOpenWithoutSchedule = (a) => a.is_published && !a.opens_at && !a.is_past_due
 
+// Pilihan status di daftar. Empat yang terakhir = langkah yang masih perlu dikerjakan panitia.
+export const STATUS_TESTS = {
+  draft: (a) => !a.is_published,
+  published: (a) => a.is_published,
+  unscheduled: isOpenWithoutSchedule,
+  noSchedule: (a) => !a.opens_at && !(a.is_published && a.is_past_due),
+  noQuestions: (a) => !a.question_count && !a.is_past_due,
+  toPublish: (a) =>
+    !a.is_published && Boolean(a.opens_at) && !a.is_past_due && a.question_count > 0,
+}
+
 /**
  * Saring daftar asesmen: judul (huruf besar/kecil diabaikan), tingkat, mapel, draf/terbit, dan
  * ada/belum ada soal (`questions`: 'with' | 'without') agar yang siap bisa diterbitkan sekaligus.
@@ -24,10 +35,7 @@ export function filterSchedule(list, filters) {
         a.classroom_name.toLowerCase().includes(term)) &&
       (!filters.grade || a.classroom_grade === filters.grade) &&
       (!filters.subject || a.subject_name === filters.subject) &&
-      (!filters.status ||
-        (filters.status === 'unscheduled'
-          ? isOpenWithoutSchedule(a)
-          : (filters.status === 'published') === a.is_published)) &&
+      (!filters.status || STATUS_TESTS[filters.status](a)) &&
       (!filters.questions || (filters.questions === 'with') === a.question_count > 0),
   )
 }
