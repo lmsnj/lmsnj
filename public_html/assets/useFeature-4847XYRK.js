@@ -1,0 +1,1 @@
+import{o as e,r as t}from"./jsx-runtime-4SRsSD1t.js";import{Zt as n}from"./index-BK031ci_.js";var r=e(t(),1);function i(e){return!!(0,r.useContext)(n)?.features?.[e]}export{i as t};
