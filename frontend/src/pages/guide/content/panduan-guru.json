@@ -45,7 +45,7 @@
     {
       "number": 9,
       "title": "Pengumuman dan obrolan",
-      "html": "<p>Menu: kelompok <strong>Komunikasi</strong>.</p>\n<ul>\n<li><strong>Pengumuman</strong>: tulis info untuk kelas yang Anda ajar. Centang <strong>Munculkan sebagai pop-up saat siswa login</strong> agar pasti terbaca.</li>\n<li><strong>Ruang Obrolan</strong>: tekan <strong>Pesan Baru</strong> untuk menghubungi siswa, sesama guru, atau admin.</li>\n</ul>"
+      "html": "<p>Menu: kelompok <strong>Komunikasi</strong>.</p>\n<ul>\n<li><strong>Pengumuman</strong>: tulis info untuk kelas yang Anda ajar. Centang <strong>Munculkan sebagai pop-up saat siswa login</strong> agar pasti terbaca.</li>\n<li><strong>Ruang Obrolan</strong>: tekan <strong>Pesan Baru</strong> untuk menghubungi siswa, sesama guru, atau admin.<ul>\n<li>Satu centang berarti terkirim, dua centang biru berarti sudah dibaca.</li>\n<li>Tekan panah kecil di pojok pesan untuk <strong>Balas</strong>, <strong>Salin teks</strong>, atau <strong>Hapus pesan</strong> (pesan sendiri, paling lama 24 jam).</li>\n<li>Pesan yang dihapus hilang dari layar kedua pihak, tetapi salinannya tersimpan untuk pemeriksaan sekolah.</li>\n</ul>\n</li>\n</ul>"
     },
     {
       "number": 10,

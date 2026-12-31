@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.core.cache import cache
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -7,6 +10,7 @@ from apps.academics.models import Classroom, Subject, TeachingAssignment
 from apps.accounts.models import Role, User
 from apps.common.testing import default_school
 
+from .models import ChatPresence, Message
 from .rules import can_chat, contacts_for
 
 
@@ -127,3 +131,110 @@ class ChatApiTests(ChatTestBase):
         codes = [self.client.post(url, {"body": f"pesan {i}"}).status_code for i in range(31)]
         self.assertEqual(codes[-1], status.HTTP_429_TOO_MANY_REQUESTS)
         self.assertEqual(self.client.get(url).status_code, status.HTTP_200_OK)  # membaca tidak dibatasi
+
+
+class ChatLiveTests(ChatTestBase):
+    """Balas, hapus, centang dibaca, status online & mengetik, riwayat lama."""
+
+    def setUp(self):
+        super().setUp()
+        self.conv_id = self.start(self.teacher, self.student).data["id"]
+        self.url = reverse("conversation-messages", args=[self.conv_id])
+        self.sync_url = reverse("conversation-sync", args=[self.conv_id])
+
+    def send(self, user, body, **extra):
+        self.client.force_authenticate(user)
+        return self.client.post(self.url, {"body": body, **extra}, format="json")
+
+    def sync(self, user, after=0):
+        self.client.force_authenticate(user)
+        return self.client.get(self.sync_url, {"after": after}).data
+
+    def delete(self, user, message_id):
+        self.client.force_authenticate(user)
+        return self.client.delete(reverse("conversation-delete-message", args=[self.conv_id, message_id]))
+
+    def test_reply_quotes_message_of_same_conversation(self):
+        first = self.send(self.teacher, "Kumpulkan besok").data
+        reply = self.send(self.student, "Baik", reply_to=first["id"]).data
+        self.assertEqual(
+            (reply["reply_to"]["id"], reply["reply_to"]["body"]), (first["id"], "Kumpulkan besok")
+        )
+        other_id = self.start(self.teacher, self.admin).data["id"]
+        foreign = self.client.post(
+            reverse("conversation-messages", args=[other_id]), {"body": "rahasia"}
+        ).data
+        self.assertEqual(self.send(self.student, "x", reply_to=foreign["id"]).status_code, 400)
+
+    def test_sync_reports_read_ticks(self):
+        sent = self.send(self.teacher, "Halo").data
+        self.assertEqual(self.sync(self.teacher)["read_up_to"], 0)
+        self.assertEqual([m["id"] for m in self.sync(self.student)["messages"]], [sent["id"]])
+        self.assertEqual(self.sync(self.teacher, sent["id"])["read_up_to"], sent["id"])
+        self.assertTrue(self.client.get(reverse("conversation-list")).data[0]["last_message_read"])
+
+    def test_delete_hides_text_everywhere_but_keeps_record(self):
+        sent = self.send(self.teacher, "salah kirim").data
+        self.send(self.teacher, "kutipan", reply_to=sent["id"])
+        last = self.send(self.teacher, "terakhir").data
+        self.assertEqual(self.delete(self.student, sent["id"]).status_code, 403)
+        for message in (sent, last):
+            self.assertEqual(self.delete(self.teacher, message["id"]).status_code, 200)
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get(reverse("conversation-unread-count")).data["unread"], 1)
+        row = self.client.get(reverse("conversation-list")).data[0]
+        self.assertEqual((row["last_message"], row["unread"]), ("Pesan ini dihapus", 1))
+        messages = self.client.get(self.url).data
+        self.assertEqual([m["body"] for m in messages], ["", "kutipan", ""])
+        self.assertEqual((messages[1]["reply_to"]["body"], messages[1]["reply_to"]["deleted"]), ("", True))
+        self.assertEqual(set(self.sync(self.student)["deleted"]), {sent["id"], last["id"]})
+        self.assertEqual(Message.objects.get(pk=sent["id"]).body, "salah kirim")
+
+    def test_delete_only_within_a_day(self):
+        sent = self.send(self.teacher, "lama").data
+        Message.objects.filter(pk=sent["id"]).update(created_at=timezone.now() - timedelta(hours=25))
+        self.assertEqual(self.delete(self.teacher, sent["id"]).status_code, 400)
+
+    def test_typing_and_online(self):
+        typing_url = reverse("conversation-typing", args=[self.conv_id])
+        self.assertFalse(self.sync(self.teacher)["other"]["online"])
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.post(typing_url).status_code, 204)
+        other = self.sync(self.teacher)["other"]
+        self.assertTrue(other["online"] and other["typing"])
+        self.send(self.student, "selesai")  # mengirim = berhenti mengetik
+        self.assertFalse(self.sync(self.teacher)["other"]["typing"])
+        ChatPresence.objects.filter(user=self.student).update(
+            last_seen_at=timezone.now() - timedelta(minutes=5)
+        )
+        self.assertFalse(self.sync(self.teacher)["other"]["online"])
+
+    def test_outsider_cannot_sync_type_or_delete(self):
+        sent = self.send(self.teacher, "Halo").data
+        self.client.force_authenticate(self.classmate)
+        self.assertEqual(self.client.get(self.sync_url).status_code, 404)
+        self.assertEqual(
+            self.client.post(reverse("conversation-typing", args=[self.conv_id])).status_code, 404
+        )
+        self.assertEqual(self.delete(self.classmate, sent["id"]).status_code, 404)
+
+    def test_impersonation_does_not_show_user_online(self):
+        super_admin = User.objects.create_user(
+            username="super", password="x", full_name="Super", role=Role.FOUNDATION
+        )
+        self.client.force_authenticate(super_admin)
+        access = self.client.post(reverse("auth-impersonate"), {"user": self.student.id}).data["access"]
+        self.client.force_authenticate(None)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        self.assertEqual(self.client.get(reverse("conversation-unread-count")).status_code, 200)
+        self.assertFalse(ChatPresence.objects.filter(user=self.student).exists())
+
+    def test_older_messages(self):
+        Message.objects.bulk_create(
+            Message(conversation_id=self.conv_id, sender=self.teacher, body=str(i)) for i in range(130)
+        )
+        self.client.force_authenticate(self.student)
+        latest = self.client.get(self.url).data
+        older = self.client.get(self.url, {"before": latest[0]["id"]}).data
+        self.assertEqual((len(latest), len(older)), (100, 30))
+        self.assertEqual((older[0]["body"], older[-1]["body"]), ("0", "29"))

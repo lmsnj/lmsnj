@@ -11,5 +11,6 @@ class ConversationAdmin(admin.ModelAdmin):
 
 @admin.register(Message)
 class MessageAdmin(admin.ModelAdmin):
-    list_display = ["conversation", "sender", "created_at", "read_at"]
+    list_display = ["conversation", "sender", "created_at", "read_at", "deleted_at"]
+    raw_id_fields = ["reply_to"]
     search_fields = ["body"]

@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db.models import Count, OuterRef, Q, Subquery
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -8,11 +10,17 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from apps.accounts.models import User
+from apps.accounts.views import impersonator_id
 
+from . import presence
 from .models import Conversation, Message
 from .rules import can_chat, contacts_for
 
-HISTORY_LIMIT = 100  # jumlah pesan terakhir yang dimuat saat percakapan dibuka
+HISTORY_LIMIT = 100  # jumlah pesan terakhir yang dimuat saat percakapan dibuka / digulir ke atas
+DELETE_WITHIN = timedelta(hours=24)
+DELETED_SYNC_LIMIT = 200
+DELETED_TEXT = "Pesan ini dihapus"
+QUOTE_LENGTH = 160
 
 
 def person(user):
@@ -25,11 +33,25 @@ def person(user):
     }
 
 
-def message_data(message):
+def quote_data(message):
+    """Potongan pesan yang dibalas."""
+    deleted = message.deleted_at is not None
     return {
         "id": message.id,
         "sender": message.sender_id,
-        "body": message.body,
+        "body": "" if deleted else message.body[:QUOTE_LENGTH],
+        "deleted": deleted,
+    }
+
+
+def message_data(message):
+    deleted = message.deleted_at is not None
+    return {
+        "id": message.id,
+        "sender": message.sender_id,
+        "body": "" if deleted else message.body,
+        "deleted": deleted,
+        "reply_to": quote_data(message.reply_to) if message.reply_to_id and not deleted else None,
         "created_at": message.created_at,
         "read_at": message.read_at,
     }
@@ -37,6 +59,7 @@ def message_data(message):
 
 class MessageInputSerializer(serializers.Serializer):
     body = serializers.CharField(max_length=2000, trim_whitespace=True)
+    reply_to = serializers.IntegerField(required=False, allow_null=True)
 
 
 class ConversationViewSet(viewsets.GenericViewSet):
@@ -50,10 +73,14 @@ class ConversationViewSet(viewsets.GenericViewSet):
             .select_related("user_a__classroom", "user_b__classroom")
             .annotate(
                 unread=Count(
-                    "messages", filter=Q(messages__read_at__isnull=True) & ~Q(messages__sender=user)
+                    "messages",
+                    filter=Q(messages__read_at__isnull=True, messages__deleted_at__isnull=True)
+                    & ~Q(messages__sender=user),
                 ),
                 last_body=Subquery(last.values("body")[:1]),
                 last_sender=Subquery(last.values("sender")[:1]),
+                last_read_at=Subquery(last.values("read_at")[:1]),
+                last_deleted_at=Subquery(last.values("deleted_at")[:1]),
             )
             .order_by("-last_message_at", "-created_at")
         )
@@ -67,10 +94,13 @@ class ConversationViewSet(viewsets.GenericViewSet):
 
     def conversation_data(self, conversation):
         user = self.request.user
+        deleted = getattr(conversation, "last_deleted_at", None) is not None
         return {
             "id": conversation.id,
             "other": person(conversation.other(user)),
-            "last_message": getattr(conversation, "last_body", None),
+            "last_message": DELETED_TEXT if deleted else getattr(conversation, "last_body", None),
+            "last_message_deleted": deleted,
+            "last_message_read": getattr(conversation, "last_read_at", None) is not None,
             "last_message_is_mine": getattr(conversation, "last_sender", None) == user.id,
             "last_message_at": conversation.last_message_at,
             "unread": getattr(conversation, "unread", 0),
@@ -104,24 +134,100 @@ class ConversationViewSet(viewsets.GenericViewSet):
             serializer = MessageInputSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
             message = Message.objects.create(
-                conversation=conversation, sender=user, **serializer.validated_data
+                conversation=conversation,
+                sender=user,
+                body=serializer.validated_data["body"],
+                reply_to=self.quoted_message(conversation, serializer.validated_data.get("reply_to")),
             )
+            if not impersonator_id(request):
+                presence.clear_typing(user)
             conversation.last_message_at = message.created_at
             conversation.save(update_fields=["last_message_at"])
             return Response(message_data(message), status=status.HTTP_201_CREATED)
 
-        # GET: ?after=<id> hanya pesan baru (untuk pengecekan berkala); tanpa itu = riwayat terakhir.
-        messages = conversation.messages.all()
-        after = request.query_params.get("after")
-        if after:
-            if not after.isdigit():
-                raise ValidationError({"after": "Harus berupa angka."})
-            messages = list(messages.filter(id__gt=int(after)))
+        # GET: ?after=<id> hanya pesan baru; ?before=<id> pesan lebih lama; tanpa itu = riwayat terakhir.
+        after = self.id_param("after")
+        before = self.id_param("before")
+        messages = conversation.messages.select_related("reply_to")
+        if after is not None:
+            messages = list(messages.filter(id__gt=after))
         else:
+            if before is not None:
+                messages = messages.filter(id__lt=before)
             messages = list(messages.order_by("-id")[:HISTORY_LIMIT])[::-1]
-        # Pesan dari lawan bicara dianggap sudah dibaca saat dimuat.
-        conversation.messages.filter(read_at__isnull=True).exclude(sender=user).update(read_at=timezone.now())
+        self.mark_read(conversation, messages)
         return Response([message_data(m) for m in messages])
+
+    def id_param(self, name):
+        value = self.request.query_params.get(name)
+        if not value:
+            return None
+        if not value.isdecimal():
+            raise ValidationError({name: "Harus berupa angka."})
+        return int(value)
+
+    def quoted_message(self, conversation, message_id):
+        if message_id is None:
+            return None
+        message = conversation.messages.filter(pk=message_id, deleted_at__isnull=True).first()
+        if message is None:
+            raise ValidationError({"reply_to": "Pesan yang dibalas tidak ditemukan atau sudah dihapus."})
+        return message
+
+    def mark_read(self, conversation, messages):
+        """Pesan lawan bicara dianggap dibaca saat dimuat (hanya sampai pesan terakhir yang terkirim ke layar)."""
+        if messages:
+            conversation.messages.filter(read_at__isnull=True, id__lte=messages[-1].id).exclude(
+                sender=self.request.user
+            ).update(read_at=timezone.now())
+
+    @action(detail=True)
+    def sync(self, request, pk=None):
+        """Pengecekan berkala saat percakapan terbuka: pesan baru, centang dibaca, pesan dihapus, status."""
+        conversation = get_object_or_404(self.get_queryset(), pk=pk)
+        user = request.user
+        if not impersonator_id(request):
+            presence.touch(user)
+        fresh = list(
+            conversation.messages.select_related("reply_to").filter(id__gt=self.id_param("after") or 0)
+        )
+        self.mark_read(conversation, fresh)
+        read_up_to = (
+            conversation.messages.filter(sender=user, read_at__isnull=False)
+            .order_by("-id")
+            .values_list("id", flat=True)
+            .first()
+        )
+        deleted = conversation.messages.filter(deleted_at__isnull=False).order_by("-deleted_at")
+        return Response(
+            {
+                "messages": [message_data(m) for m in fresh],
+                "read_up_to": read_up_to or 0,
+                "deleted": list(deleted.values_list("id", flat=True)[:DELETED_SYNC_LIMIT]),
+                "other": presence.status_of(conversation.other(user), conversation),
+            }
+        )
+
+    @action(detail=True, methods=["post"])
+    def typing(self, request, pk=None):
+        conversation = get_object_or_404(self.get_queryset(), pk=pk)
+        if not impersonator_id(request) and can_chat(request.user, conversation.other(request.user)):
+            presence.set_typing(request.user, conversation)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["delete"], url_path=r"messages/(?P<message_id>[0-9]+)")
+    def delete_message(self, request, pk=None, message_id=None):
+        """Hapus pesan sendiri untuk kedua pihak (isinya disembunyikan, lihat Message.deleted_at)."""
+        conversation = get_object_or_404(self.get_queryset(), pk=pk)
+        message = get_object_or_404(conversation.messages.select_related("reply_to"), pk=message_id)
+        if message.sender_id != request.user.id:
+            raise PermissionDenied("Anda hanya bisa menghapus pesan Anda sendiri.")
+        if message.deleted_at is None:
+            if timezone.now() - message.created_at > DELETE_WITHIN:
+                raise ValidationError("Pesan hanya bisa dihapus dalam 24 jam setelah dikirim.")
+            message.deleted_at = timezone.now()
+            message.save(update_fields=["deleted_at"])
+        return Response(message_data(message))
 
     @action(detail=False)
     def contacts(self, request):
@@ -135,9 +241,13 @@ class ConversationViewSet(viewsets.GenericViewSet):
     @action(detail=False, url_path="unread-count")
     def unread_count(self, request):
         user = request.user
+        if not impersonator_id(request):
+            presence.touch(user)
         count = (
             Message.objects.filter(
-                Q(conversation__user_a=user) | Q(conversation__user_b=user), read_at__isnull=True
+                Q(conversation__user_a=user) | Q(conversation__user_b=user),
+                read_at__isnull=True,
+                deleted_at__isnull=True,
             )
             .exclude(sender=user)
             .count()

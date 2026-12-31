@@ -152,6 +152,9 @@ Menu: kelompok **Komunikasi**.
 
 - **Pengumuman**: tulis info untuk kelas yang Anda ajar. Centang **Munculkan sebagai pop-up saat siswa login** agar pasti terbaca.
 - **Ruang Obrolan**: tekan **Pesan Baru** untuk menghubungi siswa, sesama guru, atau admin.
+  - Satu centang berarti terkirim, dua centang biru berarti sudah dibaca.
+  - Tekan panah kecil di pojok pesan untuk **Balas**, **Salin teks**, atau **Hapus pesan** (pesan sendiri, paling lama 24 jam).
+  - Pesan yang dihapus hilang dari layar kedua pihak, tetapi salinannya tersimpan untuk pemeriksaan sekolah.
 
 ## 10. Mengisi nilai rapor (fitur tambahan)
 

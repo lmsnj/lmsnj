@@ -271,3 +271,21 @@
     print-color-adjust: exact;
   }
 }
+
+/* Latar isi obrolan: titik halus berwarna tema sekolah. */
+@utility chat-wallpaper {
+  background-color: color-mix(in srgb, var(--color-brand-50) 55%, #f1f0ec);
+  background-image:
+    radial-gradient(
+      color-mix(in srgb, var(--color-brand-600) 14%, transparent) 1.5px,
+      transparent 2px
+    ),
+    radial-gradient(
+      color-mix(in srgb, var(--color-brand-600) 9%, transparent) 3px,
+      transparent 3.5px
+    );
+  background-position:
+    0 0,
+    14px 14px;
+  background-size: 28px 28px;
+}

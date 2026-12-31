@@ -6,12 +6,18 @@ export const chatApi = {
   conversations: () => api.get(`${base}/`).then((res) => res.data),
   // Mulai (atau buka kembali) percakapan dengan user lain.
   start: (userId) => api.post(`${base}/`, { user: userId }).then((res) => res.data),
-  // afterId: hanya pesan yang lebih baru (untuk pengecekan berkala).
-  messages: (id, afterId) =>
-    api
-      .get(`${base}/${id}/messages/`, { params: afterId ? { after: afterId } : {} })
-      .then((res) => res.data),
-  send: (id, body) => api.post(`${base}/${id}/messages/`, { body }).then((res) => res.data),
+  // 100 pesan terakhir; `older` = 100 pesan sebelum pesan `beforeId`.
+  messages: (id) => api.get(`${base}/${id}/messages/`).then((res) => res.data),
+  older: (id, beforeId) =>
+    api.get(`${base}/${id}/messages/`, { params: { before: beforeId } }).then((res) => res.data),
+  // Pengecekan berkala: pesan baru + centang dibaca + pesan dihapus + status lawan bicara.
+  sync: (id, afterId) =>
+    api.get(`${base}/${id}/sync/`, { params: { after: afterId } }).then((res) => res.data),
+  typing: (id) => api.post(`${base}/${id}/typing/`),
+  send: (id, body, replyTo = null) =>
+    api.post(`${base}/${id}/messages/`, { body, reply_to: replyTo }).then((res) => res.data),
+  remove: (id, messageId) =>
+    api.delete(`${base}/${id}/messages/${messageId}/`).then((res) => res.data),
   contacts: (search) =>
     api.get(`${base}/contacts/`, { params: { search } }).then((res) => res.data),
   unreadCount: () => api.get(`${base}/unread-count/`).then((res) => res.data.unread),
