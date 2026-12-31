@@ -1,0 +1,1 @@
+import{o as e,r as t}from"./jsx-runtime-4SRsSD1t.js";import{t as n}from"./useDebounce-Hhowskn4.js";var r=e(t(),1),i=`examRecapKeyword`;function a(){let[e,t]=(0,r.useState)(()=>localStorage.getItem(i)??``),[a,o]=(0,r.useState)(``);return{keyword:e,setKeyword:e=>{t(e),localStorage.setItem(i,e)},year:a,setYear:o,params:{q:n(e.trim()),...a?{year:a}:{}}}}export{a as t};
