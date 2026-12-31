@@ -1,0 +1,1 @@
+import{o as e,r as t}from"./jsx-runtime-4SRsSD1t.js";import{Nn as n}from"./index-CAhhhcHz.js";var r=e(t(),1);function i(e){let[t,i]=n(),[a]=(0,r.useState)(()=>t.get(e));return(0,r.useEffect)(()=>{a!==null&&i(t=>(t.delete(e),t),{replace:!0})},[e,a,i]),a}export{i as t};
