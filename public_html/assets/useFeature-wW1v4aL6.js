@@ -1,1 +1,0 @@
-import{o as e,r as t}from"./jsx-runtime-4SRsSD1t.js";import{Zt as n}from"./index-A8rU7i6D.js";var r=e(t(),1);function i(e){return!!(0,r.useContext)(n)?.features?.[e]}export{i as t};
