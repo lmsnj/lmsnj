@@ -61,8 +61,8 @@ import { ROLES } from '../utils/constants'
  *             (dicek DashboardLayout lewat /api/monitoring/access/; backend tetap memeriksa).
  */
 const PROFILE = { label: 'Profil Saya', icon: UserRound, to: '/profil' }
-// Buku panduan digital & PDF untuk admin & Super Admin (pages/admin/guide/).
-const GUIDE = { label: 'Panduan', icon: CircleHelp, to: '/admin/panduan' }
+// Buku panduan digital & PDF per peran (pages/guide/).
+const guideItem = (home) => ({ label: 'Panduan', icon: CircleHelp, to: `${home}/panduan` })
 const home = (to) => ({ label: 'Beranda', icon: House, to })
 
 const CHAT = {
@@ -323,7 +323,7 @@ const adminNavigation = (foundation = false) => ({
       ],
     },
   ],
-  account: [GUIDE, PROFILE],
+  account: [guideItem('/admin'), PROFILE],
 })
 
 // Super Admin yang belum membuka sekolah: ringkasan semua sekolah & pengaturan aplikasi.
@@ -370,7 +370,7 @@ const FOUNDATION_NAVIGATION = {
       ],
     },
   ],
-  account: [GUIDE, PROFILE],
+  account: [guideItem('/admin'), PROFILE],
 }
 
 const TEACHER_NAVIGATION = {
@@ -490,7 +490,7 @@ const TEACHER_NAVIGATION = {
     },
     communication(ANNOUNCEMENTS, CHAT, MY_LETTERS),
   ],
-  account: [PROFILE],
+  account: [guideItem('/guru'), PROFILE],
 }
 
 const STUDENT_NAVIGATION = {
@@ -591,7 +591,7 @@ const STUDENT_NAVIGATION = {
     },
     communication(ANNOUNCEMENTS, CHAT),
   ],
-  account: [PROFILE],
+  account: [guideItem('/siswa'), PROFILE],
 }
 
 const NAVIGATION = {

@@ -19,7 +19,7 @@ import {
   spreadPages,
   spreadStart,
   turnPage,
-} from '../../../utils/digitalBook'
+} from '../../utils/digitalBook'
 import './book.css'
 import BookCover from './BookCover'
 
@@ -217,7 +217,7 @@ function SidePanel({ mode, book, starts, current, flowRef, pageOf, onOpen, onClo
  * Pembaca buku digital: dua halaman di layar lebar, satu di HP. Isi dibagi menjadi halaman oleh kolom CSS
  * (salinan tersembunyi `flowRef` diukur), jadi jumlah halaman mengikuti ukuran layar & huruf.
  */
-export default function BookReader({ guide, book, html }) {
+export default function BookReader({ guide, shelf, book, html }) {
   const navigate = useNavigate()
   const stageRef = useRef(null)
   const flowRef = useRef(null)
@@ -393,7 +393,7 @@ export default function BookReader({ guide, book, html }) {
       <header className="flex items-center gap-1 px-2 py-2 sm:px-4">
         <button
           type="button"
-          onClick={() => navigate('/admin/panduan')}
+          onClick={() => navigate(shelf)}
           className={TOOL}
           aria-label="Tutup buku"
           title="Tutup buku"

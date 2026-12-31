@@ -104,6 +104,7 @@
   color: var(--color-slate-500);
 }
 .book-flow table {
+  break-inside: avoid; /* tabel yang lebih tinggi dari satu halaman tetap dibagi */
   margin: 0.8em 0;
   width: 100%;
   border-collapse: collapse;

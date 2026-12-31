@@ -18,8 +18,8 @@ const BrandingPage = lazy(() => import('../pages/admin/BrandingPage'))
 const PromotionPage = lazy(() => import('../pages/admin/PromotionPage'))
 const PaymentsPage = lazy(() => import('../pages/admin/PaymentsPage'))
 const LearningSettingsPage = lazy(() => import('../pages/admin/LearningSettingsPage'))
-const GuidePage = lazy(() => import('../pages/admin/guide/GuidePage'))
-const BookReaderPage = lazy(() => import('../pages/admin/guide/BookReaderPage'))
+const GuidePage = lazy(() => import('../pages/guide/GuidePage'))
+const BookReaderPage = lazy(() => import('../pages/guide/BookReaderPage'))
 const SchoolsPage = lazy(() => import('../pages/admin/SchoolsPage'))
 const ImpersonatePage = lazy(() => import('../pages/admin/ImpersonatePage'))
 const ClassroomDetailPage = lazy(() => import('../pages/admin/ClassroomDetailPage'))
@@ -171,7 +171,6 @@ export default function AppRoutes() {
             <Route element={<SchoolRoute />}>
               <Route path="cetak/kartu-akun" element={<AccountCardsPrintPage />} />
             </Route>
-            <Route path="buku-panduan/:id" element={<BookReaderPage />} />
           </Route>
           <Route element={<ProtectedRoute roles={[ROLES.STUDENT]} />}>
             <Route path="cetak/rapor-saya" element={<MyReportPrintPage />} />
@@ -191,6 +190,8 @@ export default function AppRoutes() {
             <Route path="kuis-qr/:id/layar" element={<QrQuizScreenPage />} />
             <Route path="kuis-qr/:id/pindai" element={<QrQuizScanPage />} />
           </Route>
+          {/* Buku panduan digital: semua peran, bukunya disaring di guides.js. */}
+          <Route path="buku-panduan/:id" element={<BookReaderPage />} />
           <Route element={<DashboardLayout />}>
             <Route path="admin" element={<ProtectedRoute roles={ADMIN_ROLES} />}>
               <Route index element={<AdminHome />} />
@@ -234,6 +235,7 @@ export default function AppRoutes() {
             </Route>
 
             <Route path="guru" element={<ProtectedRoute roles={[ROLES.TEACHER]} />}>
+              <Route path="panduan" element={<GuidePage />} />
               <Route
                 index
                 element={
@@ -271,6 +273,7 @@ export default function AppRoutes() {
             </Route>
 
             <Route path="siswa" element={<ProtectedRoute roles={[ROLES.STUDENT]} />}>
+              <Route path="panduan" element={<GuidePage />} />
               <Route
                 index
                 element={

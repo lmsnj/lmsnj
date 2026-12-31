@@ -1,6 +1,6 @@
 // Membuat PDF dan isi buku digital (JSON) dari panduan Markdown di folder ini.
-// PDF: frontend/public/panduan; isi buku: frontend/src/pages/admin/guide/content. Naikkan VERSION di
-// frontend/src/pages/admin/guide/guides.js setelah membuat ulang.
+// PDF: frontend/public/panduan; isi buku: frontend/src/pages/guide/content. Naikkan VERSION di
+// frontend/src/pages/guide/guides.js setelah membuat ulang.
 // Pakai: node buat-pdf.mjs <folder berisi node_modules/marked> <path chrome.exe> <folder sementara>
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -25,7 +25,7 @@ code { font-family: Consolas, monospace; background: #f1f5f9; padding: 0 4px; bo
 li:has(> input) { list-style: none; margin-left: -18px }`
 
 const output = path.join(here, '../../frontend/public/panduan') // dibuka dari menu Panduan di aplikasi
-const content = path.join(here, '../../frontend/src/pages/admin/guide/content')
+const content = path.join(here, '../../frontend/src/pages/guide/content')
 
 // Satu bab = satu judul `##`. Ukuran gambar ditulis agar tata letak halaman tidak bergeser saat gambar dimuat.
 function writeBook(name, text) {
@@ -44,7 +44,7 @@ function writeBook(name, text) {
   fs.writeFileSync(path.join(content, `${name.toLowerCase()}.json`), `${JSON.stringify(book, null, 2)}\n`)
 }
 
-for (const name of ['PANDUAN-SUPER-ADMIN', 'PANDUAN-ADMIN-SEKOLAH']) {
+for (const name of ['PANDUAN-SUPER-ADMIN', 'PANDUAN-ADMIN-SEKOLAH', 'PANDUAN-GURU', 'PANDUAN-SISWA']) {
   const text = fs.readFileSync(path.join(here, `${name}.md`), 'utf8')
   writeBook(name, text)
   const body = marked

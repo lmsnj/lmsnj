@@ -1,4 +1,4 @@
-import { ROLES } from '../../../utils/constants'
+import { ROLE_HOME, ROLES } from '../../utils/constants'
 
 // Isi dibuat dari docs/panduan/*.md lewat docs/panduan/buat-pdf.mjs. Naikkan VERSION setiap kali PDF
 // dibuat ulang agar browser tidak menampilkan salinan lama.
@@ -23,6 +23,26 @@ export const GUIDES = [
     roles: [ROLES.FOUNDATION, ROLES.ADMIN],
     load: () => import('./content/panduan-admin-sekolah.json'),
   },
+  {
+    id: 'guru',
+    title: 'Panduan Guru',
+    description:
+      'Membagikan materi dan tugas, menilai, mengisi presensi, membuat soal ujian, sampai tugas wali kelas.',
+    pdf: `/panduan/panduan-guru.pdf?v=${VERSION}`,
+    roles: [ROLES.FOUNDATION, ROLES.ADMIN, ROLES.TEACHER],
+    load: () => import('./content/panduan-guru.json'),
+  },
+  {
+    id: 'siswa',
+    title: 'Panduan Siswa',
+    description: 'Belajar dari materi, mengumpulkan tugas, mengikuti ujian, dan melihat nilai.',
+    pdf: `/panduan/panduan-siswa.pdf?v=${VERSION}`,
+    roles: [ROLES.FOUNDATION, ROLES.ADMIN, ROLES.TEACHER, ROLES.STUDENT],
+    load: () => import('./content/panduan-siswa.json'),
+  },
 ]
+
+/** Halaman rak buku sesuai peran, mis. /guru/panduan. */
+export const guidePath = (role) => `${ROLE_HOME[role]}/panduan`
 
 export const guidesFor = (role) => GUIDES.filter((guide) => guide.roles.includes(role))

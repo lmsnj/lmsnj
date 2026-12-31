@@ -1,0 +1,66 @@
+{
+  "title": "Panduan Siswa",
+  "intro": "<p>Buku kecil supaya kamu lancar belajar, mengumpulkan tugas, dan mengikuti ujian di LMS.</p>\n<blockquote>\n<p>Tampilan bisa sedikit berbeda di setiap sekolah. Jika sebuah menu tidak ada, berarti sekolahmu tidak memakainya.</p>\n</blockquote>",
+  "chapters": [
+    {
+      "number": 1,
+      "title": "Masuk pertama kali",
+      "html": "<ol>\n<li>Buka alamat LMS sekolahmu di browser HP atau laptop.</li>\n<li>Masukkan username dan password dari kartu akunmu.</li>\n<li>Buka <strong>Profil Saya</strong>, lalu ganti password dengan milikmu sendiri. Minimal 8 karakter dan tidak boleh hanya angka.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/siswa-profil.jpg\" alt=\"Ganti password\" width=\"1770\" height=\"1140\"><figcaption>Ganti password</figcaption></figure>\n<blockquote>\n<p>Memakai HP? Menu dibuka lewat tombol garis tiga di bagian atas.</p>\n</blockquote>"
+    },
+    {
+      "number": 2,
+      "title": "Mengenal Beranda",
+      "html": "<p>Beranda menunjukkan apa yang perlu kamu lakukan sekarang: tugas yang belum dikumpulkan, pelajaran berikutnya, dan pengumuman.</p>\n<figure><img src=\"/panduan/gambar/siswa-beranda.jpg\" alt=\"Beranda siswa\" width=\"1770\" height=\"1140\"><figcaption>Beranda siswa</figcaption></figure>\n<table>\n<thead>\n<tr>\n<th>Ingin</th>\n<th>Buka menu</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Belajar</td>\n<td>Ruang Kelas</td>\n</tr>\n<tr>\n<td>Mengumpulkan tugas</td>\n<td>Tugas</td>\n</tr>\n<tr>\n<td>Ikut ujian atau kuis</td>\n<td>Sumatif Akhir Semester (SAS)</td>\n</tr>\n<tr>\n<td>Melihat nilai</td>\n<td>Nilai &amp; Progres</td>\n</tr>\n<tr>\n<td>Melihat kehadiran</td>\n<td>Kehadiran Saya</td>\n</tr>\n<tr>\n<td>Bertanya kepada guru</td>\n<td>Ruang Obrolan</td>\n</tr>\n</tbody></table>\n<p>Jika muncul pengumuman di tengah layar, baca dulu, lalu tekan <strong>Saya mengerti</strong>.</p>"
+    },
+    {
+      "number": 3,
+      "title": "Belajar dari materi",
+      "html": "<ol>\n<li>Buka <strong>Ruang Kelas</strong>, lalu pilih mata pelajarannya.</li>\n<li>Buka tab <strong>Materi</strong>.</li>\n<li>Mulai dari materi paling atas. Buka semua isinya: PDF, video, atau tautan.</li>\n<li>Kerjakan <strong>Latihan Pemahaman</strong> jika ada. Kamu boleh mengulang sampai benar semua.</li>\n<li>Tulis <strong>Cerita Reflektif</strong>: apa yang kamu pahami dan apa yang masih sulit. Lalu tekan <strong>Kirim Refleksi</strong>.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/siswa-materi.jpg\" alt=\"Materi pelajaran\" width=\"1770\" height=\"1140\"><figcaption>Materi pelajaran</figcaption></figure>\n<blockquote>\n<p>Ada gambar gembok? Materi itu terbuka setelah kamu menyelesaikan materi sebelumnya.</p>\n</blockquote>\n<p>Suka belajar sambil bermain? Coba menu <strong>Media Interaktif</strong> dan kumpulkan bintangnya.</p>"
+    },
+    {
+      "number": 4,
+      "title": "Mengumpulkan tugas",
+      "html": "<ol>\n<li>Buka menu <strong>Tugas</strong>, lalu pilih tugasnya.</li>\n<li>Baca instruksi dan tenggatnya.</li>\n<li>Tulis jawaban, atau unggah file. Kamu juga boleh mengisi keduanya. Ukuran file maksimal 10 MB.</li>\n<li>Tekan <strong>Kumpulkan Tugas</strong>.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/siswa-tugas-isi.jpg\" alt=\"Mengumpulkan tugas\" width=\"1770\" height=\"1140\"><figcaption>Mengumpulkan tugas</figcaption></figure>\n<h3>Salah kirim?</h3>\n<p>Sebelum tenggat, kamu bisa menekan <strong>Ganti Jawaban</strong> atau <strong>Batalkan Pengumpulan</strong>. Setelah tenggat lewat atau tugas sudah dinilai, jawaban terkunci.</p>\n<h3>Terlambat?</h3>\n<p>Jika guru masih menerima, kamu bisa mengumpulkan satu kali dan akan ditandai terlambat. Jika tidak, hubungi gurumu.</p>"
+    },
+    {
+      "number": 5,
+      "title": "Bersiap sebelum ujian",
+      "html": "<ul>\n<li><input disabled=\"\" type=\"checkbox\"> Baterai HP atau laptop penuh.</li>\n<li><input disabled=\"\" type=\"checkbox\"> Internet lancar.</li>\n<li><input disabled=\"\" type=\"checkbox\"> Kamu ingat username dan password.</li>\n<li><input disabled=\"\" type=\"checkbox\"> Kartu ujian sudah di tangan, jika sekolahmu memakainya. Token di kartu itu dibutuhkan untuk mulai.</li>\n<li><input disabled=\"\" type=\"checkbox\"> Semua aplikasi lain sudah ditutup.</li>\n</ul>\n<blockquote>\n<p>Coba masuk ke LMS sehari sebelumnya. Jika lupa password, masih ada waktu untuk menghubungi admin.</p>\n</blockquote>"
+    },
+    {
+      "number": 6,
+      "title": "Mengerjakan ujian",
+      "html": "<ol>\n<li>Buka menu <strong>Sumatif Akhir Semester (SAS)</strong>, lalu pilih ujiannya.</li>\n<li>Tekan <strong>Mulai Kerjakan</strong>, baca aturannya, lalu tekan <strong>Mulai Sekarang</strong>. Waktu langsung berjalan.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/siswa-mulai.jpg\" alt=\"Mulai ujian\" width=\"1770\" height=\"1140\"><figcaption>Mulai ujian</figcaption></figure>\n<ol start=\"3\">\n<li>Pilih jawaban, lalu tekan <strong>Berikutnya</strong>. Jawaban tersimpan otomatis.</li>\n<li>Belum yakin? Tekan <strong>Ragu-ragu</strong>, lalu kembali lagi lewat <strong>Nomor Soal</strong>.</li>\n<li>Setelah semua terjawab, tekan <strong>Selesai Ujian</strong>.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/siswa-soal.jpg\" alt=\"Tampilan soal\" width=\"1770\" height=\"1140\"><figcaption>Tampilan soal</figcaption></figure>\n<table>\n<thead>\n<tr>\n<th>Warna nomor</th>\n<th>Artinya</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Abu-abu</td>\n<td>Belum dijawab</td>\n</tr>\n<tr>\n<td>Bergaris oranye</td>\n<td>Soal yang sedang dibuka</td>\n</tr>\n<tr>\n<td>Hijau</td>\n<td>Sudah dijawab</td>\n</tr>\n<tr>\n<td>Kuning dengan bendera</td>\n<td>Ragu-ragu</td>\n</tr>\n</tbody></table>\n<h3>Jangan keluar dari halaman ujian</h3>\n<p>Pindah tab, membuka aplikasi lain, atau menutup halaman akan dicatat dan dilihat guru. Jika terlalu sering, jawabanmu bisa dikumpulkan otomatis.</p>\n<h3>Internet putus atau HP mati?</h3>\n<p>Jangan panik. Beri tahu pengawas, lalu buka lagi ujiannya. Jawaban yang sudah tersimpan tidak hilang, tetapi waktu tetap berjalan. Jika harus ganti HP, minta pengawas mengizinkannya.</p>"
+    },
+    {
+      "number": 7,
+      "title": "Melihat hasil dan remedial",
+      "html": "<p>Setelah mengumpulkan, hasilmu muncul jika semua soal dinilai otomatis. Soal esai menunggu dinilai guru.</p>\n<ul>\n<li><strong>Nilai sudah mencapai KKM</strong>: selamat, kamu lulus.</li>\n<li><strong>Nilai di bawah KKM</strong>: jika ada kesempatan remedial, tombol <strong>Kerjakan Remedial</strong> akan muncul. Perhatikan tanggal dibukanya.</li>\n</ul>\n<p>Pembahasan soal baru bisa dilihat setelah ujian ditutup, dan hanya jika guru membukanya.</p>"
+    },
+    {
+      "number": 8,
+      "title": "Nilai, kehadiran, dan rapor",
+      "html": "<ul>\n<li><strong>Nilai &amp; Progres</strong>: nilai tugas dan pesan dari guru.</li>\n<li><strong>Kehadiran Saya</strong>: jumlah hadir, sakit, izin, dan alpa.</li>\n<li><strong>Rapor Saya</strong>: rapor yang sudah dibagikan sekolah. Menu ini hanya ada jika sekolahmu memakai rapor di LMS.</li>\n</ul>\n<figure><img src=\"/panduan/gambar/siswa-nilai.jpg\" alt=\"Nilai dan progres\" width=\"1770\" height=\"1140\"><figcaption>Nilai dan progres</figcaption></figure>\n<p>Ada data yang salah? Sampaikan kepada guru mapel atau wali kelas.</p>"
+    },
+    {
+      "number": 9,
+      "title": "Jadwal dan kelas online",
+      "html": "<p>Menu <strong>Jadwal Pelajaran</strong> menampilkan pelajaranmu setiap hari. Menu <strong>Jadwal Sesi</strong> berisi pertemuan yang dibuat guru. Untuk kelas online, tekan <strong>Gabung</strong> saat waktunya tiba.</p>\n<figure><img src=\"/panduan/gambar/siswa-jadwal.jpg\" alt=\"Jadwal pelajaran\" width=\"1770\" height=\"1140\"><figcaption>Jadwal pelajaran</figcaption></figure>"
+    },
+    {
+      "number": 10,
+      "title": "Bertanya kepada guru",
+      "html": "<ol>\n<li>Buka <strong>Ruang Obrolan</strong>, lalu tekan <strong>Pesan Baru</strong>.</li>\n<li>Pilih guru mapel, wali kelas, atau admin.</li>\n<li>Tulis pesan dengan sopan: sebutkan nama, kelas, dan pertanyaanmu.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/siswa-obrolan.jpg\" alt=\"Ruang obrolan\" width=\"1770\" height=\"1140\"><figcaption>Ruang obrolan</figcaption></figure>"
+    },
+    {
+      "number": 11,
+      "title": "Masalah yang sering muncul",
+      "html": "<table>\n<thead>\n<tr>\n<th>Masalah</th>\n<th>Coba ini</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Lupa password</td>\n<td>Hubungi admin sekolah atau wali kelas.</td>\n</tr>\n<tr>\n<td>Mata pelajaran kosong</td>\n<td>Kamu belum dimasukkan ke kelas. Hubungi admin.</td>\n</tr>\n<tr>\n<td>Materi terkunci</td>\n<td>Selesaikan dulu materi sebelumnya.</td>\n</tr>\n<tr>\n<td>File tidak bisa diunggah</td>\n<td>Ukurannya lebih dari 10 MB. Perkecil dulu, atau foto ulang dengan ukuran lebih kecil.</td>\n</tr>\n<tr>\n<td>Ujian belum bisa dimulai</td>\n<td>Lihat jam dibukanya, dan pastikan token kartumu benar.</td>\n</tr>\n<tr>\n<td>&quot;Ujian Dibuka di Perangkat Lain&quot;</td>\n<td>Kembali ke perangkat pertama, atau minta bantuan pengawas.</td>\n</tr>\n<tr>\n<td>Halaman tidak mau terbuka</td>\n<td>Periksa internet, lalu muat ulang halamannya.</td>\n</tr>\n</tbody></table>"
+    },
+    {
+      "number": 12,
+      "title": "Jaga akunmu",
+      "html": "<ul>\n<li>Jangan memberikan password kepada teman. Tugas dan ujian atas namamu adalah tanggung jawabmu.</li>\n<li>Selalu tekan <strong>Keluar</strong> jika memakai komputer sekolah atau HP teman.</li>\n<li>Kerjakan tugas dan ujian dengan jujur. Selamat belajar!</li>\n</ul>"
+    }
+  ]
+}

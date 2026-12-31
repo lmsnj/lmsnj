@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { FullPageSpinner } from '../../../components/Spinner'
-import useAuth from '../../../hooks/useAuth'
+import { FullPageSpinner } from '../../components/Spinner'
+import useAuth from '../../hooks/useAuth'
 import BookReader from './BookReader'
-import { guidesFor } from './guides'
+import { guidePath, guidesFor } from './guides'
 
 // Buku digital layar penuh, di luar DashboardLayout.
 export default function BookReaderPage() {
@@ -38,7 +38,7 @@ export default function BookReaderPage() {
   )
   const reload = useCallback(() => window.location.reload(), [])
 
-  if (!guide) return <Navigate to="/admin/panduan" replace />
+  if (!guide) return <Navigate to={guidePath(user.role)} replace />
   if (failed)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
@@ -49,5 +49,7 @@ export default function BookReaderPage() {
       </div>
     )
   if (!book || book.id !== guide.id) return <FullPageSpinner />
-  return <BookReader key={guide.id} guide={guide} book={book} html={html} />
+  return (
+    <BookReader key={guide.id} guide={guide} shelf={guidePath(user.role)} book={book} html={html} />
+  )
 }

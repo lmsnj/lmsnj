@@ -1,7 +1,7 @@
 import { BookOpen, Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import PageHeader from '../../../components/PageHeader'
-import useAuth from '../../../hooks/useAuth'
+import PageHeader from '../../components/PageHeader'
+import useAuth from '../../hooks/useAuth'
 import BookCover from './BookCover'
 import { guidesFor } from './guides'
 

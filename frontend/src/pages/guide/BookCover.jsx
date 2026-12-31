@@ -1,6 +1,6 @@
 import { BookOpen } from 'lucide-react'
-import SchoolLogo from '../../../components/brand/SchoolLogo'
-import useBranding from '../../../hooks/useBranding'
+import SchoolLogo from '../../components/brand/SchoolLogo'
+import useBranding from '../../hooks/useBranding'
 
 /** Sampul buku panduan, memakai warna, logo, dan nama sekolah aktif. Ukuran huruf mengikuti lebar sampul. */
 export default function BookCover({ title, back = false }) {
