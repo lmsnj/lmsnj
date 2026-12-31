@@ -50,7 +50,7 @@
     {
       "number": 10,
       "title": "Bertanya kepada guru",
-      "html": "<ol>\n<li>Buka <strong>Ruang Obrolan</strong>, lalu tekan <strong>Pesan Baru</strong>.</li>\n<li>Pilih guru mapel, wali kelas, atau admin.</li>\n<li>Tulis pesan dengan sopan: sebutkan nama, kelas, dan pertanyaanmu.</li>\n<li>Lihat centangnya: satu berarti terkirim, dua centang biru berarti sudah dibaca.</li>\n<li>Tekan panah kecil di pojok pesan untuk <strong>Balas</strong>, <strong>Salin teks</strong>, atau <strong>Hapus pesan</strong>.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/siswa-obrolan.jpg\" alt=\"Ruang obrolan\" width=\"1770\" height=\"1140\"><figcaption>Ruang obrolan</figcaption></figure>"
+      "html": "<ol>\n<li>Buka <strong>Ruang Obrolan</strong>, lalu tekan <strong>Pesan Baru</strong>.</li>\n<li>Pilih guru mapel, wali kelas, atau admin.</li>\n<li>Tulis pesan dengan sopan: sebutkan nama, kelas, dan pertanyaanmu.</li>\n<li>Tekan ikon klip untuk mengirim foto atau dokumen, atau ikon mikrofon untuk pesan suara (maksimal 3 menit).</li>\n<li>Lihat centangnya: satu berarti terkirim, dua centang biru berarti sudah dibaca.</li>\n<li>Tekan panah kecil di pojok pesan untuk <strong>Balas</strong>, <strong>Salin teks</strong>, atau <strong>Hapus pesan</strong>.</li>\n</ol>\n<figure><img src=\"/panduan/gambar/siswa-obrolan.jpg\" alt=\"Ruang obrolan\" width=\"1770\" height=\"1140\"><figcaption>Ruang obrolan</figcaption></figure>"
     },
     {
       "number": 11,

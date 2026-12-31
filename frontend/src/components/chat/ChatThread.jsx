@@ -11,6 +11,7 @@ import {
   presenceText,
   threadRows,
 } from '../../utils/chatFormat'
+import { messageSummary } from '../../utils/chatFiles'
 import { getErrorMessage } from '../../utils/errors'
 import Alert from '../Alert'
 import DeleteDialog from '../DeleteDialog'
@@ -149,12 +150,24 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
     // Dikirim satu per satu agar urutan pesan sama dengan urutan mengetik.
     sendQueue.current = sendQueue.current.then(async () => {
       try {
-        const message = await chatApi.send(conversation.id, item.body, item.reply_to?.id)
+        const message = item.upload
+          ? await chatApi.sendFile(
+              conversation.id,
+              item.upload,
+              item.body,
+              item.reply_to?.id,
+              (progress) =>
+                setPending((list) => list.map((p) => (p.id === item.id ? { ...p, progress } : p))),
+            )
+          : await chatApi.send(conversation.id, item.body, item.reply_to?.id)
+        if (item.localUrl) URL.revokeObjectURL(item.localUrl)
         setMessages((current) => mergeMessages(current ?? [], [message]))
         setPending((list) => list.filter((p) => p.id !== item.id))
         onActivity()
       } catch (err) {
-        setPending((list) => list.map((p) => (p.id === item.id ? { ...p, failed: true } : p)))
+        setPending((list) =>
+          list.map((p) => (p.id === item.id ? { ...p, failed: true, progress: null } : p)),
+        )
         setError(
           err.response?.status === 429
             ? 'Terlalu banyak pesan dalam waktu singkat. Tunggu sebentar.'
@@ -164,14 +177,18 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
     })
   }
 
-  const send = (body) => {
+  // upload: { file, kind, duration?, width?, height? } untuk foto, dokumen, dan pesan suara.
+  const send = (body, upload = null, quoted = true) => {
     pendingKey.current += 1
     const item = {
       id: `kirim-${pendingKey.current}`,
       sender: user.id,
       body,
-      reply_to: reply,
+      reply_to: quoted ? reply : null,
       created_at: new Date().toISOString(),
+      upload,
+      attachment: upload && { ...upload, name: upload.file.name, size: upload.file.size },
+      localUrl: upload && URL.createObjectURL(upload.file),
     }
     stickRef.current = true
     setFirstUnread(null)
@@ -213,10 +230,10 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
         setReply({
           id: message.id,
           sender: message.sender,
-          body: message.body,
+          body: messageSummary(message),
           name: nameOf(message.sender),
         }),
-      onCopy: () => copy(message),
+      onCopy: message.body ? () => copy(message) : null,
       onDelete: mine && isDeletable(message) ? () => setDeleting(message) : null,
     }
   }
@@ -298,6 +315,7 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
                     quoteName={message.reply_to && nameOf(message.reply_to.sender)}
                     highlighted={highlighted === message.id}
                     menu={menuFor(message)}
+                    fileUrl={chatApi.fileUrl(conversation.id, message.id)}
                     onOpenQuote={openQuote}
                   />
                 )
@@ -309,6 +327,7 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
                   mine
                   first={false}
                   tick={item.failed ? 'failed' : 'sending'}
+                  progress={item.progress}
                   quoteName={item.reply_to && nameOf(item.reply_to.sender)}
                   onOpenQuote={openQuote}
                   onRetry={item.failed ? () => retry(item) : null}
@@ -357,6 +376,7 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
           reply={reply}
           onCancelReply={() => setReply(null)}
           onSend={send}
+          onError={setError}
           onTyping={() => chatApi.typing(conversation.id).catch(() => {})}
         />
       ) : (

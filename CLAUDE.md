@@ -762,6 +762,10 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
   terakhir dilihat / mengetik = `ChatPresence` (`presence.py`, ditulis maks. semenit sekali; "masuk sebagai" tidak dicatat).
   Balas = `Message.reply_to` (percakapan yang sama). Hapus = `deleted_at`, hanya pengirim, maks. 24 jam: isi disembunyikan dari
   API tetapi tetap ada di admin Django untuk pemeriksaan sekolah.
+  **Lampiran** (`attachments.py`, satu file per pesan: `attachment_kind` image/document/audio; frontend `Attachment.jsx`,
+  `useVoiceRecorder`, `preparePhoto`, batas di `utils/chatFiles.js` WAJIB sama): foto dikompres (HP lalu server WEBP 1600 px),
+  dokumen <= 10 MB, suara <= 3 menit, 100 MB per orang per hari. File > `CHAT_FILE_DAYS` (180) hari dihapus bertahap setiap ada
+  unggahan baru (tanpa cron; pesannya tetap, `expired`). Sumber `<audio>` dipasang langsung, bukan lewat atribut React.
 - **Lembar asesmen:** soal terkunci setelah ada `Attempt`; kunci jawaban (`correct_choice`,
   `correct_choices`) hanya lewat `QuestionSerializer` (guru) — siswa memakai
   `StudentQuestionSerializer` dan `answer_sheet` membuka kunci hanya setelah tenggat jika
@@ -1046,8 +1050,8 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET    | `/api/exam-events/{id}/cards/?classroom=` | Admin & wali kelas: data kartu siswa yang layak (+ token) |
 | POST   | `/api/exam-events/{id}/reset-token/` (`classroom`, `student`) | Admin: token kartu baru |
 | GET/POST | `/api/chat/conversations/` (`{user}` untuk memulai) | Login; hanya percakapan milik sendiri |
-| GET/POST | `/api/chat/conversations/{id}/messages/` (`?after=<id>`, `?before=<id>`; POST `body`, `reply_to`) | Anggota percakapan; kirim dibatasi 30/menit |
-| GET/POST/DELETE | `/api/chat/conversations/{id}/sync/` (`?after=<id>`), POST `.../typing/`, DELETE `.../messages/{id}/` | Anggota percakapan; hapus: pengirim, maks. 24 jam |
+| GET/POST | `/api/chat/conversations/{id}/messages/` (`?after=<id>`, `?before=<id>`; POST `body`, `reply_to`, atau multipart + `file`, `kind`, `duration`) | Anggota percakapan; kirim dibatasi 30/menit |
+| GET/POST/DELETE | `/api/chat/conversations/{id}/sync/` (`?after=<id>`), POST `.../typing/`, DELETE `.../messages/{id}/`, GET `.../messages/{id}/file/` | Anggota percakapan; hapus: pengirim, maks. 24 jam |
 | GET    | `/api/chat/conversations/contacts/`, `.../unread-count/` | Login |
 | CRUD   | `/api/assessments/` | Seperti tugas; untuk siswa ada `my_attempt` |
 | GET    | `/api/assessments/{id}/questions/`, `.../results/` | Guru pengampu/admin |

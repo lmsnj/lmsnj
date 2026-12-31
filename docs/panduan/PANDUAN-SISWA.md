@@ -132,8 +132,9 @@ Menu **Jadwal Pelajaran** menampilkan pelajaranmu setiap hari. Menu **Jadwal Ses
 1. Buka **Ruang Obrolan**, lalu tekan **Pesan Baru**.
 2. Pilih guru mapel, wali kelas, atau admin.
 3. Tulis pesan dengan sopan: sebutkan nama, kelas, dan pertanyaanmu.
-4. Lihat centangnya: satu berarti terkirim, dua centang biru berarti sudah dibaca.
-5. Tekan panah kecil di pojok pesan untuk **Balas**, **Salin teks**, atau **Hapus pesan**.
+4. Tekan ikon klip untuk mengirim foto atau dokumen, atau ikon mikrofon untuk pesan suara (maksimal 3 menit).
+5. Lihat centangnya: satu berarti terkirim, dua centang biru berarti sudah dibaca.
+6. Tekan panah kecil di pojok pesan untuk **Balas**, **Salin teks**, atau **Hapus pesan**.
 
 ![Ruang obrolan](../../frontend/public/panduan/gambar/siswa-obrolan.jpg)
 

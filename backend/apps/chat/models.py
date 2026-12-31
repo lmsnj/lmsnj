@@ -1,5 +1,9 @@
 from django.conf import settings
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+
+from apps.common.files import RandomUploadPath, delete_file
 
 
 class Conversation(models.Model):
@@ -27,10 +31,16 @@ class Conversation(models.Model):
         return user.id in (self.user_a_id, self.user_b_id)
 
 
+class AttachmentKind(models.TextChoices):
+    IMAGE = "image", "Foto"
+    DOCUMENT = "document", "Dokumen"
+    AUDIO = "audio", "Pesan suara"
+
+
 class Message(models.Model):
     conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
-    body = models.TextField("pesan", max_length=2000)
+    body = models.TextField("pesan", max_length=2000, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     read_at = models.DateTimeField("dibaca", null=True, blank=True)
     reply_to = models.ForeignKey(
@@ -39,6 +49,16 @@ class Message(models.Model):
     # Pesan yang dihapus pengirim hanya disembunyikan: isinya tetap ada di admin Django, agar sekolah
     # masih bisa memeriksa jika ada laporan (mis. perundungan).
     deleted_at = models.DateTimeField("dihapus", null=True, blank=True)
+    # Lampiran (maks. satu). Jenis terisi tetapi file kosong = file lama yang sudah dibersihkan.
+    attachment_kind = models.CharField(
+        "jenis lampiran", max_length=10, choices=AttachmentKind.choices, blank=True, default=""
+    )
+    attachment = models.FileField("lampiran", upload_to=RandomUploadPath("chat"), blank=True, default="")
+    attachment_name = models.CharField("nama file", max_length=255, blank=True, default="")
+    attachment_size = models.PositiveIntegerField("ukuran", default=0)
+    width = models.PositiveIntegerField(null=True, blank=True)
+    height = models.PositiveIntegerField(null=True, blank=True)
+    duration = models.PositiveIntegerField("durasi (detik)", null=True, blank=True)
 
     class Meta:
         verbose_name = "pesan"
@@ -46,7 +66,12 @@ class Message(models.Model):
         ordering = ["id"]
 
     def __str__(self):
-        return self.body[:40]
+        return self.body[:40] or self.attachment_name
+
+
+@receiver(post_delete, sender=Message)
+def delete_attachment(sender, instance, **kwargs):
+    delete_file(instance.attachment)
 
 
 class ChatPresence(models.Model):

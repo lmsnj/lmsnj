@@ -1,8 +1,14 @@
+import io
+import shutil
+import tempfile
 from datetime import timedelta
 
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -10,6 +16,7 @@ from apps.academics.models import Classroom, Subject, TeachingAssignment
 from apps.accounts.models import Role, User
 from apps.common.testing import default_school
 
+from . import attachments
 from .models import ChatPresence, Message
 from .rules import can_chat, contacts_for
 
@@ -238,3 +245,94 @@ class ChatLiveTests(ChatTestBase):
         older = self.client.get(self.url, {"before": latest[0]["id"]}).data
         self.assertEqual((len(latest), len(older)), (100, 30))
         self.assertEqual((older[0]["body"], older[-1]["body"]), ("0", "29"))
+
+
+MEDIA = tempfile.mkdtemp(prefix="chat-test-")
+PDF = b"%PDF-1.4 isi"
+WEBM = b"\x1a\x45\xdf\xa3 suara"
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class ChatAttachmentTests(ChatTestBase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        super().setUp()
+        self.conv_id = self.start(self.teacher, self.student).data["id"]
+        self.url = reverse("conversation-messages", args=[self.conv_id])
+
+    def send(self, name, data, kind, user=None, **extra):
+        self.client.force_authenticate(user or self.teacher)
+        return self.client.post(self.url, {"file": SimpleUploadedFile(name, data), "kind": kind, **extra})
+
+    def file(self, user, message_id):
+        self.client.force_authenticate(user)
+        return self.client.get(reverse("conversation-file", args=[self.conv_id, message_id]))
+
+    def test_photo_is_compressed_and_private(self):
+        buffer = io.BytesIO()
+        Image.new("RGB", (3000, 1500), "red").save(buffer, "JPEG")
+        res = self.send("papan.jpg", buffer.getvalue(), "image", body="Catatan papan")
+        self.assertEqual(res.status_code, 201, res.data)
+        info = res.data["attachment"]
+        self.assertEqual((info["kind"], info["width"], info["height"]), ("image", 1600, 800))
+        got = self.file(self.student, res.data["id"])
+        self.assertEqual((got.status_code, got["Content-Type"]), (200, "image/webp"))
+        got.close()
+        self.assertEqual(self.file(self.classmate, res.data["id"]).status_code, 404)
+        self.client.force_authenticate(self.student)
+        self.assertEqual(
+            self.client.get(reverse("conversation-list")).data[0]["last_message"], "📷 Catatan papan"
+        )
+
+    def test_document_and_voice(self):
+        doc = self.send("modul.pdf", PDF, "document").data
+        got = self.file(self.student, doc["id"])
+        self.assertIn("attachment", got["Content-Disposition"])
+        got.close()
+        voice = self.send("suara.webm", WEBM, "audio", duration=9999, reply_to=doc["id"]).data
+        self.assertEqual(voice["attachment"]["duration"], attachments.MAX_AUDIO_SECONDS)
+        self.assertEqual(voice["reply_to"]["body"], "📄 modul.pdf")
+        got = self.file(self.student, voice["id"])
+        self.assertEqual(got["Content-Type"], "audio/webm")
+        got.close()
+
+    def test_rejects_wrong_files(self):
+        cases = [
+            ("a.exe", b"MZ", "document"),
+            ("a.pdf", b"<html>", "document"),
+            ("a.svg", b"<svg/>", "image"),
+            ("a.jpg", b"bukan gambar", "image"),
+            ("a.webm", b"bukan suara", "audio"),
+        ]
+        for name, data, kind in cases:
+            self.assertEqual(self.send(name, data, kind).status_code, 400, name)
+        self.assertEqual(self.client.post(self.url, {"body": ""}).status_code, 400)
+        self.assertEqual(Message.objects.count(), 0)
+
+    def test_daily_limit(self):
+        sent = self.send("a.pdf", PDF, "document").data
+        Message.objects.filter(pk=sent["id"]).update(attachment_size=attachments.DAILY_LIMIT_MB * 1024 * 1024)
+        self.assertEqual(self.send("b.pdf", PDF, "document").status_code, 400)
+        self.assertEqual(self.send("c.pdf", PDF, "document", user=self.student).status_code, 201)
+
+    def test_deleted_message_file_is_closed(self):
+        sent = self.send("a.pdf", PDF, "document").data
+        res = self.client.delete(reverse("conversation-delete-message", args=[self.conv_id, sent["id"]]))
+        self.assertIsNone(res.data["attachment"])
+        self.assertEqual(self.file(self.student, sent["id"]).status_code, 404)
+
+    def test_old_files_are_cleaned_and_removed_with_message(self):
+        old = Message.objects.get(pk=self.send("lama.pdf", PDF, "document").data["id"])
+        Message.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=181))
+        new = Message.objects.get(pk=self.send("baru.pdf", PDF, "document").data["id"])
+        storage = new.attachment.storage
+        self.assertFalse(storage.exists(old.attachment.name))
+        self.assertTrue(storage.exists(new.attachment.name))
+        self.assertTrue(self.client.get(self.url).data[0]["attachment"]["expired"])
+        self.assertEqual(self.file(self.student, old.pk).status_code, 404)
+        new.delete()
+        self.assertFalse(storage.exists(new.attachment.name))

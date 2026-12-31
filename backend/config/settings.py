@@ -198,6 +198,8 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-5")
 # Batas ukuran file video soal video interaktif (MB). Video diputar lewat streaming, bukan diunduh utuh.
 MAX_VIDEO_UPLOAD_MB = int(os.getenv("MAX_VIDEO_UPLOAD_MB", "100"))
+# Foto, dokumen, dan pesan suara di Ruang Obrolan dihapus setelah sekian hari (teks pesannya tetap ada).
+CHAT_FILE_DAYS = int(os.getenv("CHAT_FILE_DAYS", "180"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

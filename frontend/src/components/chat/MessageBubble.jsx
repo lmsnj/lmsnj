@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import useClickOutside from '../../hooks/useClickOutside'
 import { clockTime, linkParts } from '../../utils/chatFormat'
 import { DropdownItem } from '../Dropdown'
+import Attachment from './Attachment'
 import ReadTick from './ReadTick'
 
 const MENU_HEIGHT = 180 // perkiraan tinggi menu + kotak tulis di bawahnya
@@ -33,7 +34,7 @@ function BubbleMenu({ canReply, onReply, onCopy, onDelete }) {
         aria-haspopup="menu"
         aria-expanded={Boolean(direction)}
         aria-label="Pilihan pesan"
-        className={`rounded-full p-1 text-slate-500 hover:bg-black/5 focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 ${direction ? 'pointer-fine:opacity-100' : ''}`}
+        className={`rounded-full bg-white/60 p-1 text-slate-600 hover:bg-white focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 ${direction ? 'pointer-fine:opacity-100' : ''}`}
       >
         <ChevronDown className="size-4" aria-hidden="true" />
       </button>
@@ -47,9 +48,11 @@ function BubbleMenu({ canReply, onReply, onCopy, onDelete }) {
               Balas
             </DropdownItem>
           )}
-          <DropdownItem icon={Copy} onClick={run(onCopy)}>
-            Salin teks
-          </DropdownItem>
+          {onCopy && (
+            <DropdownItem icon={Copy} onClick={run(onCopy)}>
+              Salin teks
+            </DropdownItem>
+          )}
           {onDelete && (
             <DropdownItem icon={Trash2} onClick={run(onDelete)}>
               Hapus pesan
@@ -87,6 +90,8 @@ export default function MessageBubble({
   quoteName,
   highlighted,
   menu,
+  fileUrl,
+  progress,
   onOpenQuote,
   onRetry,
 }) {
@@ -119,12 +124,17 @@ export default function MessageBubble({
             <Quote quote={message.reply_to} name={quoteName} />
           </button>
         )}
+        {message.attachment && (
+          <div className={message.body ? 'mb-1' : ''}>
+            <Attachment attachment={message.attachment} url={fileUrl} localUrl={message.localUrl} />
+          </div>
+        )}
         {message.deleted ? (
           <p className="flex items-center gap-1.5 text-slate-500 italic">
             <Ban className="size-4 shrink-0" aria-hidden="true" />
             {mine ? 'Anda menghapus pesan ini' : 'Pesan ini dihapus'}
           </p>
-        ) : (
+        ) : message.body ? (
           <p
             dir="auto"
             className={`[overflow-wrap:anywhere] whitespace-pre-wrap ${menu ? 'pr-5' : ''}`}
@@ -145,8 +155,9 @@ export default function MessageBubble({
               ),
             )}
           </p>
-        )}
+        ) : null}
         <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] leading-none text-slate-500">
+          {progress != null && <span className="mr-auto">Mengirim {progress}%</span>}
           {clockTime(message.created_at)}
           {tick && !message.deleted && <ReadTick state={tick} />}
         </p>

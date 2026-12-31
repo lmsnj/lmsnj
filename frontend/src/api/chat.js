@@ -16,6 +16,22 @@ export const chatApi = {
   typing: (id) => api.post(`${base}/${id}/typing/`),
   send: (id, body, replyTo = null) =>
     api.post(`${base}/${id}/messages/`, { body, reply_to: replyTo }).then((res) => res.data),
+  // file: { file, kind, duration }; onProgress menerima 0-100.
+  sendFile: (id, { file, kind, duration }, body, replyTo, onProgress) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('kind', kind)
+    form.append('body', body)
+    if (duration) form.append('duration', duration)
+    if (replyTo) form.append('reply_to', replyTo)
+    return api
+      .post(`${base}/${id}/messages/`, form, {
+        onUploadProgress: (event) =>
+          event.total && onProgress(Math.round((event.loaded / event.total) * 100)),
+      })
+      .then((res) => res.data)
+  },
+  fileUrl: (id, messageId) => `${base}/${id}/messages/${messageId}/file/`,
   remove: (id, messageId) =>
     api.delete(`${base}/${id}/messages/${messageId}/`).then((res) => res.data),
   contacts: (search) =>

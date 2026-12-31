@@ -11,9 +11,10 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from apps.accounts.models import User
 from apps.accounts.views import impersonator_id
+from apps.common.files import file_response
 
-from . import presence
-from .models import Conversation, Message
+from . import attachments, presence
+from .models import AttachmentKind, Conversation, Message
 from .rules import can_chat, contacts_for
 
 HISTORY_LIMIT = 100  # jumlah pesan terakhir yang dimuat saat percakapan dibuka / digulir ke atas
@@ -33,13 +34,31 @@ def person(user):
     }
 
 
+def summary_of(message):
+    return attachments.summary(message.attachment_kind, message.attachment_name, message.body)
+
+
+def attachment_data(message):
+    if not message.attachment_kind:
+        return None
+    return {
+        "kind": message.attachment_kind,
+        "name": message.attachment_name,
+        "size": message.attachment_size,
+        "width": message.width,
+        "height": message.height,
+        "duration": message.duration,
+        "expired": not message.attachment,
+    }
+
+
 def quote_data(message):
     """Potongan pesan yang dibalas."""
     deleted = message.deleted_at is not None
     return {
         "id": message.id,
         "sender": message.sender_id,
-        "body": "" if deleted else message.body[:QUOTE_LENGTH],
+        "body": "" if deleted else summary_of(message)[:QUOTE_LENGTH],
         "deleted": deleted,
     }
 
@@ -51,6 +70,7 @@ def message_data(message):
         "sender": message.sender_id,
         "body": "" if deleted else message.body,
         "deleted": deleted,
+        "attachment": None if deleted else attachment_data(message),
         "reply_to": quote_data(message.reply_to) if message.reply_to_id and not deleted else None,
         "created_at": message.created_at,
         "read_at": message.read_at,
@@ -58,8 +78,18 @@ def message_data(message):
 
 
 class MessageInputSerializer(serializers.Serializer):
-    body = serializers.CharField(max_length=2000, trim_whitespace=True)
+    body = serializers.CharField(max_length=2000, trim_whitespace=True, required=False, allow_blank=True)
     reply_to = serializers.IntegerField(required=False, allow_null=True)
+    file = serializers.FileField(required=False)
+    kind = serializers.ChoiceField(choices=AttachmentKind.choices, required=False)
+    duration = serializers.IntegerField(required=False)
+
+    def validate(self, attrs):
+        if attrs.get("file") and not attrs.get("kind"):
+            raise serializers.ValidationError({"kind": "Jenis lampiran wajib diisi."})
+        if not attrs.get("file") and not attrs.get("body"):
+            raise serializers.ValidationError({"body": "Pesan tidak boleh kosong."})
+        return attrs
 
 
 class ConversationViewSet(viewsets.GenericViewSet):
@@ -78,6 +108,8 @@ class ConversationViewSet(viewsets.GenericViewSet):
                     & ~Q(messages__sender=user),
                 ),
                 last_body=Subquery(last.values("body")[:1]),
+                last_kind=Subquery(last.values("attachment_kind")[:1]),
+                last_name=Subquery(last.values("attachment_name")[:1]),
                 last_sender=Subquery(last.values("sender")[:1]),
                 last_read_at=Subquery(last.values("read_at")[:1]),
                 last_deleted_at=Subquery(last.values("deleted_at")[:1]),
@@ -92,13 +124,18 @@ class ConversationViewSet(viewsets.GenericViewSet):
             return [ScopedRateThrottle()]
         return super().get_throttles()
 
+    def last_summary(self, conversation):
+        if conversation.last_body is None:
+            return None  # belum ada pesan
+        return attachments.summary(conversation.last_kind, conversation.last_name, conversation.last_body)
+
     def conversation_data(self, conversation):
         user = self.request.user
         deleted = getattr(conversation, "last_deleted_at", None) is not None
         return {
             "id": conversation.id,
             "other": person(conversation.other(user)),
-            "last_message": DELETED_TEXT if deleted else getattr(conversation, "last_body", None),
+            "last_message": DELETED_TEXT if deleted else self.last_summary(conversation),
             "last_message_deleted": deleted,
             "last_message_read": getattr(conversation, "last_read_at", None) is not None,
             "last_message_is_mine": getattr(conversation, "last_sender", None) == user.id,
@@ -133,11 +170,14 @@ class ConversationViewSet(viewsets.GenericViewSet):
                 raise PermissionDenied("Anda tidak bisa lagi mengirim pesan dalam percakapan ini.")
             serializer = MessageInputSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
+            data = serializer.validated_data
+            quoted = self.quoted_message(conversation, data.get("reply_to"))
+            files = {}
+            if data.get("file"):
+                files = attachments.build(user, data["file"], data["kind"], data.get("duration"))
+                attachments.clean_expired()
             message = Message.objects.create(
-                conversation=conversation,
-                sender=user,
-                body=serializer.validated_data["body"],
-                reply_to=self.quoted_message(conversation, serializer.validated_data.get("reply_to")),
+                conversation=conversation, sender=user, body=data.get("body", ""), reply_to=quoted, **files
             )
             if not impersonator_id(request):
                 presence.clear_typing(user)
@@ -207,6 +247,17 @@ class ConversationViewSet(viewsets.GenericViewSet):
                 "other": presence.status_of(conversation.other(user), conversation),
             }
         )
+
+    @action(detail=True, url_path=r"messages/(?P<message_id>[0-9]+)/file")
+    def file(self, request, pk=None, message_id=None):
+        """Lampiran pesan: hanya anggota percakapan, dan tidak bisa dibuka lagi setelah pesan dihapus."""
+        conversation = get_object_or_404(self.get_queryset(), pk=pk)
+        message = get_object_or_404(conversation.messages.filter(deleted_at__isnull=True), pk=message_id)
+        is_document = message.attachment_kind == AttachmentKind.DOCUMENT
+        response = file_response(message.attachment, message.attachment_name, as_attachment=is_document)
+        if attachments.content_type(message):
+            response["Content-Type"] = attachments.content_type(message)
+        return response
 
     @action(detail=True, methods=["post"])
     def typing(self, request, pk=None):

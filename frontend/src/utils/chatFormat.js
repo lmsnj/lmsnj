@@ -76,7 +76,7 @@ export function applySync(current, sync, userId) {
   const hideDeleted = (message) => {
     let next = message
     if (deleted.has(message.id) && !message.deleted) {
-      next = { ...next, deleted: true, body: '', reply_to: null }
+      next = { ...next, deleted: true, body: '', reply_to: null, attachment: null }
     }
     if (next.reply_to && deleted.has(next.reply_to.id) && !next.reply_to.deleted) {
       next = { ...next, reply_to: { ...next.reply_to, deleted: true, body: '' } }
