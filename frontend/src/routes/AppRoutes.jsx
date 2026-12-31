@@ -131,6 +131,12 @@ function GrantedRoute() {
   return canOpen(pathname, user.modules) ? <Outlet /> : <Navigate to="/admin" replace />
 }
 
+// Tidak ikut "Semua fitur admin", jadi diperiksa terpisah dari GrantedRoute.
+function ImpersonateAccess() {
+  const { user } = useAuth()
+  return user.can_impersonate ? <ImpersonatePage /> : <Navigate to="/admin" replace />
+}
+
 function HomeRedirect() {
   const { user, initializing } = useAuth()
   if (initializing) return <FullPageSpinner />
@@ -241,9 +247,9 @@ export default function AppRoutes() {
                   <Route path="media/:id" element={<MediaPlayerPage />} />
                   <Route path="media/:id/laporan" element={<MediaReportPage />} />
                 </Route>
+                <Route path="masuk-sebagai" element={<ImpersonateAccess />} />
                 <Route element={<ProtectedRoute roles={[ROLES.FOUNDATION]} />}>
                   <Route path="sekolah" element={<SchoolsPage />} />
-                  <Route path="masuk-sebagai" element={<ImpersonatePage />} />
                   <Route element={<SchoolRoute />}>
                     <Route path="hak-akses" element={<AccessPage />} />
                   </Route>

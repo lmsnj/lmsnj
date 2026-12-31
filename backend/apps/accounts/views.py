@@ -11,7 +11,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from apps.academics.models import Classroom
-from apps.access.services import privileged_users
+from apps.access.authentication import IMPERSONATION_SCHOOL_CLAIM
+from apps.access.services import impersonation_targets, privileged_users
 from apps.common.excel import import_response, is_dry_run, template_response
 from apps.common.files import validate_upload
 from apps.common.mixins import ProtectedDeleteMixin
@@ -20,7 +21,7 @@ from apps.schools.context import active_school, require_school
 from . import user_update
 from .cards import MAX_CARDS, build_cards, card_data
 from .models import ImpersonationLog, Role, User
-from .permissions import IsAdmin, IsFoundation
+from .permissions import CanImpersonate, IsAdmin
 from .serializers import (
     AccountCardsSerializer,
     ChangePasswordSerializer,
@@ -114,11 +115,12 @@ class ChangePasswordView(APIView):
 
 
 class ImpersonationView(generics.ListAPIView):
-    """Admin yayasan masuk ke akun pengguna lain tanpa password, mis. untuk membantu atau memeriksa
-    tampilan guru/siswa. GET = akun yang bisa dimasuki (semua sekolah), POST {user} = token akun itu.
+    """Masuk ke akun pengguna lain tanpa password, mis. untuk membantu atau memeriksa tampilan guru/siswa.
+    GET = akun yang bisa dimasuki, POST {user} = token akun itu. Super Admin: semua sekolah. Pemegang fitur di Hak
+    Akses: guru & siswa sekolah yang dibuka (access.services.impersonation_targets).
     Setiap kali masuk dicatat di ImpersonationLog."""
 
-    permission_classes = [IsFoundation]
+    permission_classes = [CanImpersonate]
     serializer_class = UserSerializer
     # classroom/tingkat/jurusan = kelas siswa (guru dan admin tidak punya kelas).
     filterset_fields = {
@@ -132,19 +134,16 @@ class ImpersonationView(generics.ListAPIView):
 
     def get_queryset(self):
         # Sesama admin yayasan tidak bisa dimasuki; akun nonaktif memang tidak boleh dipakai.
-        return (
-            User.objects.filter(is_active=True)
-            .exclude(role=Role.FOUNDATION)
-            .select_related("classroom")
-            .prefetch_related("schools")
-            .distinct()
-            .order_by("full_name")
-        )
+        if self.request.user.is_foundation:
+            users = User.objects.filter(is_active=True).exclude(role=Role.FOUNDATION)
+        else:
+            users = impersonation_targets(require_school(self.request)).exclude(pk=self.request.user.pk)
+        return users.select_related("classroom").prefetch_related("schools").distinct().order_by("full_name")
 
     def post(self, request):
         # Dari akun yang sedang dimasuki tidak bisa masuk lagi ke akun lain (harus kembali dulu).
         if impersonator_id(request):
-            raise PermissionDenied("Kembali ke akun Super Admin terlebih dahulu.")
+            raise PermissionDenied("Kembali ke akun Anda terlebih dahulu.")
         try:
             target = self.get_queryset().get(pk=int(request.data.get("user")))
         except (TypeError, ValueError, User.DoesNotExist):
@@ -152,6 +151,8 @@ class ImpersonationView(generics.ListAPIView):
 
         refresh = RefreshToken.for_user(target)
         refresh[IMPERSONATOR_CLAIM] = request.user.pk
+        if not request.user.is_foundation:
+            refresh[IMPERSONATION_SCHOOL_CLAIM] = require_school(request).pk
         ImpersonationLog.objects.create(
             impersonator=request.user,
             impersonator_username=request.user.username,
@@ -169,14 +170,17 @@ class ImpersonationView(generics.ListAPIView):
 
 
 class ImpersonationClassroomsView(APIView):
-    """Pilihan kelas untuk penyaring halaman Masuk sebagai Pengguna (semua sekolah, atau ?school=<id>)."""
+    """Pilihan kelas untuk penyaring halaman Masuk sebagai Pengguna (Super Admin: semua sekolah, atau
+    ?school=<id>; lainnya: sekolah yang dibuka)."""
 
-    permission_classes = [IsFoundation]
+    permission_classes = [CanImpersonate]
 
     def get(self, request):
         classrooms = Classroom.objects.select_related("school").order_by(
             "school__name", "-academic_year", "grade", "name"
         )
+        if not request.user.is_foundation:
+            classrooms = classrooms.filter(school=require_school(request))
         school = request.query_params.get("school")
         if school:
             if not school.isdigit():

@@ -22,7 +22,9 @@ def schools_for(user):
         return School.objects.none()
     if user.is_foundation:
         return School.objects.filter(is_active=True)
-    return user.schools.filter(is_active=True)
+    schools = user.schools.filter(is_active=True)
+    # Sesi "masuk sebagai" oleh selain Super Admin tidak boleh sampai ke sekolah lain milik akun itu.
+    return schools.filter(pk=user.locked_school_id) if user.locked_school_id else schools
 
 
 def school_from_code(request):

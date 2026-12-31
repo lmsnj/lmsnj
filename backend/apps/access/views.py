@@ -9,7 +9,7 @@ from apps.monitoring.models import LeadershipAccess
 from apps.schools.context import active_school, require_school
 
 from .models import POSITION_CHOICES, SCHOOL_ADMIN, AccessChange, AccessGrant
-from .modules import CODES, MODULES
+from .modules import CODES, MODULES, is_full_access
 from .services import codes_of, modules_for, save_grant
 
 HISTORY_LIMIT = 30
@@ -22,8 +22,10 @@ class MyAccessView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        codes = modules_for(request.user, active_school(request))
-        return Response({"modules": codes, "is_full": len(codes) == len(CODES)})
+        # Akun yang sedang dimasuki orang lain (bukan Super Admin) tidak punya Mode Admin.
+        locked = request.user.locked_school_id
+        codes = [] if locked else modules_for(request.user, active_school(request))
+        return Response({"modules": codes, "is_full": is_full_access(codes)})
 
 
 class GrantSerializer(serializers.Serializer):
@@ -67,7 +69,14 @@ class AccessMatrixView(APIView):
         return Response(
             {
                 "modules": [
-                    {"code": m.code, "label": m.label, "info": m.info, "group": m.group} for m in MODULES
+                    {
+                        "code": m.code,
+                        "label": m.label,
+                        "info": m.info,
+                        "group": m.group,
+                        "explicit": m.explicit,
+                    }
+                    for m in MODULES
                 ],
                 "positions": [
                     {

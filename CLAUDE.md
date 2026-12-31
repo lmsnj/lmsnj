@@ -180,6 +180,9 @@ Pola yang wajib dipakai ulang:
   `user.base_role` = asli, `user.acting`, `user.modules` (null = tidak dibatasi). Monitoring & obrolan selalu memakai peran asli.
   Admin sekolah: kolom `position="admin"` (tanpa baris = semua fitur) + akunnya; alamat fitur yang tidak dicentang ditolak 403 di
   autentikasi (`closed_for_admin`; `SHARED_READS` = yang tetap dibaca semua akun), Super Admin tidak pernah dibatasi.
+  Fitur sensitif = `Module(explicit=True)` (`masuk_sebagai`): tidak ikut `is_full` / kolom Admin bawaan, harus dicentang; frontend
+  `user.can_impersonate`. Pemegangnya hanya bisa memasuki `services.impersonation_targets` (guru & siswa sekolah itu, bukan pimpinan /
+  pemegang hak akses); token berklaim `impersonation_school` = terkunci di sekolah itu, tanpa Mode Admin, 401 begitu hak dicabut.
 - **Kartu akun** (cetak & WhatsApp; `apps/accounts/cards.py`, `components/AccountList.jsx`,
   `hooks/useAccountCards.js`, `utils/accountCards.js`): password tersimpan sebagai hash, jadi password LAMA
   tidak pernah bisa ditampilkan — kartu hanya berisi password jika password dibuat ulang. `POST

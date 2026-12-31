@@ -14,7 +14,7 @@ import LeadershipPanel from './LeadershipPanel'
 import useAuth from '../../hooks/useAuth'
 import useFetch from '../../hooks/useFetch'
 import { useTabs } from '../../hooks/useTabs'
-import { groupModules, toggleModule } from '../../utils/access'
+import { groupModules, toggleFull, toggleModule } from '../../utils/access'
 import { ALL, toOptions } from '../../utils/academic'
 import { ROLES } from '../../utils/constants'
 import { getErrorMessage } from '../../utils/errors'
@@ -41,7 +41,6 @@ const FIXED_ROWS = [
     label: 'Khusus Super Admin',
     rows: [
       ['Daftar Sekolah & saklar fitur', 'Tambah sekolah, nyalakan fitur', true, false, false],
-      ['Masuk sebagai Pengguna', 'Membuka akun orang lain', true, false, false],
       ['Hak Akses', 'Halaman ini', true, false, false],
     ],
   },
@@ -92,7 +91,6 @@ const sameAccess = (a, b) => a.is_full === b.is_full && a.modules.join() === b.m
 // Tabel ceklis: baris = fitur, kolom = Super Admin (selalu semua), Admin, jabatan, dan Semua Guru.
 function PositionTable({ data, onSave, saving }) {
   const [edits, setEdits] = useState({}) // { kode jabatan: { modules, is_full } }
-  const codes = data.modules.map((module) => module.code)
   const columns = data.positions.map((position) => ({
     ...position,
     ...edits[position.code],
@@ -150,7 +148,7 @@ function PositionTable({ data, onSave, saving }) {
             <tr>
               <FeatureName
                 label="Semua fitur admin"
-                info="Semua fitur di bawah, termasuk fitur baru nanti"
+                info="Termasuk fitur baru nanti, kecuali Masuk sebagai Pengguna"
               />
               <td>
                 <Fixed on />
@@ -162,10 +160,7 @@ function PositionTable({ data, onSave, saving }) {
                     aria-label={`Semua fitur admin untuk ${column.label}`}
                     checked={column.is_full}
                     onChange={(event) =>
-                      edit(column.code, {
-                        is_full: event.target.checked,
-                        modules: event.target.checked ? codes : [],
-                      })
+                      edit(column.code, toggleFull(column, event.target.checked, data.modules))
                     }
                     className={checkboxClass}
                   />
@@ -188,7 +183,7 @@ function PositionTable({ data, onSave, saving }) {
                           aria-label={`${module.label} untuk ${column.label}`}
                           checked={column.modules.includes(module.code)}
                           onChange={() =>
-                            edit(column.code, toggleModule(column, module.code, codes))
+                            edit(column.code, toggleModule(column, module, data.modules))
                           }
                           className={checkboxClass}
                         />
@@ -235,8 +230,9 @@ function PositionTable({ data, onSave, saving }) {
         </div>
       )}
       <p className="mt-3 text-sm text-slate-500">
-        Monitoring Guru dan surat teguran punya aturan sendiri: Pengaturan Pembelajaran, tab
-        Monitoring.
+        Masuk sebagai Pengguna harus dicentang sendiri. Pemegangnya bisa melihat dan mengubah isi
+        akun guru & siswa, jadi berikan hanya kepada orang yang dipercaya. Monitoring Guru dan surat
+        teguran punya aturan sendiri: Pengaturan Pembelajaran, tab Monitoring.
       </p>
     </>
   )
@@ -245,7 +241,6 @@ function PositionTable({ data, onSave, saving }) {
 // Ceklis satu akun guru / admin. `grant` = yang tersimpan (kosong untuk akun yang baru dipilih).
 function AccountEditor({ grant, modules, onSave, onRemove, saving }) {
   const [draft, setDraft] = useState({ modules: grant.modules, is_full: grant.is_full })
-  const codes = modules.map((module) => module.code)
   const dirty = !sameAccess(draft, grant)
 
   return (
@@ -261,12 +256,7 @@ function AccountEditor({ grant, modules, onSave, onRemove, saving }) {
           <input
             type="checkbox"
             checked={draft.is_full}
-            onChange={(event) =>
-              setDraft({
-                is_full: event.target.checked,
-                modules: event.target.checked ? codes : [],
-              })
-            }
+            onChange={(event) => setDraft(toggleFull(draft, event.target.checked, modules))}
             className={checkboxClass}
           />
           Semua fitur admin
@@ -282,7 +272,7 @@ function AccountEditor({ grant, modules, onSave, onRemove, saving }) {
             <input
               type="checkbox"
               checked={draft.modules.includes(module.code)}
-              onChange={() => setDraft(toggleModule(draft, module.code, codes))}
+              onChange={() => setDraft(toggleModule(draft, module, modules))}
               className={checkboxClass}
             />
             {module.label}

@@ -136,8 +136,14 @@ Guru bisa memakai fitur admin tanpa akun kedua. Buka sekolahnya, lalu **Pengatur
 
 Kolom **Admin** awalnya tercentang semua. Hapus centang fitur yang tidak boleh dibuka admin sekolah itu, lalu tekan **Simpan**. Jika satu admin perlu fitur lebih, tambahkan lewat tab **Per Akun**.
 
+### Meminjamkan Masuk sebagai Pengguna
+
+**Masuk sebagai Pengguna** punya centang sendiri dan tidak ikut **Semua fitur admin**. Pemegangnya bisa membuka akun guru dan siswa sekolah itu tanpa password. Akun admin, pimpinan, dan pemegang hak akses tidak bisa dimasuki.
+
+> Berikan hanya kepada orang yang dipercaya. Ia bisa membaca obrolan dan mengubah isi akun yang dimasuki.
+
 ### Menggabungkan dan mencabut hak
 
 Hak dari jabatan dan dari akun digabung. Untuk menariknya kembali, hapus centangnya atau tekan **Cabut**; hak itu langsung tidak berlaku.
 
-> Guru di Mode Admin dan admin yang dibatasi tidak bisa membuat akun admin, memberi jabatan, atau mengubah akun admin dan akun lain yang punya hak akses. Daftar Sekolah, saklar fitur, dan Masuk sebagai Pengguna tetap khusus Super Admin.
+> Guru di Mode Admin dan admin yang dibatasi tidak bisa membuat akun admin, memberi jabatan, atau mengubah akun admin dan akun lain yang punya hak akses. Daftar Sekolah dan saklar fitur tetap khusus Super Admin.

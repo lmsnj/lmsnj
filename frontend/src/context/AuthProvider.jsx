@@ -78,6 +78,7 @@ export default function AuthProvider({ children }) {
     async (username, password) => {
       const data = await authApi.login(username, password)
       selectMode(null)
+      impersonatorStore.clear() // sisa sesi "masuk sebagai" yang terputus
       tokenStore.set(data)
       setSchoolState(await loadSchools(data.user))
       setUser(data.user)
@@ -105,11 +106,15 @@ export default function AuthProvider({ children }) {
     setUser(null)
   }, [selectMode])
 
-  // Admin yayasan masuk ke akun lain. Sesinya sendiri disimpan dulu agar bisa kembali.
+  // Masuk ke akun lain (Super Admin / pemegang fiturnya). Sesinya sendiri disimpan dulu agar bisa kembali.
   const impersonate = useCallback(
     async (userId) => {
       const data = await authApi.impersonate(userId)
-      impersonatorStore.set({ refresh: tokenStore.getRefresh(), school: schoolStore.get() })
+      impersonatorStore.set({
+        refresh: tokenStore.getRefresh(),
+        school: schoolStore.get(),
+        mode: modeStore.get(),
+      })
       tokenStore.set(data)
       schoolStore.clear()
       selectMode(null)
@@ -137,7 +142,10 @@ export default function AuthProvider({ children }) {
       else schoolStore.clear()
       await refreshAccessToken()
       const me = await authApi.me()
-      setSchoolState(await loadSchools(me))
+      const state = await loadSchools(me)
+      // Guru yang tadi di Mode Admin kembali ke Mode Admin.
+      if (state.access?.modules.length) selectMode(saved.mode ?? null)
+      setSchoolState(state)
       setUser(me)
       return me
     } catch {

@@ -87,7 +87,10 @@ export default function DashboardLayout() {
     path: location.pathname,
   })
   const nav = filterNavByModules(
-    filterNavByFeatures(navigationFor(user.role, school), features, access),
+    filterNavByFeatures(navigationFor(user.role, school), features, {
+      ...access,
+      impersonate: user.can_impersonate,
+    }),
     user.modules,
   )
   // Pesan obrolan baru: badge menu, isi lonceng, dan pemberitahuan melayang. Di Ruang Obrolan

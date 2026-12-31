@@ -70,6 +70,9 @@ class User(AbstractUser):
     base_role = None
     # Hanya punya sebagian hak admin (Mode Admin, atau admin yang dibatasi): tidak boleh mengubah akun ber-hak lebih.
     limited_access = False
+    # Diisi autentikasi (apps/access): fitur admin akun ini, dan sekolah yang mengunci sesi "masuk sebagai".
+    access_codes = ()
+    locked_school_id = None
 
     def act_as_admin(self):
         """Mode Admin: berlaku hanya di objek ini (satu permintaan), tidak pernah tersimpan."""

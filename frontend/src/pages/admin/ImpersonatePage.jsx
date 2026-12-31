@@ -49,11 +49,12 @@ function FilterSelect({ label, value, onChange, className = '', children }) {
 }
 
 /**
- * Admin yayasan masuk ke akun guru/siswa/admin sekolah mana pun tanpa password, untuk membantu
- * atau memeriksa tampilan mereka. Kembali lewat pita kuning di atas (tanpa login ulang).
+ * Masuk ke akun lain tanpa password, untuk membantu atau memeriksa tampilannya. Super Admin: semua sekolah;
+ * pemegang fitur di Hak Akses: guru & siswa sekolah yang dibuka (disaring backend). Kembali lewat pita kuning di atas (tanpa login ulang).
  */
 export default function ImpersonatePage() {
-  const { schools, impersonate } = useAuth()
+  const { user: me, school, schools, impersonate } = useAuth()
+  const everySchool = me.role === ROLES.FOUNDATION
   const navigate = useNavigate()
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
@@ -100,7 +101,7 @@ export default function ImpersonatePage() {
   )
   const classLabel = (c) =>
     nameCount[c.name] > 1
-      ? `${c.name} · ${c.academic_year}${filters.schools ? '' : ` · ${c.school_name}`}`
+      ? `${c.name} · ${c.academic_year}${filters.schools || !everySchool ? '' : ` · ${c.school_name}`}`
       : c.name
   const filtered = Object.entries(filters).some(
     ([key, value]) => value && value !== EMPTY_FILTERS[key],
@@ -133,9 +134,10 @@ export default function ImpersonatePage() {
           Masuk sebagai Pengguna
         </h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-500">
-          Buka akun admin sekolah, guru, atau siswa tanpa password untuk membantu atau memeriksa
-          tampilannya. Selama di akun itu tampil pita kuning dengan tombol untuk kembali ke akun
-          Anda. Setiap kali masuk dicatat.
+          Buka akun{' '}
+          {everySchool ? 'admin sekolah, guru, atau siswa' : `guru atau siswa ${school.name}`} tanpa
+          password untuk membantu atau memeriksa tampilannya. Selama di akun itu tampil pita kuning
+          dengan tombol untuk kembali ke akun Anda. Setiap kali masuk dicatat.
         </p>
       </div>
 
@@ -164,25 +166,27 @@ export default function ImpersonatePage() {
             })
           }
         >
-          {ROLE_OPTIONS.map((option) => (
+          {ROLE_OPTIONS.filter((o) => everySchool || o.value !== ROLES.ADMIN).map((option) => (
             <option key={option.value} value={option.value}>
               {option.value ? option.label : 'Semua peran'}
             </option>
           ))}
         </FilterSelect>
-        <FilterSelect
-          label="Sekolah"
-          value={filters.schools}
-          className="lg:col-span-2"
-          onChange={(value) => change({ schools: value, classroom: '', grade: '', major: '' })}
-        >
-          <option value="">Semua sekolah</option>
-          {schools.map((school) => (
-            <option key={school.id} value={school.id}>
-              {school.name}
-            </option>
-          ))}
-        </FilterSelect>
+        {everySchool && (
+          <FilterSelect
+            label="Sekolah"
+            value={filters.schools}
+            className="lg:col-span-2"
+            onChange={(value) => change({ schools: value, classroom: '', grade: '', major: '' })}
+          >
+            <option value="">Semua sekolah</option>
+            {schools.map((school) => (
+              <option key={school.id} value={school.id}>
+                {school.name}
+              </option>
+            ))}
+          </FilterSelect>
+        )}
         <FilterSelect
           label="Tingkat"
           value={filters.grade}

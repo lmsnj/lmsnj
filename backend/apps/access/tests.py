@@ -8,7 +8,7 @@ from apps.monitoring.models import LeadershipAccess, Position
 from apps.schools.models import Level, School
 
 from .models import AccessChange, AccessGrant
-from .modules import CODES
+from .modules import CODES, FULL_CODES
 from .services import modules_for
 
 PASSWORD = "Rahasia#2026"
@@ -122,7 +122,7 @@ class AccessTests(APITestCase):
     # --- Admin yang dibatasi ---
 
     def test_admin_has_everything_until_restricted(self):
-        self.assertEqual(modules_for(self.admin, self.school), CODES)
+        self.assertEqual(modules_for(self.admin, self.school), FULL_CODES)
         admin_column = self.save(user=self.teacher.pk, modules=[]).data["positions"][0]
         self.assertEqual((admin_column["code"], admin_column["is_full"]), ("admin", True))
         self.assertEqual(
@@ -185,6 +185,78 @@ class AccessTests(APITestCase):
         self.assertEqual(call("post", "monitoring/leaders/", data=leader), 403)
         self.assertEqual(call("put", "access/", data={"position": "admin", "is_full": True}), 403)
         self.assertEqual(call("post", f"users/{self.student.pk}/reset-password/", data={}), 200)
+
+    # --- Masuk sebagai Pengguna ---
+
+    def enter(self, target, user=None, **kw):
+        return self.call("post", "auth/impersonate/", user=user, data={"user": target.pk}, **kw)
+
+    def inside(self, method, path, token, school=None, mode="admin", data=None):
+        headers = {"Authorization": f"Bearer {token}", "X-Mode": mode}
+        if school:
+            headers["X-School"] = str(school.pk)
+        return getattr(self.client, method)(f"/api/{path}", data, format="json", headers=headers)
+
+    def test_impersonate_is_never_part_of_full_access(self):
+        self.assertEqual(self.enter(self.student, user=self.admin).status_code, 403)
+        self.save(position="admin", is_full=True)
+        self.save(user=self.teacher.pk, is_full=True)
+        for user in (self.admin, self.teacher):
+            self.assertEqual(self.enter(self.student, user=user).status_code, 403)
+            self.assertEqual(self.call("get", "auth/impersonate/", user=user).status_code, 403)
+            self.assertEqual(self.call("get", "auth/impersonate/classrooms/", user=user).status_code, 403)
+
+    def test_impersonate_ticked_next_to_full_access(self):
+        res = self.save(position="admin", is_full=True, modules=["masuk_sebagai"])
+        self.assertEqual(
+            (res.data["positions"][0]["is_full"], res.data["positions"][0]["modules"]), (True, CODES)
+        )
+        self.assertEqual(
+            AccessChange.objects.first().description, "Semua fitur admin, Masuk sebagai Pengguna"
+        )
+        self.assertTrue(self.call("get", "access/me/", user=self.admin).data["is_full"])
+        self.assertEqual(self.enter(self.student, user=self.admin).status_code, 200)
+        self.assertEqual(self.call("get", "users/", user=self.admin).status_code, 200)
+
+    def test_impersonate_needs_admin_mode_and_only_offers_safe_accounts(self):
+        self.save(user=self.teacher.pk, modules=["masuk_sebagai"])
+        leader, granted, outsider, inactive = (
+            self.make(name, Role.TEACHER) for name in ("kepsek", "operator", "luar", "lama")
+        )
+        LeadershipAccess.objects.create(school=self.school, user=leader, position="kepala_sekolah")
+        self.grant("kelas", user=granted)
+        outsider.schools.set([self.other_school])
+        User.objects.filter(pk=inactive.pk).update(is_active=False)
+        self.assertEqual(self.enter(self.student, mode=None).status_code, 403)
+        rows = self.call("get", "auth/impersonate/").data["results"]
+        self.assertEqual({row["username"] for row in rows}, {"guru2", "siswa1"})
+        for target in (self.boss, self.admin, self.teacher, leader, granted, outsider, inactive):
+            self.assertEqual(self.enter(target).status_code, 400, target.username)
+        self.assertEqual(self.enter(self.colleague).status_code, 200)
+        Classroom.objects.create(school=self.other_school, name="VII", grade="VII", academic_year="2026/2027")
+        self.assertEqual(len(self.call("get", "auth/impersonate/classrooms/").data), 2)
+
+    def test_impersonated_session_stays_in_school_without_admin_mode(self):
+        self.save(user=self.teacher.pk, modules=["masuk_sebagai"])
+        self.save(position="guru", modules=["pembayaran"])
+        self.colleague.schools.add(self.other_school)
+        tokens = self.enter(self.colleague).data
+        tokens = self.client.post("/api/auth/refresh/", {"refresh": tokens["refresh"]}).data
+        get = lambda path, **kw: self.inside("get", path, tokens["access"], **kw)  # noqa: E731
+        self.assertEqual(get("auth/me/").data["impersonator"]["id"], self.teacher.pk)
+        self.assertEqual([row["id"] for row in get("schools/").data], [self.school.pk])
+        self.assertEqual(get("classrooms/", school=self.other_school).status_code, 403)
+        self.assertEqual(get("access/me/").data, {"modules": [], "is_full": False})
+        self.assertEqual(get(f"payments/?classroom={self.mine.pk}").status_code, 403)
+        again = self.inside("post", "auth/impersonate/", tokens["access"], data={"user": self.student.pk})
+        self.assertEqual(again.status_code, 403)
+
+    def test_impersonated_session_ends_when_access_is_revoked(self):
+        self.save(user=self.teacher.pk, modules=["masuk_sebagai"])
+        token = self.enter(self.student).data["access"]
+        self.assertEqual(self.inside("get", "auth/me/", token).status_code, 200)
+        self.save(user=self.teacher.pk, modules=["kelas"])
+        self.assertEqual(self.inside("get", "auth/me/", token).status_code, 401)
 
     # --- Tidak bisa menaikkan hak sendiri ---
 

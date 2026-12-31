@@ -170,6 +170,7 @@ const IMPERSONATE = {
   label: 'Masuk sebagai Pengguna',
   icon: LogIn,
   to: '/admin/masuk-sebagai',
+  access: 'impersonate', // Super Admin, atau dicentang di Hak Akses
   info: 'Melihat aplikasi dari akun pengguna lain',
 }
 
@@ -328,7 +329,8 @@ const adminNavigation = (foundation = false) => ({
           to: '/admin/pengaturan-pembelajaran',
           info: 'Aturan nilai, kuis, dan saklar fitur',
         },
-        ...(foundation ? [ACCESS, SCHOOL_LIST, IMPERSONATE] : []),
+        ...(foundation ? [ACCESS, SCHOOL_LIST] : []),
+        IMPERSONATE,
       ],
     },
   ],

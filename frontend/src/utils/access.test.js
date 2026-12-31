@@ -8,6 +8,7 @@ import {
   groupModules,
   moduleForPath,
   PAGE_MODULES,
+  toggleFull,
   toggleModule,
 } from './access.js'
 
@@ -23,7 +24,7 @@ test('kode fitur sama dengan backend', () => {
 test('setiap halaman sekolah di menu admin punya kode fitur', () => {
   const source = read('../layouts/navigation.js')
   const pages = [...source.matchAll(/to: '(\/admin\/[^']+)'/g)].map((match) => match[1])
-  const superAdminOnly = ['/admin/sekolah', '/admin/masuk-sebagai', '/admin/hak-akses']
+  const superAdminOnly = ['/admin/sekolah', '/admin/hak-akses']
   for (const page of pages) {
     if (!superAdminOnly.includes(page)) assert.ok(moduleForPath(page), page)
   }
@@ -84,16 +85,27 @@ test('user efektif', () => {
 })
 
 test('mencentang fitur', () => {
-  const all = ['a', 'b', 'c']
-  assert.deepEqual(toggleModule({ modules: ['c'] }, 'a', all), {
-    modules: ['a', 'c'],
-    is_full: false,
-  })
-  assert.deepEqual(toggleModule({ modules: ['a'] }, 'a', all), { modules: [], is_full: false })
-  assert.deepEqual(toggleModule({ modules: all, is_full: true }, 'b', all), {
-    modules: ['a', 'c'],
-    is_full: false,
-  })
+  const [a, b, x] = [{ code: 'a' }, { code: 'b' }, { code: 'x', explicit: true }]
+  const all = [a, b, x]
+  const result = (modules, is_full) => ({ modules, is_full })
+  assert.deepEqual(toggleModule(result(['b'], false), a, all), result(['a', 'b'], false))
+  assert.deepEqual(toggleModule(result(['a'], false), a, all), result([], false))
+  assert.deepEqual(toggleModule(result(['a', 'b'], true), b, all), result(['a'], false))
+  // Fitur sensitif berdiri sendiri: tidak melepas dan tidak ikut "Semua fitur admin".
+  assert.deepEqual(toggleModule(result(['a', 'b'], true), x, all), result(['a', 'b', 'x'], true))
+  assert.deepEqual(toggleFull(result([], false), true, all), result(['a', 'b'], true))
+  assert.deepEqual(toggleFull(result(['a', 'b', 'x'], true), false, all), result(['x'], false))
+})
+
+test('masuk sebagai pengguna harus dicentang', () => {
+  const can = (role, modules, mode, is_full = false) =>
+    effectiveUser({ role }, modules && { modules, is_full }, mode).can_impersonate
+  assert.equal(can('foundation', null, null), true)
+  assert.equal(can('admin', null, null), false)
+  assert.equal(can('admin', ['kelas'], null, true), false)
+  assert.equal(can('admin', ['masuk_sebagai'], null, true), true)
+  assert.equal(can('teacher', ['masuk_sebagai'], null), false)
+  assert.equal(can('teacher', ['masuk_sebagai'], 'admin'), true)
 })
 
 test('kelompok fitur', () => {

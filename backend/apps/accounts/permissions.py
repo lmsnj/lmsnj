@@ -25,6 +25,18 @@ class IsFoundation(HasRole):
     message = "Hanya Super Admin yang dapat melakukan ini."
 
 
+class CanImpersonate(BasePermission):
+    """Super Admin, atau admin / guru ber-Mode Admin yang fiturnya dicentang di Hak Akses."""
+
+    message = "Anda tidak memiliki akses ke fitur ini."
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        return user.is_foundation or (user.is_admin_role and "masuk_sebagai" in user.access_codes)
+
+
 class IsTeacher(HasRole):
     allowed_roles = (Role.TEACHER,)
 

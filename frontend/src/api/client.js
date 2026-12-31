@@ -50,8 +50,8 @@ export const modeStore = {
   },
 }
 
-// Sesi admin yayasan yang disimpan sementara selama ia "masuk sebagai" pengguna lain:
-// { refresh, school }. Dipakai untuk kembali ke akunnya tanpa login ulang.
+// Sesi asli yang disimpan sementara selama ia "masuk sebagai" pengguna lain:
+// { refresh, school, mode }. Dipakai untuk kembali ke akunnya tanpa login ulang.
 export const impersonatorStore = {
   get() {
     try {

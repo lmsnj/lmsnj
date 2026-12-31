@@ -3,6 +3,7 @@
 /** Halaman admin -> kode fitur di Hak Akses. Kode wajib sama dengan backend apps/access/modules.py. */
 export const PAGE_MODULES = {
   '/admin/pengguna': 'pengguna',
+  '/admin/masuk-sebagai': 'masuk_sebagai',
   '/admin/kelas': 'kelas',
   '/admin/pengampu': 'kelas',
   '/admin/mapel': 'mapel',
@@ -53,7 +54,8 @@ export function filterNavByModules(nav, modules) {
 /**
  * User yang dipakai seluruh aplikasi. Di Mode Admin `role` menjadi admin; `acting` = true dan `modules` = fitur
  * yang boleh dibuka (null = semua). Admin yang dibatasi Super Admin juga punya `modules`. `limited` = hak
- * adminnya tidak penuh, jadi tidak boleh membuat admin atau memberi jabatan. Peran asli tetap ada di `base_role`.
+ * adminnya tidak penuh, jadi tidak boleh membuat admin atau memberi jabatan. `can_impersonate` terpisah karena
+ * Masuk sebagai Pengguna tidak ikut "Semua fitur admin". Peran asli tetap ada di `base_role`.
  */
 export function effectiveUser(user, access, mode) {
   if (!user) return null
@@ -69,16 +71,27 @@ export function effectiveUser(user, access, mode) {
     acting,
     modules,
     limited: acting || Boolean(modules),
+    can_impersonate:
+      user.role === 'foundation' || Boolean(isAdmin && access?.modules.includes('masuk_sebagai')),
   }
 }
 
-/** Centang / lepas satu fitur. Dari "sama dengan admin" menjadi semua fitur kecuali yang dilepas. */
-export function toggleModule(grant, code, allCodes) {
-  const current = grant.is_full ? allCodes : grant.modules
-  const modules = current.includes(code)
-    ? current.filter((item) => item !== code)
-    : allCodes.filter((item) => item === code || current.includes(item))
-  return { modules, is_full: false }
+/** Centang / lepas satu fitur. Fitur `explicit` tidak memengaruhi "Semua fitur admin". */
+export function toggleModule(grant, module, all) {
+  const { code } = module
+  const checked = grant.modules.includes(code)
+  const modules = all
+    .map((item) => item.code)
+    .filter((item) => (item === code ? !checked : grant.modules.includes(item)))
+  return { modules, is_full: Boolean(module.explicit && grant.is_full) }
+}
+
+/** Centang / lepas "Semua fitur admin"; fitur `explicit` tetap seperti semula. */
+export function toggleFull(grant, isFull, all) {
+  const modules = all
+    .filter((item) => (item.explicit ? grant.modules.includes(item.code) : isFull))
+    .map((item) => item.code)
+  return { modules, is_full: isFull }
 }
 
 /** Fitur dikelompokkan menurut `group`, urutan dari server. */

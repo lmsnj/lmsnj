@@ -18,6 +18,8 @@ class Module:
     paths: tuple  # semua method
     reads: tuple = ()  # hanya membaca: data pendukung halaman itu (mis. pilihan guru)
     group: str = ""
+    # Sensitif: tidak ikut "Semua fitur admin" maupun kolom Admin bawaan, harus dicentang sendiri.
+    explicit: bool = False
 
     def allows(self, method, path):
         patterns = self.paths + (self.reads if method in SAFE_METHODS else ())
@@ -39,6 +41,14 @@ MODULES = [
         "Akun guru & siswa, impor Excel, reset password, kartu akun (akun admin hanya bisa diubah admin berfitur penuh)",
         (r"users/",),
         group=DATA,
+    ),
+    Module(
+        "masuk_sebagai",
+        "Masuk sebagai Pengguna",
+        "Membuka akun guru & siswa sekolah ini tanpa password (bukan akun admin, pimpinan, atau pemegang hak akses)",
+        (r"auth/impersonate/",),
+        group=DATA,
+        explicit=True,
     ),
     Module(
         "kelas",
@@ -138,6 +148,14 @@ MODULES = [
     ),
 ]
 CODES = [module.code for module in MODULES]
+EXPLICIT_CODES = [module.code for module in MODULES if module.explicit]
+FULL_CODES = [code for code in CODES if code not in EXPLICIT_CODES]
+
+
+def is_full_access(codes):
+    """Sama dengan admin penuh? Fitur sensitif tidak dihitung."""
+    return set(FULL_CODES) <= set(codes)
+
 
 # Dibaca hampir semua halaman admin; hanya data dasar sekolah.
 COMMON_READS = (r"classrooms/", r"subjects/", r"teaching-assignments/", r"dashboard/$", r"dashboard/live/$")
@@ -165,7 +183,7 @@ def closed_for_admin(codes, method, path):
     def matches(patterns):
         return any(re.match(pattern, path) for pattern in patterns)
 
-    if len(codes) == len(CODES):
+    if is_full_access(codes):
         return False
     if matches(FULL_ADMIN_ONLY):
         return True
