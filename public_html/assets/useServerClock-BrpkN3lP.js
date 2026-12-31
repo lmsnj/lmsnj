@@ -1,0 +1,1 @@
+import{o as e,r as t}from"./jsx-runtime-4SRsSD1t.js";var n=e(t(),1);function r(e=0){let[t,r]=(0,n.useState)(()=>Date.now());return(0,n.useEffect)(()=>{let e=setInterval(()=>r(Date.now()),1e3);return()=>clearInterval(e)},[]),t+e}export{r as t};
