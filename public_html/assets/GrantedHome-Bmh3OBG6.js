@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-4SRsSD1t.js";import{t}from"./HomeTop-BrlGBNHG.js";var n=e();function r(){return(0,n.jsx)(t,{})}export{r as default};

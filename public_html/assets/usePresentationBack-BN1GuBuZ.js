@@ -1,1 +1,0 @@
-import{Fn as e,Pn as t,cn as n,gn as r}from"./index-CJkvZMtz.js";function i(){let i=e(),a=t(),{user:o}=n();return()=>a.key==="default"?i(r[o.role]):i(-1)}export{i as t};
