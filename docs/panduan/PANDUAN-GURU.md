@@ -44,6 +44,14 @@ Menu: **Mengajar**, lalu **Ruang Kelas**. Setiap kartu adalah satu mapel di satu
 
 ![Tambah materi](../../frontend/public/panduan/gambar/guru-tambah-materi.jpg)
 
+### Memasang media interaktif ke kelas
+
+Menekan **Terbitkan** di Studio belum membuat media terlihat siswa. Media harus dipasang ke kelas dulu.
+
+1. Buka menu **Media Interaktif**, lalu tekan **Pasang ke Kelas** di kartu medianya.
+2. Periksa judulnya, lalu centang kelas yang akan memakainya.
+3. Tekan **Pasang**. Siswa menemukannya di menu **Media Interaktif** dan di mapelnya.
+
 ### Materi terbuka berurutan
 
 Siswa membuka materi dari atas ke bawah. Materi berikutnya terbuka setelah syarat materi sebelumnya terpenuhi, misalnya capaian sudah dicentang dan cerita reflektif sudah ditulis. Syarat ini diatur di formulir materi.

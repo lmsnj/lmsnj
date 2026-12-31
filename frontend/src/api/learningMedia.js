@@ -24,6 +24,9 @@ export const learningMediaApi = {
       .then((res) => res.data)
   },
   removeAsset: (assetId) => api.delete(`/media-assets/${assetId}/`),
+  // Guru: kelas-mapelnya + keadaan media di sana; pasang di beberapa kelas sekaligus.
+  attachTargets: (id) => api.get(`/learning-media/${id}/attach/`).then((res) => res.data),
+  attach: (id, data) => api.post(`/learning-media/${id}/attach/`, data).then((res) => res.data),
   // Super Admin: media terbit satu sekolah, dan menyalinnya ke Pustaka ({ school, media, schools }).
   schoolMedia: (school) =>
     api.get('/learning-media/school-media/', { params: { school } }).then((res) => res.data),

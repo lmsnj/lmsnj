@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from apps.accounts.models import Role
-from apps.accounts.permissions import IsAdminOrTeacher, IsFoundation
+from apps.accounts.permissions import IsAdminOrTeacher, IsFoundation, IsTeacher
 from apps.accounts.views import impersonator_id
 from apps.common.excel import template_response
 from apps.common.files import file_response
@@ -25,12 +25,14 @@ from apps.schools.models import School
 
 from . import assets as media_assets
 from . import library, reports, schema, services
+from .attach import attach_media, attach_targets
 from .importers import excel as excel_import
 from .importers.service import run_import
 from .models import InteractiveMedia, InteractiveMediaAsset, InteractiveMediaShare, InteractiveMediaVersion
 from .selectors import can_edit, library_for, media_for
 from .serializers import (
     AnswerSerializer,
+    AttachSerializer,
     ImportSerializer,
     MediaListSerializer,
     MediaSerializer,
@@ -322,6 +324,17 @@ class LearningMediaViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 [InteractiveMediaShare(media=media, school_id=school_id) for school_id in ids - existing]
             )
         return Response({"schools": sorted(media.shares.values_list("school_id", flat=True))})
+
+    @action(detail=True, methods=["get", "post"], permission_classes=[IsTeacher])
+    def attach(self, request, pk=None):
+        """GET: kelas-mapel guru + keadaan media ini di sana. POST: pasang (terbitkan) di kelas terpilih."""
+        media, school = self.get_object(), active_school(request)
+        if request.method == "GET":
+            return Response(attach_targets(request.user, school, media))
+        serializer = AttachSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        return Response(attach_media(request, school, media, data["title"], data["teaching_assignments"]))
 
     @action(detail=False, url_path="school-media", permission_classes=[IsFoundation])
     def school_media(self, request):

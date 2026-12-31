@@ -7,6 +7,7 @@ import {
   Pencil,
   Plus,
   School,
+  Send,
   Share2,
   Sparkles,
   Trash2,
@@ -18,6 +19,7 @@ import { learningMediaApi } from '../api/learningMedia'
 import { schoolsApi } from '../api/schools'
 import AdminCard, { CardGrid } from '../components/AdminCard'
 import Alert from '../components/Alert'
+import AttachMediaModal from '../components/AttachMediaModal'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
 import DeleteDialog from '../components/DeleteDialog'
@@ -207,6 +209,7 @@ export default function MediaLibraryPage() {
   const [deleting, setDeleting] = useState(null)
   const [sharing, setSharing] = useState(null)
   const [taking, setTaking] = useState(false)
+  const [attaching, setAttaching] = useState(null)
   const [message, setMessage] = useState('')
   const [notice, setNotice] = useState('')
   const params = { ...ALL, ...(tab === 'library' ? { library: 1 } : {}) }
@@ -292,7 +295,12 @@ export default function MediaLibraryPage() {
               }
               meta={[
                 { icon: Layers, content: `${media.station_count} stasiun` },
-                { icon: BookOpen, content: `Dipakai di ${media.material_count} materi` },
+                !media.is_library && {
+                  icon: BookOpen,
+                  content: media.published_material_count
+                    ? `Terlihat siswa di ${media.published_material_count} materi`
+                    : 'Belum terlihat siswa: belum dipasang ke kelas',
+                },
                 media.origin_label
                   ? { icon: School, content: `Karya ${media.origin_label}` }
                   : media.created_by_name && {
@@ -302,6 +310,11 @@ export default function MediaLibraryPage() {
               ]}
               actions={
                 <>
+                  {user.role === ROLES.TEACHER && media.latest_version && !media.is_library && (
+                    <Button size="sm" variant="ghost" onClick={() => setAttaching(media)}>
+                      <Send className="size-4" aria-hidden="true" /> Pasang ke Kelas
+                    </Button>
+                  )}
                   {media.can_edit && (
                     <Button
                       size="sm"
@@ -341,6 +354,13 @@ export default function MediaLibraryPage() {
           withSubject={!platform}
           onClose={() => setCreating(false)}
           onCreated={(created) => navigate(`${base}/${created.id}`)}
+        />
+      )}
+      {attaching && (
+        <AttachMediaModal
+          media={attaching}
+          onClose={() => setAttaching(null)}
+          onAttached={reload}
         />
       )}
       {taking && (

@@ -1,8 +1,19 @@
-import { ArrowLeft, Eye, FileUp, History, Laptop, Rocket, Save, Smartphone } from 'lucide-react'
+import {
+  ArrowLeft,
+  Eye,
+  FileUp,
+  History,
+  Laptop,
+  Rocket,
+  Save,
+  Send,
+  Smartphone,
+} from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useBlocker, useParams } from 'react-router-dom'
 import { learningMediaApi, previewPlayApi } from '../api/learningMedia'
 import Alert from '../components/Alert'
+import AttachMediaModal from '../components/AttachMediaModal'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
 import Modal from '../components/Modal'
@@ -17,7 +28,7 @@ import { MediaSettingsEditor, PartEditor, StationEditor, StepEditor } from '../m
 import { draftStats, getAt, updateAt } from '../mpi/studio'
 import ImportMediaModal from '../mpi/studio/ImportMediaModal'
 import Outline from '../mpi/studio/Outline'
-import { ROLE_HOME } from '../utils/constants'
+import { ROLE_HOME, ROLES } from '../utils/constants'
 import { getErrorMessage } from '../utils/errors'
 import { formatDate } from '../utils/media'
 
@@ -243,7 +254,10 @@ export default function MediaStudioPage() {
     try {
       const version = await learningMediaApi.publish(id, note)
       setDialog(null)
-      setNotice(`Versi ${version.number} terbit. Siswa langsung melihat isi terbaru.`)
+      setNotice(
+        `Versi ${version.number} terbit.` +
+          (media.published_material_count ? ' Siswa langsung melihat isi terbaru.' : ''),
+      )
       reload()
     } catch (error) {
       setDialog(null)
@@ -286,6 +300,7 @@ export default function MediaStudioPage() {
   const stats = draftStats(draft)
   const allStations = draft.parts.flatMap((part) => part.stations)
   const version = media.latest_version
+  const isTeacher = user.role === ROLES.TEACHER
   // Media baru (belum terbit, paling banyak berisi stasiun contoh): tawarkan impor bahan.
   const starter = !version && stats.stations <= 1
 
@@ -374,6 +389,21 @@ export default function MediaStudioPage() {
       </div>
 
       {notice && <Alert type="success">{notice}</Alert>}
+      {version && !media.is_library && media.published_material_count === 0 && (
+        <Alert type="warning">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="min-w-0 flex-1">
+              <strong>Siswa belum bisa melihat media ini</strong> karena belum dipasang ke kelas.
+              {!isTeacher && ' Guru yang mengajar memasangnya lewat tombol “Pasang ke Kelas”.'}
+            </p>
+            {isTeacher && (
+              <Button size="sm" onClick={() => setDialog('attach')}>
+                <Send className="size-4" aria-hidden="true" /> Pasang ke Kelas
+              </Button>
+            )}
+          </div>
+        </Alert>
+      )}
       {errors.length > 0 && (
         <Alert type="error">
           <p className="font-semibold">Perbaiki dulu bagian berikut:</p>
@@ -407,6 +437,9 @@ export default function MediaStudioPage() {
       </div>
 
       {preview && <PreviewModal media={media} data={preview} onClose={() => setPreview(null)} />}
+      {dialog === 'attach' && (
+        <AttachMediaModal media={media} onClose={() => setDialog(null)} onAttached={reload} />
+      )}
       {dialog === 'publish' && <PublishModal onClose={() => setDialog(null)} onPublish={publish} />}
       {dialog === 'import' && (
         <ImportMediaModal

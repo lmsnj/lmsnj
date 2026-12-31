@@ -30,6 +30,8 @@ class MediaListSerializer(serializers.ModelSerializer):
     latest_version = serializers.SerializerMethodField()
     station_count = serializers.SerializerMethodField()
     material_count = serializers.SerializerMethodField()
+    # Materi terbit = benar-benar terlihat siswa.
+    published_material_count = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
     is_library = serializers.SerializerMethodField()
 
@@ -45,6 +47,7 @@ class MediaListSerializer(serializers.ModelSerializer):
             "latest_version",
             "station_count",
             "material_count",
+            "published_material_count",
             "can_edit",
             "is_library",
             "created_by_name",
@@ -70,6 +73,9 @@ class MediaListSerializer(serializers.ModelSerializer):
 
     def get_material_count(self, obj):
         return obj.materials.count()
+
+    def get_published_material_count(self, obj):
+        return obj.materials.filter(is_published=True).count()
 
     def get_can_edit(self, obj):
         request = self.context.get("request")
@@ -136,6 +142,13 @@ class TakeFromSchoolSerializer(serializers.Serializer):
     # Sekolah tujuan; kosong = hanya masuk Pustaka, dibagikan nanti.
     schools = serializers.PrimaryKeyRelatedField(
         queryset=School.objects.filter(is_active=True), many=True, required=False, default=list
+    )
+
+
+class AttachSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=200)
+    teaching_assignments = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), allow_empty=False, max_length=100
     )
 
 
