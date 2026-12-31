@@ -100,42 +100,66 @@ function SharesModal({ media, onClose }) {
   const current = useFetch(learningMediaApi.shares, media.id)
   const [chosen, setChosen] = useState(null)
   const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState('')
+  const [saved, setSaved] = useState('')
+  const [error, setError] = useState('')
   const selected = chosen ?? new Set(current.data?.schools ?? [])
+  const list = schools.data?.results ?? schools.data ?? []
+  const loadError = schools.error || current.error
   const toggle = (id) => {
     const next = new Set(selected)
     if (next.has(id)) next.delete(id)
     else next.add(id)
     setChosen(next)
+    // Pilihan berubah lagi = belum tersimpan.
+    setSaved('')
+    setError('')
   }
   const save = async () => {
     setSaving(true)
+    setSaved('')
+    setError('')
     try {
       await learningMediaApi.setShares(media.id, [...selected])
-      setMessage('Tersimpan.')
-    } catch (error) {
-      setMessage(getErrorMessage(error))
+      const names = list.filter((school) => selected.has(school.id)).map((school) => school.name)
+      setSaved(
+        names.length
+          ? `Berhasil disimpan. Media ini dibagikan ke ${names.join(', ')}.`
+          : 'Berhasil disimpan. Media ini tidak dibagikan ke sekolah mana pun.',
+      )
+    } catch (err) {
+      setError(`Gagal disimpan. ${getErrorMessage(err)}`)
     } finally {
       setSaving(false)
     }
   }
-  const list = schools.data?.results ?? schools.data ?? []
   return (
     <Modal
       open
       title={`Bagikan “${media.title}”`}
       onClose={onClose}
       footer={
-        <div className="flex items-center justify-end gap-3">
-          {message && <span className="text-sm text-slate-600">{message}</span>}
-          <Button onClick={save} loading={saving}>
-            Simpan
-          </Button>
-        </div>
+        saved ? (
+          <Button onClick={onClose}>Selesai</Button>
+        ) : (
+          <>
+            <Button variant="secondary" onClick={onClose}>
+              Batal
+            </Button>
+            <Button
+              onClick={save}
+              loading={saving}
+              disabled={Boolean(loadError) || schools.loading || current.loading}
+            >
+              Simpan
+            </Button>
+          </>
+        )
       }
     >
       {schools.loading || current.loading ? (
         <Spinner />
+      ) : loadError ? (
+        <Alert type="error">{loadError}</Alert>
       ) : (
         <div className="space-y-2">
           <p className="text-sm text-slate-600">
@@ -145,6 +169,7 @@ function SharesModal({ media, onClose }) {
             <label key={school.id} className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
+                disabled={saving}
                 checked={selected.has(school.id)}
                 onChange={() => toggle(school.id)}
                 className="size-4 rounded border-slate-300"
@@ -152,6 +177,8 @@ function SharesModal({ media, onClose }) {
               {school.name}
             </label>
           ))}
+          <Alert type="success">{saved}</Alert>
+          <Alert type="error">{error}</Alert>
         </div>
       )}
     </Modal>
