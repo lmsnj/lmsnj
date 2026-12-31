@@ -1,8 +1,6 @@
 import json
 from types import SimpleNamespace
 
-from django.core.files.base import ContentFile
-from django.db import transaction
 from django.db.models import Max, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -26,7 +24,7 @@ from apps.schools.context import active_school
 from apps.schools.models import School
 
 from . import assets as media_assets
-from . import reports, schema, services
+from . import library, reports, schema, services
 from .importers import excel as excel_import
 from .importers.service import run_import
 from .models import InteractiveMedia, InteractiveMediaAsset, InteractiveMediaShare, InteractiveMediaVersion
@@ -44,6 +42,7 @@ from .serializers import (
     RevealSerializer,
     SharesSerializer,
     StationActionSerializer,
+    TakeFromSchoolSerializer,
     VersionSerializer,
     media_errors,
 )
@@ -124,23 +123,9 @@ class LearningMediaViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                     ]
                 }
             )
-        compiled = schema.compile_media(source)
-        with transaction.atomic():
-            InteractiveMedia.objects.select_for_update().filter(pk=media.pk).first()
-            last = media.versions.aggregate(last=Max("number"))["last"] or 0
-            version = InteractiveMediaVersion.objects.create(
-                media=media,
-                number=last + 1,
-                source=source,
-                content=compiled["content"],
-                keys=compiled["keys"],
-                required_stations=schema.required_station_ids(source),
-                note=serializer.validated_data.get("note", ""),
-                published_by=request.user,
-            )
-            # Id yang dibuat otomatis ikut disimpan ke draf, agar progres terikat ke id yang sama.
-            media.draft = source
-            media.save(update_fields=["draft", "updated_at"])
+        version = library.publish_version(
+            media, source, request.user, serializer.validated_data.get("note", "")
+        )
         return Response(VersionSerializer(version).data, status=201)
 
     @action(detail=True)
@@ -226,32 +211,15 @@ class LearningMediaViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         draft = source.draft if can_edit(request.user, source) else (version.source if version else None)
         if draft is None:
             raise ValidationError({"detail": "Media ini belum diterbitkan."})
-        copy = InteractiveMedia.objects.create(
+        same_school = source.subject and source.subject.school_id == getattr(school, "id", None)
+        copy = library.clone_media(
+            source,
+            draft,
+            request.user,
             school=school,
-            subject=(
-                source.subject
-                if source.subject and source.subject.school_id == getattr(school, "id", None)
-                else None
-            ),
+            subject=source.subject if same_school else None,
             title=f"{source.title} (salinan)"[:200],
-            description=source.description,
-            draft=draft,
-            created_by=request.user,
         )
-        mapping = {}
-        for asset in source.assets.filter(id__in=media_assets.asset_ids(draft)):
-            with asset.file.open("rb") as handle:
-                clone = InteractiveMediaAsset(
-                    media=copy, original_filename=asset.original_filename, size=asset.size,
-                    width=asset.width, height=asset.height, created_by=request.user,
-                )  # fmt: skip
-                clone.file.save(
-                    asset.original_filename or "gambar.webp", ContentFile(handle.read()), save=True
-                )
-            mapping[asset.id] = clone.id
-        if mapping:
-            copy.draft = media_assets.remap_assets(draft, mapping)
-            copy.save(update_fields=["draft"])
         return Response(MediaSerializer(copy, context=self.get_serializer_context()).data, status=201)
 
     @action(detail=True, methods=["get", "post"], parser_classes=[MultiPartParser, FormParser])
@@ -354,6 +322,36 @@ class LearningMediaViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
                 [InteractiveMediaShare(media=media, school_id=school_id) for school_id in ids - existing]
             )
         return Response({"schools": sorted(media.shares.values_list("school_id", flat=True))})
+
+    @action(detail=False, url_path="school-media", permission_classes=[IsFoundation])
+    def school_media(self, request):
+        """Super Admin: media terbit satu sekolah (`?school=`), untuk diambil ke Pustaka."""
+        school = request.query_params.get("school", "")
+        school = get_object_or_404(School, pk=school if school.isdigit() else 0)
+        items = list(library.published_media(school).annotate(version=Max("versions__number")))
+        taken = library.in_library([item.id for item in items])
+        return Response(
+            [
+                {
+                    "id": item.id,
+                    "title": item.title,
+                    "subject_name": item.subject.name if item.subject else None,
+                    "created_by_name": item.created_by.full_name if item.created_by else None,
+                    "version": item.version,
+                    "in_library": item.id in taken,
+                }
+                for item in items
+            ]
+        )
+
+    @action(detail=False, methods=["post"], url_path="from-school", permission_classes=[IsFoundation])
+    def from_school(self, request):
+        """Super Admin: salin media sekolah ke Pustaka, sekaligus bagikan ke `schools`."""
+        serializer = TakeFromSchoolSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        created = library.take_from_school(data["school"], data["media"], data["schools"], request.user)
+        return Response({"created": [media.id for media in created]}, status=201)
 
 
 def asset_data(asset):

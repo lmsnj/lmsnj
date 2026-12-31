@@ -24,6 +24,10 @@ export const learningMediaApi = {
       .then((res) => res.data)
   },
   removeAsset: (assetId) => api.delete(`/media-assets/${assetId}/`),
+  // Super Admin: media terbit satu sekolah, dan menyalinnya ke Pustaka ({ school, media, schools }).
+  schoolMedia: (school) =>
+    api.get('/learning-media/school-media/', { params: { school } }).then((res) => res.data),
+  takeFromSchool: (data) => api.post('/learning-media/from-school/', data).then((res) => res.data),
   shares: (id) => api.get(`/learning-media/${id}/shares/`).then((res) => res.data),
   setShares: (id, schools) =>
     api.put(`/learning-media/${id}/shares/`, { schools }).then((res) => res.data),

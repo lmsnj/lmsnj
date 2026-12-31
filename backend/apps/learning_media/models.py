@@ -50,6 +50,12 @@ class InteractiveMedia(models.Model):
         null=True,
         related_name="+",
     )
+    # Media Pustaka yang diambil dari sekolah: media asalnya, dan pembuat + sekolah asal (tetap tampil
+    # walaupun media asalnya dihapus).
+    origin = models.ForeignKey(
+        "self", verbose_name="media asal", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    origin_label = models.CharField("asal", max_length=300, blank=True)
     created_at = models.DateTimeField("dibuat", auto_now_add=True)
     updated_at = models.DateTimeField("diubah", auto_now=True)
 

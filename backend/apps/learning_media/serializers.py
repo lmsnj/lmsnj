@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.academics.models import Subject
+from apps.schools.models import School
 
 from . import schema
 from .models import InteractiveMedia, InteractiveMediaVersion
@@ -47,10 +48,11 @@ class MediaListSerializer(serializers.ModelSerializer):
             "can_edit",
             "is_library",
             "created_by_name",
+            "origin_label",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["schema_version"]
+        read_only_fields = ["schema_version", "origin_label"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -124,6 +126,17 @@ class RestoreSerializer(serializers.Serializer):
 
 class SharesSerializer(serializers.Serializer):
     schools = serializers.ListField(child=serializers.IntegerField(), max_length=500)
+
+
+class TakeFromSchoolSerializer(serializers.Serializer):
+    school = serializers.PrimaryKeyRelatedField(queryset=School.objects.all())
+    media = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), allow_empty=False, max_length=50
+    )
+    # Sekolah tujuan; kosong = hanya masuk Pustaka, dibagikan nanti.
+    schools = serializers.PrimaryKeyRelatedField(
+        queryset=School.objects.filter(is_active=True), many=True, required=False, default=list
+    )
 
 
 class AnswerSerializer(serializers.Serializer):

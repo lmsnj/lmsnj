@@ -2,7 +2,7 @@ import { ROLE_HOME, ROLES } from '../../utils/constants'
 
 // Isi dibuat dari docs/panduan/*.md lewat docs/panduan/buat-pdf.mjs. Naikkan VERSION setiap kali PDF
 // dibuat ulang agar browser tidak menampilkan salinan lama.
-const VERSION = '2026-12-31e'
+const VERSION = '2026-12-31f'
 
 export const GUIDES = [
   {

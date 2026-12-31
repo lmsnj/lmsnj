@@ -102,6 +102,17 @@ Jika guru atau siswa melapor ada masalah, buka **Masuk sebagai Pengguna**, cari 
 
 ![Masuk sebagai Pengguna](../../frontend/public/panduan/gambar/super-masuk.jpg)
 
+### Membagikan media interaktif ke sekolah lain
+
+Media buatan guru tersimpan di sekolahnya. Agar bisa dipakai sekolah lain, salin dulu ke Pustaka.
+
+1. Di mode Super Admin, buka **Pustaka Media**, lalu tekan **Ambil dari Sekolah**.
+2. Pilih sekolah asal, lalu centang medianya. Hanya media yang sudah diterbitkan yang tampil.
+3. Centang sekolah tujuan, lalu tekan **Ambil Media**. Gambarnya ikut tersalin.
+4. Guru di sekolah tujuan membuka **Media Interaktif**, tab **Pustaka**, lalu menekan **Salin**.
+
+Media asli tidak berubah. Beri tahu guru pembuatnya sebelum karyanya dibagikan.
+
 ## 7. Sekolah berhenti berlangganan
 
 1. **Daftar Sekolah**, tekan **Ubah** pada sekolahnya.

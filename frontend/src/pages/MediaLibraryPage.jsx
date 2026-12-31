@@ -6,6 +6,7 @@ import {
   Library,
   Pencil,
   Plus,
+  School,
   Share2,
   Sparkles,
   Trash2,
@@ -26,6 +27,7 @@ import Modal from '../components/Modal'
 import PageHero, { HeroButton } from '../components/PageHero'
 import SelectField from '../components/SelectField'
 import Spinner from '../components/Spinner'
+import TakeFromSchoolModal from '../components/TakeFromSchoolModal'
 import TextAreaField from '../components/TextAreaField'
 import TextField from '../components/TextField'
 import useAuth from '../hooks/useAuth'
@@ -177,7 +179,9 @@ export default function MediaLibraryPage() {
   const [creating, setCreating] = useState(openNew)
   const [deleting, setDeleting] = useState(null)
   const [sharing, setSharing] = useState(null)
+  const [taking, setTaking] = useState(false)
   const [message, setMessage] = useState('')
+  const [notice, setNotice] = useState('')
   const params = { ...ALL, ...(tab === 'library' ? { library: 1 } : {}) }
   const { data, loading, error, reload } = useFetch(learningMediaApi.list, params)
   const items = data?.results ?? []
@@ -209,13 +213,21 @@ export default function MediaLibraryPage() {
         centerIcon={Sparkles}
         stats={[{ icon: Layers, content: `${data?.count ?? 0} media` }]}
         actions={
-          <HeroButton icon={Plus} onClick={() => setCreating(true)}>
-            Media Baru
-          </HeroButton>
+          <>
+            <HeroButton icon={Plus} onClick={() => setCreating(true)}>
+              Media Baru
+            </HeroButton>
+            {platform && (
+              <HeroButton icon={School} onClick={() => setTaking(true)}>
+                Ambil dari Sekolah
+              </HeroButton>
+            )}
+          </>
         }
       />
       {tabsBar}
       {message && <Alert type="error">{message}</Alert>}
+      {notice && <Alert type="success">{notice}</Alert>}
       {loading && !data ? (
         <div className="flex justify-center py-10">
           <Spinner />
@@ -226,7 +238,9 @@ export default function MediaLibraryPage() {
         <EmptyState title={tab === 'library' ? 'Belum ada media di Pustaka' : 'Belum ada media'}>
           {tab === 'library'
             ? 'Media yang dibagikan Super Admin ke sekolah ini akan muncul di sini.'
-            : 'Klik “Media Baru” untuk mulai menyusun media interaktif.'}
+            : platform
+              ? 'Pustaka terpisah dari media milik sekolah. Klik “Ambil dari Sekolah” untuk menyalin media yang sudah ada, atau “Media Baru”.'
+              : 'Klik “Media Baru” untuk mulai menyusun media interaktif.'}
         </EmptyState>
       ) : (
         <CardGrid>
@@ -252,7 +266,12 @@ export default function MediaLibraryPage() {
               meta={[
                 { icon: Layers, content: `${media.station_count} stasiun` },
                 { icon: BookOpen, content: `Dipakai di ${media.material_count} materi` },
-                media.created_by_name && { icon: Pencil, content: `Oleh ${media.created_by_name}` },
+                media.origin_label
+                  ? { icon: School, content: `Karya ${media.origin_label}` }
+                  : media.created_by_name && {
+                      icon: Pencil,
+                      content: `Oleh ${media.created_by_name}`,
+                    },
               ]}
               actions={
                 <>
@@ -295,6 +314,16 @@ export default function MediaLibraryPage() {
           withSubject={!platform}
           onClose={() => setCreating(false)}
           onCreated={(created) => navigate(`${base}/${created.id}`)}
+        />
+      )}
+      {taking && (
+        <TakeFromSchoolModal
+          onClose={() => setTaking(false)}
+          onTaken={(text) => {
+            setTaking(false)
+            setNotice(text)
+            reload()
+          }}
         />
       )}
       {sharing && <SharesModal media={sharing} onClose={() => setSharing(null)} />}

@@ -399,6 +399,9 @@ Pola yang wajib dipakai ulang:
   **Impor** (MPI-G, `importers/`): setiap sumber (Excel/CSV, JSON, Word, PPTX, PDF, tautan, bank soal) -> `ImportResult`
   (potongan draf + errors/warnings + gambar "pending:<n>") -> `merge` (append: bagian berjudul sama digabung, id bentrok
   dibuat baru; replace) -> cek ringan (wajib) & lengkap (catatan) -> diterapkan ke draf; gambar diunggah saat diterapkan.
+  **Ambil dari Sekolah** (`library.py`, Super Admin, Pustaka Media -> `TakeFromSchoolModal`): media TERBIT sekolah disalin ke
+  Pustaka beserta gambarnya, langsung terbit + dibagikan; semua atau tidak sama sekali. `origin` mencegah diambil dua kali,
+  `origin_label` = pembuat & sekolah asal.
   Template Excel = isi draf + kolom Id (bolak-balik identik, ada test); jenis khusus Studio (hotspot/plugin) dipertahankan
   lewat Id. Wizard `mpi/studio/ImportMediaModal.jsx`. Langkah `link` (Tautan) dibuat untuk impor tautan.
   **Plugin mapel** (MPI-H): backend `apps/learning_media/plugins/` (dimuat `LearningMediaConfig.ready()`), frontend
@@ -1088,7 +1091,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET/PATCH | `/api/branding/` (multipart `school_name`, `slogan`, `app_name`, `logo`, `remove_logo`) | GET publik (halaman login), PATCH admin yayasan. Isinya identitas yayasan/aplikasi |
 | GET    | `/api/branding/logo/` | Publik; alamat diberi `?v=` (cache lama aman) |
 | GET/PATCH | `/api/assessment-attempts/{id}/`, `.../grade/` | Guru pengampu (grade), admin (lihat) |
-| CRUD   | `/api/learning-media/` (`?library=1`, `?subject=`), `.../{id}/publish/` (`note`), `.../versions/`, `.../restore/` (`number`), `.../preview/` (`draft` opsional), `.../preview-answer/`, `.../preview-reveal/`, `.../copy/`, `.../export/`, `.../shares/` (GET/PUT `schools`) | Guru & admin sekolah (ubah: pembuat/admin); Super Admin di mode Super Admin = Pustaka; shares: Super Admin |
+| CRUD   | `/api/learning-media/` (`?library=1`, `?subject=`), `.../{id}/publish/` (`note`), `.../versions/`, `.../restore/` (`number`), `.../preview/` (`draft` opsional), `.../preview-answer/`, `.../preview-reveal/`, `.../copy/`, `.../export/`, `.../shares/` (GET/PUT `schools`), `/api/learning-media/school-media/?school=`, `/api/learning-media/from-school/` (`school`, `media`, `schools`) | Guru & admin sekolah (ubah: pembuat/admin); Super Admin di mode Super Admin = Pustaka; shares, school-media, from-school: Super Admin |
 | GET/POST | `/api/learning-media/{id}/assets/` (multipart `file`), GET/DELETE `/api/media-assets/{id}/` | Unggah/hapus: pembuat media/admin. Lihat: yang boleh membuka media, siswa lewat materinya |
 | GET/POST | `/api/learning-media/{id}/import-template/` (Excel), `.../json-template/` (JSON format Ekspor), `.../import/` (`source` excel/json/word/pptx/pdf/links/bank, `mode` append/replace, `file` / `text` / `assessment` + `questions`, `dry_run`) | Pembuat media/admin: template Excel/JSON berisi draf (contoh jika kosong) / periksa & terapkan impor ke draf |
 | POST   | `/api/learning-media/fprg/` (multipart `file`) | Guru & admin: file Flowgorithm .fprg -> program MPI (`program`, `warnings`) |
