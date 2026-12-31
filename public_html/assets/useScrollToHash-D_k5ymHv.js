@@ -1,0 +1,1 @@
+import{o as e,r as t}from"./jsx-runtime-4SRsSD1t.js";import{An as n}from"./index-Bdfnstg5.js";var r=e(t(),1);function i(e=!0){let{hash:t,key:i}=n();(0,r.useEffect)(()=>{t&&e&&document.getElementById(t.slice(1))?.scrollIntoView({behavior:`smooth`,block:`start`})},[t,i,e])}export{i as t};
