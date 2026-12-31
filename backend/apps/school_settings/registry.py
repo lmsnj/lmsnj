@@ -175,6 +175,16 @@ SETTINGS = [
         "diklik, misi & progres belajar siswa, antrean penilaian guru, dan pantauan kelas saat ini untuk admin. "
         "Berlaku untuk admin, guru, dan siswa.",
     ),
+    # --- Umum: grup kelas di Ruang Obrolan (apps/chat/groups.py) ---
+    Setting(
+        "obrolan.grup_kelas",
+        "umum",
+        "Grup kelas di Ruang Obrolan",
+        "bool",
+        True,
+        help="Setiap kelas otomatis punya satu grup. Guru yang mengajar di kelas itu dan wali kelasnya bisa "
+        "mengirim; siswa hanya membaca. Dimatikan = grup disembunyikan, pesannya tidak dihapus.",
+    ),
     # --- Umum: gaya tampilan semua halaman setelah login (frontend: hooks/useAppearance.js) ---
     Setting(
         "tampilan.gaya",

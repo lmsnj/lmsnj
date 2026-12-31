@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Users } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { chatApi } from '../../api/chat'
 import useAuth from '../../hooks/useAuth'
@@ -18,6 +18,7 @@ import DeleteDialog from '../DeleteDialog'
 import Spinner from '../Spinner'
 import ChatAvatar from './ChatAvatar'
 import Composer from './Composer'
+import { MembersModal, ReadersModal } from './GroupModals'
 import MessageBubble from './MessageBubble'
 import { personMeta } from './personMeta'
 
@@ -38,9 +39,10 @@ function Pill({ children, className = 'bg-white text-slate-600' }) {
 }
 
 /** Isi satu percakapan. Di HP menutupi seluruh layar, di layar lebar menjadi panel kanan. */
-export default function ChatThread({ conversation, onBack, onActivity }) {
+export default function ChatThread({ conversation, onBack, onActivity, onPrivate }) {
   const { user } = useAuth()
   const other = conversation.other
+  const isGroup = conversation.is_group
   const [messages, setMessages] = useState(null)
   const [pending, setPending] = useState([]) // pesan yang belum diterima server
   const [firstUnread, setFirstUnread] = useState(null)
@@ -50,6 +52,8 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
   const [reply, setReply] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [error, setError] = useState('')
+  const [showMembers, setShowMembers] = useState(false)
+  const [readersOf, setReadersOf] = useState(null)
   const [highlighted, setHighlighted] = useState(null)
   const [atBottom, setAtBottom] = useState(true)
   const [missed, setMissed] = useState(0) // pesan masuk saat pembaca sedang di atas
@@ -202,7 +206,7 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
     deliver(item)
   }
 
-  const nameOf = (senderId) => (senderId === user.id ? 'Anda' : other.full_name)
+  const nameOf = (message) => (message.sender === user.id ? 'Anda' : message.sender_name)
 
   const openQuote = (id) => {
     const element = document.getElementById(`pesan-${id}`)
@@ -230,9 +234,12 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
         setReply({
           id: message.id,
           sender: message.sender,
+          sender_name: message.sender_name,
           body: messageSummary(message),
-          name: nameOf(message.sender),
+          name: nameOf(message),
         }),
+      onPrivate: isGroup && !mine ? () => onPrivate({ id: message.sender }) : null,
+      onReaders: isGroup && conversation.can_send ? () => setReadersOf(message) : null,
       onCopy: message.body ? () => copy(message) : null,
       onDelete: mine && isDeletable(message) ? () => setDeleting(message) : null,
     }
@@ -251,7 +258,7 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </button>
-        <ChatAvatar name={other.full_name} className="size-10 text-sm" />
+        <ChatAvatar name={other.full_name} group={isGroup} className="size-10 text-sm" />
         <div className="min-w-0">
           <p className="truncate font-semibold text-slate-900">{other.full_name}</p>
           <p className="truncate text-xs text-slate-500">
@@ -260,9 +267,18 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
                 {presence} ·{' '}
               </span>
             )}
-            {personMeta(other)}
+            {isGroup ? 'Guru mengirim, siswa membaca' : personMeta(other)}
           </p>
         </div>
+        {isGroup && (
+          <button
+            type="button"
+            onClick={() => setShowMembers(true)}
+            className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50"
+          >
+            <Users className="size-4" aria-hidden="true" /> Anggota
+          </button>
+        )}
       </div>
 
       <div className="relative min-h-0 flex-1">
@@ -292,7 +308,11 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
                 </p>
               )}
               {!messages.length && !pending.length && (
-                <Pill>Belum ada pesan. Mulai percakapan dengan sopan. 🙂</Pill>
+                <Pill>
+                  {isGroup
+                    ? 'Belum ada pesan di grup ini.'
+                    : 'Belum ada pesan. Mulai percakapan dengan sopan. 🙂'}
+                </Pill>
               )}
               {threadRows(messages, firstUnread).map((row) => {
                 if (row.type === 'day') return <Pill key={row.key}>{row.label}</Pill>
@@ -312,7 +332,8 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
                     mine={mine}
                     first={row.first}
                     tick={mine ? (message.read_at ? 'read' : 'sent') : null}
-                    quoteName={message.reply_to && nameOf(message.reply_to.sender)}
+                    quoteName={message.reply_to && nameOf(message.reply_to)}
+                    senderName={isGroup && !mine && row.first ? message.sender_name : null}
                     highlighted={highlighted === message.id}
                     menu={menuFor(message)}
                     fileUrl={chatApi.fileUrl(conversation.id, message.id)}
@@ -328,7 +349,7 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
                   first={false}
                   tick={item.failed ? 'failed' : 'sending'}
                   progress={item.progress}
-                  quoteName={item.reply_to && nameOf(item.reply_to.sender)}
+                  quoteName={item.reply_to?.name}
                   onOpenQuote={openQuote}
                   onRetry={item.failed ? () => retry(item) : null}
                 />
@@ -377,19 +398,32 @@ export default function ChatThread({ conversation, onBack, onActivity }) {
           onCancelReply={() => setReply(null)}
           onSend={send}
           onError={setError}
-          onTyping={() => chatApi.typing(conversation.id).catch(() => {})}
+          onTyping={() => !isGroup && chatApi.typing(conversation.id).catch(() => {})}
         />
       ) : (
         <p className="bg-slate-100 p-3 text-center text-sm text-slate-600">
-          Anda tidak bisa lagi mengirim pesan ke pengguna ini (misalnya siswa sudah pindah kelas).
+          {isGroup
+            ? 'Hanya guru dan wali kelas yang bisa mengirim di grup ini. Ingin bertanya? Tekan panah di pesan guru, lalu “Kirim pesan pribadi”.'
+            : 'Anda tidak bisa lagi mengirim pesan ke pengguna ini (misalnya siswa sudah pindah kelas).'}
         </p>
+      )}
+
+      {showMembers && (
+        <MembersModal conversation={conversation} onClose={() => setShowMembers(false)} />
+      )}
+      {readersOf && (
+        <ReadersModal
+          conversation={conversation}
+          message={readersOf}
+          onClose={() => setReadersOf(null)}
+        />
       )}
 
       <DeleteDialog
         item={deleting}
         title="Hapus pesan?"
         message={() =>
-          'Pesan akan hilang dari layar Anda berdua. Salinannya tetap tersimpan untuk pemeriksaan sekolah.'
+          `Pesan akan hilang dari layar ${isGroup ? 'semua anggota' : 'Anda berdua'}. Salinannya tetap tersimpan untuk pemeriksaan sekolah.`
         }
         onDelete={(message) => chatApi.remove(conversation.id, message.id)}
         onDeleted={(message) => {

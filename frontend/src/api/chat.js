@@ -31,6 +31,10 @@ export const chatApi = {
       })
       .then((res) => res.data)
   },
+  // Grup kelas: anggota, dan siswa yang sudah/belum membaca satu pesan.
+  members: (id) => api.get(`${base}/${id}/members/`).then((res) => res.data),
+  readers: ({ id, messageId }) =>
+    api.get(`${base}/${id}/messages/${messageId}/readers/`).then((res) => res.data),
   fileUrl: (id, messageId) => `${base}/${id}/messages/${messageId}/file/`,
   remove: (id, messageId) =>
     api.delete(`${base}/${id}/messages/${messageId}/`).then((res) => res.data),

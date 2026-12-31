@@ -7,10 +7,21 @@ from apps.common.files import RandomUploadPath, delete_file
 
 
 class Conversation(models.Model):
-    """Percakapan dua orang. Pasangan disimpan terurut (user_a.id < user_b.id) agar tidak ganda."""
+    """Percakapan dua orang, atau grup kelas (`classroom` terisi, user_a & user_b kosong; lihat groups.py).
 
-    user_a = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
-    user_b = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    Pasangan disimpan terurut (user_a.id < user_b.id) agar tidak ganda.
+    """
+
+    user_a = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    user_b = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    # CASCADE, bukan PROTECT: grup dibuat otomatis, jadi tidak boleh menghalangi penghapusan kelas.
+    classroom = models.OneToOneField(
+        "academics.Classroom", on_delete=models.CASCADE, null=True, blank=True, related_name="chat_group"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     # Diperbarui setiap ada pesan baru, untuk mengurutkan daftar percakapan.
     last_message_at = models.DateTimeField(null=True, blank=True)
@@ -22,7 +33,11 @@ class Conversation(models.Model):
         constraints = [models.UniqueConstraint(fields=["user_a", "user_b"], name="unique_conversation_pair")]
 
     def __str__(self):
-        return f"{self.user_a} - {self.user_b}"
+        return f"Grup {self.classroom}" if self.is_group else f"{self.user_a} - {self.user_b}"
+
+    @property
+    def is_group(self):
+        return self.classroom_id is not None
 
     def other(self, user):
         return self.user_b if self.user_a_id == user.id else self.user_a
@@ -72,6 +87,23 @@ class Message(models.Model):
 @receiver(post_delete, sender=Message)
 def delete_attachment(sender, instance, **kwargs):
     delete_file(instance.attachment)
+
+
+class GroupRead(models.Model):
+    """Pesan terakhir yang sudah dilihat satu anggota di grup kelas."""
+
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="group_reads")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    # Angka biasa, bukan FK: tetap benar walau pesannya terhapus.
+    last_read_id = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "bacaan grup"
+        verbose_name_plural = "bacaan grup"
+        constraints = [models.UniqueConstraint(fields=["conversation", "user"], name="unique_group_read")]
+
+    def __str__(self):
+        return f"{self.user} - {self.last_read_id}"
 
 
 class ChatPresence(models.Model):

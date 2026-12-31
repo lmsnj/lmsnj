@@ -5,8 +5,9 @@ from .models import Conversation, Message
 
 @admin.register(Conversation)
 class ConversationAdmin(admin.ModelAdmin):
-    list_display = ["user_a", "user_b", "last_message_at"]
-    search_fields = ["user_a__full_name", "user_b__full_name"]
+    list_display = ["__str__", "last_message_at"]
+    list_select_related = ["user_a", "user_b", "classroom"]
+    search_fields = ["user_a__full_name", "user_b__full_name", "classroom__name"]
 
 
 @admin.register(Message)

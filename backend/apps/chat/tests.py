@@ -15,9 +15,10 @@ from rest_framework.test import APITestCase
 from apps.academics.models import Classroom, Subject, TeachingAssignment
 from apps.accounts.models import Role, User
 from apps.common.testing import default_school
+from apps.school_settings.models import SchoolSetting
 
-from . import attachments
-from .models import ChatPresence, Message
+from . import attachments, groups
+from .models import ChatPresence, Conversation, Message
 from .rules import can_chat, contacts_for
 
 
@@ -123,7 +124,8 @@ class ChatApiTests(ChatTestBase):
         self.client.force_authenticate(self.teacher)
         url = reverse("conversation-messages", args=[conv_id])
         self.assertEqual(self.client.post(url, {"body": "halo"}).status_code, status.HTTP_403_FORBIDDEN)
-        self.assertFalse(self.client.get(reverse("conversation-list")).data[0]["can_send"])
+        rows = self.client.get(reverse("conversation-list")).data
+        self.assertFalse(next(c for c in rows if c["id"] == conv_id)["can_send"])
 
     def test_contacts_search(self):
         self.client.force_authenticate(self.student)
@@ -336,3 +338,115 @@ class ChatAttachmentTests(ChatTestBase):
         self.assertEqual(self.file(self.student, old.pk).status_code, 404)
         new.delete()
         self.assertFalse(storage.exists(new.attachment.name))
+
+
+class ClassGroupTests(ChatTestBase):
+    def group(self, user):
+        self.client.force_authenticate(user)
+        rows = [c for c in self.client.get(reverse("conversation-list")).data if c["is_group"]]
+        return rows[0] if rows else None
+
+    def names(self, user):
+        self.client.force_authenticate(user)
+        rows = self.client.get(reverse("conversation-list")).data
+        return [c["other"]["full_name"] for c in rows if c["is_group"]]
+
+    def url(self, name, *args):
+        return reverse(f"conversation-{name}", args=[self.group_id, *args])
+
+    def setUp(self):
+        super().setUp()
+        self.group_id = self.group(self.teacher)["id"]
+
+    def send(self, user, body="Besok ulangan", **extra):
+        self.client.force_authenticate(user)
+        return self.client.post(self.url("messages"), {"body": body, **extra}, format="json")
+
+    def unread(self, user):
+        self.client.force_authenticate(user)
+        return self.client.get(reverse("conversation-unread-count")).data["unread"]
+
+    def test_groups_are_created_once_per_class_for_members_only(self):
+        for user in (self.teacher, self.homeroom, self.student, self.classmate):
+            self.assertEqual(self.names(user), ["Grup XI RPL 1"], user.username)
+        self.assertEqual(self.names(self.student_tkj), ["Grup XI TKJ 1"])
+        self.assertEqual(self.names(self.admin), [])
+        self.assertEqual(Conversation.objects.filter(classroom=self.rpl).count(), 1)
+
+    def test_only_class_teachers_can_send(self):
+        self.assertEqual(self.send(self.teacher).status_code, 201)
+        self.assertEqual(self.send(self.homeroom).status_code, 201)
+        self.assertEqual(self.send(self.student).status_code, 403)
+        self.assertEqual(self.send(self.student_tkj).status_code, 404)
+        self.assertEqual(self.send(self.other_teacher).status_code, 404)
+        self.assertEqual(self.send(self.admin).status_code, 404)
+        self.assertFalse(self.group(self.student)["can_send"])
+        self.assertTrue(self.group(self.homeroom)["can_send"])
+
+    def test_unread_and_read_by_everyone(self):
+        sent = self.send(self.teacher).data
+        self.assertEqual((self.unread(self.teacher), self.unread(self.student)), (0, 1))
+        row = self.group(self.student)
+        self.assertEqual((row["unread"], row["last_message"]), (1, "Guru1: Besok ulangan"))
+        first = self.client.get(self.url("messages")).data[0]
+        self.assertEqual((first["read_at"], first["sender_name"]), (None, "Guru1"))
+        self.assertEqual(self.unread(self.student), 0)
+        self.assertIsNotNone(self.client.get(self.url("messages")).data[0]["read_at"])
+
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.client.get(self.url("sync")).data["read_up_to"], 0)  # siswa2 belum
+        data = self.client.get(self.url("readers", sent["id"])).data
+        self.assertEqual([s["full_name"] for s in data["read"]], ["Siswa1"])
+        self.assertEqual([s["full_name"] for s in data["unread"]], ["Siswa2"])
+        self.client.force_authenticate(self.classmate)
+        self.client.get(self.url("sync"))
+        self.client.force_authenticate(self.teacher)
+        self.assertEqual(self.client.get(self.url("sync")).data["read_up_to"], sent["id"])
+        self.assertTrue(self.group(self.teacher)["last_message_read"])
+
+    def test_loading_old_messages_does_not_reset_read_position(self):
+        ids = [self.send(self.teacher, str(i)).data["id"] for i in range(3)]
+        conversation = Conversation.objects.get(pk=self.group_id)
+        groups.mark_read(self.student, conversation, ids[2])
+        groups.mark_read(self.student, conversation, ids[0])
+        self.assertEqual(groups.last_read(self.student, conversation), ids[2])
+
+    def test_readers_and_members_access(self):
+        sent = self.send(self.teacher).data
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get(self.url("readers", sent["id"])).status_code, 403)
+        data = self.client.get(self.url("members")).data
+        self.assertEqual(
+            {t["full_name"]: t["is_homeroom"] for t in data["teachers"]}, {"Guru1": False, "Wali": True}
+        )
+        self.assertEqual(len(data["students"]), 2)
+        self.client.force_authenticate(self.student_tkj)
+        self.assertEqual(self.client.get(self.url("members")).status_code, 404)
+
+    def test_membership_follows_class(self):
+        self.send(self.teacher)
+        self.student.classroom = self.student_tkj.classroom
+        self.student.save()
+        self.assertEqual(self.names(self.student), ["Grup XI TKJ 1"])
+        self.assertEqual(self.client.get(self.url("messages")).status_code, 404)
+
+    def test_teacher_sees_newest_year_only(self):
+        new = Classroom.objects.create(
+            school=default_school(), name="XII RPL 1", grade="XII", major="RPL", academic_year="2027/2028",
+            homeroom_teacher=self.homeroom,
+        )  # fmt: skip
+        self.assertEqual(self.names(self.homeroom), [f"Grup {new.name}"])
+
+    def test_school_can_turn_groups_off(self):
+        self.send(self.teacher)
+        SchoolSetting.objects.create(school=default_school(), key=groups.SETTING, value=False)
+        self.assertEqual((self.names(self.student), self.unread(self.student)), ([], 0))
+        self.assertEqual(self.client.get(self.url("messages")).status_code, 404)
+
+    def test_group_does_not_block_deleting_class(self):
+        empty = Classroom.objects.create(
+            school=default_school(), name="X RPL 9", grade="X", major="RPL", academic_year="2026/2027"
+        )
+        Conversation.objects.create(classroom=empty)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.delete(reverse("classroom-detail", args=[empty.pk])).status_code, 204)

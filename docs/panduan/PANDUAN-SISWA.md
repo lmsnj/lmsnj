@@ -134,7 +134,8 @@ Menu **Jadwal Pelajaran** menampilkan pelajaranmu setiap hari. Menu **Jadwal Ses
 3. Tulis pesan dengan sopan: sebutkan nama, kelas, dan pertanyaanmu.
 4. Tekan ikon klip untuk mengirim foto atau dokumen, atau ikon mikrofon untuk pesan suara (maksimal 3 menit).
 5. Lihat centangnya: satu berarti terkirim, dua centang biru berarti sudah dibaca.
-6. Tekan panah kecil di pojok pesan untuk **Balas**, **Salin teks**, atau **Hapus pesan**.
+6. Baca **Grup** kelasmu untuk info dari guru. Di grup hanya guru yang bisa mengirim. Untuk bertanya, tekan panah kecil di pesan guru, lalu **Kirim pesan pribadi**.
+7. Tekan panah kecil di pojok pesan untuk **Balas**, **Salin teks**, atau **Hapus pesan**.
 
 ![Ruang obrolan](../../frontend/public/panduan/gambar/siswa-obrolan.jpg)
 

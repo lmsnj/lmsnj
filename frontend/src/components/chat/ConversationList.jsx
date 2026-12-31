@@ -17,7 +17,7 @@ function ConversationRow({ conversation, active, onSelect }) {
       aria-current={active ? 'true' : undefined}
       className={`flex w-full items-center gap-3 px-3 text-left transition ${active ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
     >
-      <ChatAvatar name={other.full_name} className="size-12" />
+      <ChatAvatar name={other.full_name} group={conversation.is_group} className="size-12" />
       <span className="min-w-0 flex-1 border-b border-slate-100 py-3">
         <span className="flex items-baseline justify-between gap-2">
           <span className="truncate font-semibold text-slate-900">{other.full_name}</span>
@@ -48,12 +48,18 @@ function ConversationRow({ conversation, active, onSelect }) {
   )
 }
 
-/** Daftar percakapan: judul, tombol pesan baru, pencarian, penyaring belum dibaca. */
+const FILTERS = {
+  all: () => true,
+  unread: (c) => c.unread > 0,
+  group: (c) => c.is_group,
+}
+
+/** Daftar percakapan: judul, tombol pesan baru, pencarian, penyaring belum dibaca & grup. */
 export default function ConversationList({ conversations, loading, activeId, onSelect, onNew }) {
   const [search, setSearch] = useState('')
-  const [unreadOnly, setUnreadOnly] = useState(false)
+  const [filter, setFilter] = useState('all')
   const shown = conversations.filter(
-    (c) => matchesSearch(c.other.full_name, search) && (!unreadOnly || c.unread > 0),
+    (c) => matchesSearch(c.other.full_name, search) && FILTERS[filter](c),
   )
   const unreadChats = conversations.filter((c) => c.unread > 0).length
   return (
@@ -82,15 +88,16 @@ export default function ConversationList({ conversations, loading, activeId, onS
         </label>
         <div className="mt-2 flex gap-2">
           {[
-            [false, 'Semua'],
-            [true, unreadChats ? `Belum dibaca (${unreadChats})` : 'Belum dibaca'],
+            ['all', 'Semua'],
+            ['unread', unreadChats ? `Belum dibaca (${unreadChats})` : 'Belum dibaca'],
+            ...(conversations.some((c) => c.is_group) ? [['group', 'Grup']] : []),
           ].map(([value, label]) => (
             <button
               key={label}
               type="button"
-              aria-pressed={unreadOnly === value}
-              onClick={() => setUnreadOnly(value)}
-              className={`rounded-full px-3 py-1 text-sm font-medium ${unreadOnly === value ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+              className={`rounded-full px-3 py-1 text-sm font-medium ${filter === value ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
             >
               {label}
             </button>

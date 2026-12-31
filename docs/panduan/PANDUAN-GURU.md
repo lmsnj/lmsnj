@@ -154,6 +154,8 @@ Menu: kelompok **Komunikasi**.
 - **Ruang Obrolan**: tekan **Pesan Baru** untuk menghubungi siswa, sesama guru, atau admin.
   - Tekan ikon klip untuk mengirim foto atau dokumen (maksimal 10 MB), atau ikon mikrofon untuk pesan suara (maksimal 3 menit).
   - Foto, dokumen, dan pesan suara tersimpan 180 hari. Unduh yang penting.
+  - Setiap kelas punya **grup kelas** yang dibuat otomatis. Guru yang mengajar di kelas itu dan wali kelasnya bisa mengirim, siswa hanya membaca.
+  - Di grup, tekan panah kecil di pesan lalu **Dibaca oleh** untuk melihat siswa yang belum membaca.
   - Satu centang berarti terkirim, dua centang biru berarti sudah dibaca.
   - Tekan panah kecil di pojok pesan untuk **Balas**, **Salin teks**, atau **Hapus pesan** (pesan sendiri, paling lama 24 jam).
   - Pesan yang dihapus hilang dari layar kedua pihak, tetapi salinannya tersimpan untuk pemeriksaan sekolah.

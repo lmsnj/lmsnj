@@ -1,4 +1,4 @@
-import { Ban, ChevronDown, Copy, Reply, Trash2 } from 'lucide-react'
+import { Ban, ChevronDown, Copy, Eye, MessageCircle, Reply, Trash2 } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import useClickOutside from '../../hooks/useClickOutside'
 import { clockTime, linkParts } from '../../utils/chatFormat'
@@ -6,10 +6,10 @@ import { DropdownItem } from '../Dropdown'
 import Attachment from './Attachment'
 import ReadTick from './ReadTick'
 
-const MENU_HEIGHT = 180 // perkiraan tinggi menu + kotak tulis di bawahnya
-const MENU_WIDTH = 190
+const MENU_HEIGHT = 230 // perkiraan tinggi menu + kotak tulis di bawahnya
+const MENU_WIDTH = 220
 
-function BubbleMenu({ canReply, onReply, onCopy, onDelete }) {
+function BubbleMenu({ canReply, onReply, onPrivate, onReaders, onCopy, onDelete }) {
   // null = tertutup; 'up' / 'down' = arah menu, agar menu pesan terbawah tidak terpotong.
   const [direction, setDirection] = useState(null)
   // Menu melebar ke sisi yang masih muat, agar tidak keluar dari layar HP.
@@ -41,11 +41,21 @@ function BubbleMenu({ canReply, onReply, onCopy, onDelete }) {
       {direction && (
         <div
           role="menu"
-          className={`absolute z-10 w-44 overflow-hidden rounded-xl bg-white py-1 text-sm text-slate-700 shadow-lg ring-1 ring-slate-200 ${alignRight ? 'right-0' : 'left-0'} ${direction === 'up' ? 'bottom-full' : 'top-full'}`}
+          className={`absolute z-10 w-52 overflow-hidden rounded-xl bg-white py-1 text-sm text-slate-700 shadow-lg ring-1 ring-slate-200 ${alignRight ? 'right-0' : 'left-0'} ${direction === 'up' ? 'bottom-full' : 'top-full'}`}
         >
           {canReply && (
             <DropdownItem icon={Reply} onClick={run(onReply)}>
               Balas
+            </DropdownItem>
+          )}
+          {onPrivate && (
+            <DropdownItem icon={MessageCircle} onClick={run(onPrivate)}>
+              Kirim pesan pribadi
+            </DropdownItem>
+          )}
+          {onReaders && (
+            <DropdownItem icon={Eye} onClick={run(onReaders)}>
+              Dibaca oleh
             </DropdownItem>
           )}
           {onCopy && (
@@ -63,6 +73,17 @@ function BubbleMenu({ canReply, onReply, onCopy, onDelete }) {
     </div>
   )
 }
+
+// Warna nama di grup: tetap untuk orang yang sama, agar mudah dibedakan.
+const NAME_COLORS = [
+  'text-rose-700',
+  'text-sky-700',
+  'text-violet-700',
+  'text-amber-700',
+  'text-teal-700',
+  'text-pink-700',
+]
+const nameColor = (id) => NAME_COLORS[id % NAME_COLORS.length]
 
 /** Kutipan pesan yang dibalas (di gelembung dan di atas kotak tulis). */
 export function Quote({ quote, name, className = '' }) {
@@ -88,6 +109,7 @@ export default function MessageBubble({
   first,
   tick,
   quoteName,
+  senderName,
   highlighted,
   menu,
   fileUrl,
@@ -113,6 +135,9 @@ export default function MessageBubble({
                 : '-left-2 [clip-path:polygon(0_0,100%_0,100%_100%)]'
             }`}
           />
+        )}
+        {senderName && (
+          <p className={`pr-5 text-xs font-semibold ${nameColor(message.sender)}`}>{senderName}</p>
         )}
         {message.reply_to && (
           <button

@@ -109,7 +109,7 @@ Setelah jadwal masuk, guru bisa membuat sesi mengajar dari jadwalnya dan mengisi
 
 Menu: **Pengaturan**, lalu **Pengaturan Pembelajaran**. Setiap pengaturan sudah punya nilai bawaan, jadi cukup ubah yang berbeda di sekolah Anda. Yang biasanya perlu dicek:
 
-- Tab **Umum**: tampilan Beranda, huruf, dan **Periode pembayaran**.
+- Tab **Umum**: tampilan Beranda, huruf, **Periode pembayaran**, dan **Grup kelas di Ruang Obrolan** (bisa dimatikan).
 - Tab **Penilaian**: KKM, skala nilai, dan predikat.
 - Tab **Jadwal Ujian**: siapa yang menerbitkan ujian (guru atau panitia).
 

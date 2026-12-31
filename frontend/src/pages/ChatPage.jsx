@@ -12,7 +12,7 @@ import { getErrorMessage } from '../utils/errors'
 
 const LIST_POLL_MS = 10000
 
-// Ruang Obrolan: pesan langsung antar pengguna (aturan siapa-boleh-dengan-siapa ada di backend).
+// Ruang Obrolan: pesan langsung antar pengguna & grup kelas (aturan siapa-boleh-dengan-siapa ada di backend).
 export default function ChatPage() {
   const openPicker = useQueryFlag('baru') === '1'
   // ?c=<id> dari pemberitahuan pesan baru: langsung buka percakapan itu.
@@ -66,6 +66,7 @@ export default function ChatPage() {
               conversation={current}
               onBack={() => setSelected(null)}
               onActivity={conversations.reload}
+              onPrivate={pick}
             />
           ) : (
             <div className="chat-wallpaper flex h-full flex-col items-center justify-center p-6 text-center">
