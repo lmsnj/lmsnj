@@ -66,6 +66,20 @@ test('user efektif', () => {
   assert.deepEqual([normal.role, normal.can_switch, normal.acting], ['teacher', true, false])
   // Hak sudah dicabut, atau peran lain: mode tersimpan diabaikan.
   assert.equal(effectiveUser(teacher, { modules: [] }, 'admin').role, 'teacher')
+  // Admin: dibatasi hanya jika ceklisnya tidak penuh.
+  const admin = effectiveUser({ role: 'admin' }, some, null)
+  assert.deepEqual(
+    [admin.role, admin.acting, admin.limited, admin.modules],
+    ['admin', false, true, ['kelas']],
+  )
+  assert.deepEqual(
+    effectiveUser({ role: 'admin' }, { modules: [], is_full: false }, null).modules,
+    [],
+  )
+  assert.equal(
+    effectiveUser({ role: 'admin' }, { modules: ['kelas'], is_full: true }, null).limited,
+    false,
+  )
   assert.equal(effectiveUser({ role: 'student' }, some, 'admin').role, 'student')
 })
 

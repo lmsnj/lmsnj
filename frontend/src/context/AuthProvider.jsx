@@ -33,9 +33,10 @@ async function loadSchools(user) {
   return { schools, school, access }
 }
 
-// Fitur admin yang dipinjamkan ke guru ini di sekolah aktif (Hak Akses). Gagal dimuat = tanpa Mode Admin.
+// Fitur admin milik guru / admin ini di sekolah aktif (Hak Akses). Gagal dimuat = guru tanpa Mode Admin; menu
+// admin tampil lengkap, tetapi backend tetap memeriksa.
 function loadAccess(user, school) {
-  if (user.role !== ROLES.TEACHER || !school) return Promise.resolve(null)
+  if (![ROLES.TEACHER, ROLES.ADMIN].includes(user.role) || !school) return Promise.resolve(null)
   return accessApi.mine().catch(() => null)
 }
 

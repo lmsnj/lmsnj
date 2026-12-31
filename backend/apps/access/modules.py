@@ -36,7 +36,7 @@ MODULES = [
     Module(
         "pengguna",
         "Pengguna",
-        "Akun guru & siswa, impor Excel, reset password, kartu akun (akun admin tidak bisa disentuh)",
+        "Akun guru & siswa, impor Excel, reset password, kartu akun (akun admin hanya bisa diubah admin berfitur penuh)",
         (r"users/",),
         group=DATA,
     ),
@@ -72,7 +72,13 @@ MODULES = [
         (r"users/$",),
         LEARNING,
     ),
-    Module("presensi", "Rekap Presensi", "Kehadiran siswa semua kelas", (r"attendance/",), group=LEARNING),
+    Module(
+        "presensi",
+        "Rekap Presensi",
+        "Kehadiran siswa semua kelas",
+        (r"attendance/", r"sessions/\d+/attendance/"),
+        group=LEARNING,
+    ),
     Module(
         "ujian",
         "Jadwal Ujian & Bank Soal",
@@ -96,7 +102,7 @@ MODULES = [
         (r"rapor/",),
         group=GRADES,
     ),
-    Module("laporan", "Laporan Nilai", "Rekap nilai semua kelas", (r"reports/",), group=GRADES),
+    Module("laporan", "Laporan Nilai", "Rekap nilai semua kelas", (r"reports/", r"gradebook/"), group=GRADES),
     Module(
         "statistik",
         "Statistik Sekolah",
@@ -135,6 +141,39 @@ CODES = [module.code for module in MODULES]
 
 # Dibaca hampir semua halaman admin; hanya data dasar sekolah.
 COMMON_READS = (r"classrooms/", r"subjects/", r"teaching-assignments/", r"dashboard/$", r"dashboard/live/$")
+
+
+# Alamat di dalam fitur yang tetap dibaca semua akun (menu, kop surat, papan pengumuman, cek keaslian rapor).
+SHARED_READS = (
+    r"school-settings/effective/$",
+    r"exam-committee/access/$",
+    r"rapor/access/$",
+    r"rapor/verify/",
+    r"announcements/",
+    r"class-modes/",
+    r"schools/\d+/$",
+    r"monitoring/letterhead/$",
+)
+# Jabatan menentukan hak akses, jadi admin yang dibatasi tidak boleh membagikannya.
+FULL_ADMIN_ONLY = (r"monitoring/leaders/",)
+
+
+def closed_for_admin(codes, method, path):
+    """Apakah `path` tertutup bagi admin sekolah yang hanya punya `codes`. Alamat di luar daftar fitur tidak
+    dibatasi (mis. obrolan, profil)."""
+
+    def matches(patterns):
+        return any(re.match(pattern, path) for pattern in patterns)
+
+    if len(codes) == len(CODES):
+        return False
+    if matches(FULL_ADMIN_ONLY):
+        return True
+    if method in SAFE_METHODS and matches(COMMON_READS + SHARED_READS):
+        return False
+    if any(module.code in codes and module.allows(method, path) for module in MODULES):
+        return False
+    return any(matches(module.paths) for module in MODULES)
 
 
 def runs_as_admin(codes, method, path):

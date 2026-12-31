@@ -171,13 +171,15 @@ Pola yang wajib dipakai ulang:
   dimasuki di-blacklist). Pita kuning `layouts/ImpersonationBanner.jsx` + item "Kembali ke ..." di menu akun.
   Keluar saat menyamar = keluar dari kedua sesi. `DashboardLayout` diberi `key` = user + sekolah.
 - **Hak Akses & Mode Admin** (`apps/access`, halaman Super Admin `/admin/hak-akses` = `AccessPage`): fitur admin dipinjamkan ke guru
-  lewat ceklis per sekolah. `AccessGrant` = satu jabatan (`LeadershipAccess` atau "Semua Guru") ATAU satu akun guru; `modules` = kode dari
+  lewat ceklis per sekolah. `AccessGrant` = satu jabatan (`LeadershipAccess` atau "Semua Guru") ATAU satu akun guru/admin; `modules` = kode dari
   `modules.py`, `is_full` = sama dengan admin (ikut fitur baru); hak guru = gabungan semuanya (`services.modules_for`). Akun tetap guru:
   tombol Guru | Admin (`ModeSwitcher`) mengirim header `X-Mode: admin`; `authentication.ModeJWTAuthentication` mengubah peran DI MEMORI
   menjadi admin (`User.act_as_admin`, `base_role`; tidak pernah tersimpan) HANYA untuk alamat fitur yang dicentang, selain itu tetap hak
   guru. Fitur admin baru = tambah `Module` + `PAGE_MODULES` di `utils/access.js` (kode sama, ada test). Guru ber-Mode Admin tidak bisa
-  membuat admin, memberi jabatan, atau mengubah akun admin/pemegang hak akses (`privileged_users`). Frontend: `user.role` = peran efektif,
+  (juga admin yang dibatasi: `user.limited_access`, frontend `user.limited`) membuat admin, memberi jabatan, atau mengubah akun admin/pemegang hak akses (`privileged_users`). Frontend: `user.role` = peran efektif,
   `user.base_role` = asli, `user.acting`, `user.modules` (null = tidak dibatasi). Monitoring & obrolan selalu memakai peran asli.
+  Admin sekolah: kolom `position="admin"` (tanpa baris = semua fitur) + akunnya; alamat fitur yang tidak dicentang ditolak 403 di
+  autentikasi (`closed_for_admin`; `SHARED_READS` = yang tetap dibaca semua akun), Super Admin tidak pernah dibatasi.
 - **Kartu akun** (cetak & WhatsApp; `apps/accounts/cards.py`, `components/AccountList.jsx`,
   `hooks/useAccountCards.js`, `utils/accountCards.js`): password tersimpan sebagai hash, jadi password LAMA
   tidak pernah bisa ditampilkan — kartu hanya berisi password jika password dibuat ulang. `POST

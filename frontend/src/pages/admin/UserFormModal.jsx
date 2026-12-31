@@ -15,8 +15,8 @@ function roleOptions(currentUser) {
   return (
     Object.values(ROLES)
       .filter((value) => value !== ROLES.FOUNDATION || currentUser.role === ROLES.FOUNDATION)
-      // Guru di Mode Admin tidak boleh membuat admin (ditolak juga oleh backend).
-      .filter((value) => value !== ROLES.ADMIN || !currentUser.acting)
+      // Guru di Mode Admin & admin yang dibatasi tidak boleh membuat admin (ditolak juga oleh backend).
+      .filter((value) => value !== ROLES.ADMIN || !currentUser.limited)
       .map((value) => ({ value, label: ROLE_LABELS[value] }))
   )
 }

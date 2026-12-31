@@ -68,11 +68,14 @@ class User(AbstractUser):
 
     # Peran asli selama guru memakai Mode Admin (apps/access); None = tidak sedang memakainya.
     base_role = None
+    # Hanya punya sebagian hak admin (Mode Admin, atau admin yang dibatasi): tidak boleh mengubah akun ber-hak lebih.
+    limited_access = False
 
     def act_as_admin(self):
         """Mode Admin: berlaku hanya di objek ini (satu permintaan), tidak pernah tersimpan."""
         self.base_role = self.role
         self.role = Role.ADMIN
+        self.limited_access = True
 
     def save(self, *args, **kwargs):
         # Peran pinjaman tidak boleh ikut tertulis ke database.

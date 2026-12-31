@@ -211,8 +211,8 @@ class UserViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         if self.request.user.is_foundation:
             members |= Q(role=Role.FOUNDATION)
         users = User.objects.filter(members).distinct()
-        # Guru ber-Mode Admin hanya melihat, tidak mengubah, akun yang haknya bisa lebih tinggi darinya.
-        if self.request.user.base_role and self.request.method not in SAFE_METHODS:
+        # Guru ber-Mode Admin & admin yang dibatasi hanya melihat, tidak mengubah, akun yang haknya bisa lebih tinggi darinya.
+        if self.request.user.limited_access and self.request.method not in SAFE_METHODS:
             users = users.exclude(pk=self.request.user.pk).exclude(pk__in=privileged_users().values("pk"))
         return users.select_related("classroom").prefetch_related("schools")
 
@@ -262,8 +262,8 @@ class UserViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             raise ValidationError({"username": "Siswa hanya boleh terdaftar di satu sekolah."})
         if user.role == Role.FOUNDATION:
             raise ValidationError({"username": "Super Admin sudah bisa membuka semua sekolah."})
-        if request.user.base_role and privileged_users().filter(pk=user.pk).exists():
-            raise ValidationError({"username": "Akun ini hanya dapat didaftarkan oleh admin sekolah."})
+        if request.user.limited_access and privileged_users().filter(pk=user.pk).exists():
+            raise ValidationError({"username": "Akun ini hanya dapat didaftarkan oleh Super Admin."})
         if user.schools.filter(pk=school.pk).exists():
             raise ValidationError({"username": f"{user.full_name} sudah terdaftar di sekolah ini."})
         user.schools.add(school)
@@ -360,10 +360,10 @@ class UserViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             # Beri nama field agar frontend tahu error ini milik isian file.
             raise ValidationError({"file": error.detail})
         results = validate_rows(read_rows(file), require_school(request))
-        if request.user.base_role:
+        if request.user.limited_access:
             for row in results:
                 if row["role"] == Role.ADMIN:
-                    row["errors"].append("Akun admin hanya dapat dibuat oleh admin sekolah.")
+                    row["errors"].append("Akun admin hanya dapat dibuat oleh Super Admin.")
         invalid = [r for r in results if r["errors"]]
         summary = {"total": len(results), "valid": len(results) - len(invalid), "invalid": len(invalid)}
         preview = [

@@ -52,19 +52,23 @@ export function filterNavByModules(nav, modules) {
 
 /**
  * User yang dipakai seluruh aplikasi. Di Mode Admin `role` menjadi admin; `acting` = true dan `modules` = fitur
- * yang boleh dibuka (null jika disamakan dengan admin). Peran asli tetap ada di `base_role`.
+ * yang boleh dibuka (null = semua). Admin yang dibatasi Super Admin juga punya `modules`. `limited` = hak
+ * adminnya tidak penuh, jadi tidak boleh membuat admin atau memberi jabatan. Peran asli tetap ada di `base_role`.
  */
 export function effectiveUser(user, access, mode) {
   if (!user) return null
   const canSwitch = user.role === 'teacher' && Boolean(access?.modules?.length)
   const acting = canSwitch && mode === 'admin'
+  const isAdmin = acting || user.role === 'admin'
+  const modules = isAdmin && access && !access.is_full ? access.modules : null
   return {
     ...user,
     base_role: user.role,
     role: acting ? 'admin' : user.role,
     can_switch: canSwitch,
     acting,
-    modules: acting && !access.is_full ? access.modules : null,
+    modules,
+    limited: acting || Boolean(modules),
   }
 }
 

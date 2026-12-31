@@ -4,13 +4,14 @@ from django.db import models
 from apps.monitoring.models import Position
 
 ALL_TEACHERS = "guru"
-# Jabatan dari Akses Pimpinan (LeadershipAccess) + "Semua Guru".
-POSITION_CHOICES = [*Position.choices, (ALL_TEACHERS, "Semua Guru")]
+SCHOOL_ADMIN = "admin"
+# Jabatan dari Akses Pimpinan (LeadershipAccess) + semua akun admin + semua guru.
+POSITION_CHOICES = [(SCHOOL_ADMIN, "Admin"), *Position.choices, (ALL_TEACHERS, "Semua Guru")]
 
 
 class AccessGrant(models.Model):
-    """Fitur admin yang dipinjamkan ke satu jabatan ATAU satu akun guru di satu sekolah.
-    Tanpa baris = tidak ada fitur tambahan. Hak guru itu = gabungan jabatan + akunnya."""
+    """Fitur admin untuk satu jabatan ATAU satu akun (guru/admin) di satu sekolah. Hak akun = gabungan jabatan +
+    akunnya. Tanpa baris = tidak ada fitur tambahan, KECUALI kolom Admin: tanpa baris = semua fitur."""
 
     school = models.ForeignKey("schools.School", on_delete=models.CASCADE, related_name="access_grants")
     position = models.CharField("jabatan", max_length=20, choices=POSITION_CHOICES, blank=True)

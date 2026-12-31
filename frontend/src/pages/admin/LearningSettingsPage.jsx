@@ -369,8 +369,8 @@ export default function LearningSettingsPage() {
         {/* Jabatan pimpinan yang boleh membuka Monitoring (Tahap 8). */}
         {tab === 'monitoring' && target.scope === 'school' && (
           <>
-            {/* Jabatan menentukan Hak Akses, jadi guru di Mode Admin tidak mengaturnya. */}
-            {!user.acting && <LeadershipPanel onChanged={changed} />}
+            {/* Jabatan menentukan Hak Akses, jadi hanya diatur admin ber-hak penuh. */}
+            {!user.limited && <LeadershipPanel onChanged={changed} />}
             <LetterheadPanel onChanged={changed} />
           </>
         )}

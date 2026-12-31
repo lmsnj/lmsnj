@@ -8,11 +8,12 @@ from apps.accounts.permissions import IsFoundation
 from apps.monitoring.models import LeadershipAccess
 from apps.schools.context import active_school, require_school
 
-from .models import POSITION_CHOICES, AccessChange, AccessGrant
+from .models import POSITION_CHOICES, SCHOOL_ADMIN, AccessChange, AccessGrant
 from .modules import CODES, MODULES
 from .services import codes_of, modules_for, save_grant
 
 HISTORY_LIMIT = 30
+GRANTABLE_ROLES = (Role.TEACHER, Role.ADMIN)
 
 
 class MyAccessView(APIView):
@@ -33,12 +34,14 @@ class GrantSerializer(serializers.Serializer):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["user"].queryset = User.objects.filter(role=Role.TEACHER, schools=self.context["school"])
-        self.fields["user"].error_messages["does_not_exist"] = "Pilih akun guru di sekolah ini."
+        self.fields["user"].queryset = User.objects.filter(
+            role__in=GRANTABLE_ROLES, schools=self.context["school"]
+        )
+        self.fields["user"].error_messages["does_not_exist"] = "Pilih akun guru atau admin di sekolah ini."
 
     def validate(self, attrs):
         if ("position" in attrs) == ("user" in attrs):
-            raise serializers.ValidationError("Pilih satu jabatan atau satu akun guru.")
+            raise serializers.ValidationError("Pilih satu jabatan atau satu akun.")
         return attrs
 
 
@@ -58,6 +61,8 @@ class AccessMatrixView(APIView):
 
         def access(grant):
             return {"modules": codes_of(grant) if grant else [], "is_full": bool(grant and grant.is_full)}
+
+        by_position.setdefault(SCHOOL_ADMIN, AccessGrant(is_full=True))  # belum diatur = semua fitur
 
         return Response(
             {
@@ -79,11 +84,12 @@ class AccessMatrixView(APIView):
                             "user": g.user_id,
                             "name": g.user.full_name,
                             "username": g.user.username,
+                            "role": g.user.get_role_display(),
                             **access(g),
                         }
                         for g in grants
-                        # Akun yang sudah bukan guru tidak memakai baris ini lagi.
-                        if g.user_id and g.user.role == Role.TEACHER
+                        # Akun yang sudah bukan guru / admin tidak memakai baris ini lagi.
+                        if g.user_id and g.user.role in GRANTABLE_ROLES
                     ),
                     key=lambda row: row["name"],
                 ),

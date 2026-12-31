@@ -22,7 +22,7 @@ import { formatDate } from '../../utils/media'
 
 const TABS = [
   { id: 'jabatan', label: 'Per Jabatan' },
-  { id: 'akun', label: 'Per Akun Guru' },
+  { id: 'akun', label: 'Per Akun' },
   { id: 'riwayat', label: 'Riwayat' },
 ]
 
@@ -46,6 +46,9 @@ const FIXED_ROWS = [
     ],
   },
 ]
+
+// Kolom yang berlaku untuk semua akun satu peran, bukan pemegang jabatan.
+const COLUMN_NOTES = { admin: 'setiap akun admin', guru: 'setiap akun guru' }
 
 const checkboxClass =
   'size-5 rounded border-slate-300 text-brand-600 focus:ring-brand-600 disabled:opacity-50'
@@ -86,7 +89,7 @@ function FeatureName({ label, info }) {
 
 const sameAccess = (a, b) => a.is_full === b.is_full && a.modules.join() === b.modules.join()
 
-// Tabel ceklis: baris = fitur, kolom = Super Admin & Admin (selalu semua), jabatan, dan Semua Guru.
+// Tabel ceklis: baris = fitur, kolom = Super Admin (selalu semua), Admin, jabatan, dan Semua Guru.
 function PositionTable({ data, onSave, saving }) {
   const [edits, setEdits] = useState({}) // { kode jabatan: { modules, is_full } }
   const codes = data.modules.map((module) => module.code)
@@ -98,7 +101,7 @@ function PositionTable({ data, onSave, saving }) {
     (column, index) => edits[column.code] && !sameAccess(column, data.positions[index]),
   )
   const edit = (code, access) => setEdits({ ...edits, [code]: access })
-  const span = columns.length + 3
+  const span = columns.length + 2
 
   const save = async () => {
     const ok = await onSave(
@@ -119,7 +122,7 @@ function PositionTable({ data, onSave, saving }) {
               >
                 Fitur
               </th>
-              {['Super Admin', 'Admin'].map((label) => (
+              {['Super Admin'].map((label) => (
                 <th
                   key={label}
                   scope="col"
@@ -137,9 +140,7 @@ function PositionTable({ data, onSave, saving }) {
                 >
                   {column.label}
                   <span className="block text-xs font-normal text-slate-500">
-                    {column.code === 'guru'
-                      ? 'setiap akun guru'
-                      : column.holders.join(', ') || 'belum ada akun'}
+                    {COLUMN_NOTES[column.code] ?? (column.holders.join(', ') || 'belum ada akun')}
                   </span>
                 </th>
               ))}
@@ -148,12 +149,9 @@ function PositionTable({ data, onSave, saving }) {
           <tbody className="divide-y divide-slate-100 text-center">
             <tr>
               <FeatureName
-                label="Samakan dengan Admin"
+                label="Semua fitur admin"
                 info="Semua fitur di bawah, termasuk fitur baru nanti"
               />
-              <td>
-                <Fixed on />
-              </td>
               <td>
                 <Fixed on />
               </td>
@@ -161,7 +159,7 @@ function PositionTable({ data, onSave, saving }) {
                 <td key={column.code}>
                   <input
                     type="checkbox"
-                    aria-label={`Samakan ${column.label} dengan Admin`}
+                    aria-label={`Semua fitur admin untuk ${column.label}`}
                     checked={column.is_full}
                     onChange={(event) =>
                       edit(column.code, {
@@ -180,9 +178,6 @@ function PositionTable({ data, onSave, saving }) {
                 {group.modules.map((module) => (
                   <tr key={module.code}>
                     <FeatureName {...module} />
-                    <td>
-                      <Fixed on />
-                    </td>
                     <td>
                       <Fixed on />
                     </td>
@@ -212,12 +207,9 @@ function PositionTable({ data, onSave, saving }) {
                     <td>
                       <Fixed on={superAdmin} />
                     </td>
-                    <td>
-                      <Fixed on={admin} />
-                    </td>
                     {columns.map((column) => (
                       <td key={column.code}>
-                        <Fixed on={teacher} />
+                        <Fixed on={column.code === 'admin' ? admin : teacher} />
                       </td>
                     ))}
                   </tr>
@@ -250,7 +242,7 @@ function PositionTable({ data, onSave, saving }) {
   )
 }
 
-// Ceklis satu akun guru. `grant` = yang tersimpan (kosong untuk akun yang baru dipilih).
+// Ceklis satu akun guru / admin. `grant` = yang tersimpan (kosong untuk akun yang baru dipilih).
 function AccountEditor({ grant, modules, onSave, onRemove, saving }) {
   const [draft, setDraft] = useState({ modules: grant.modules, is_full: grant.is_full })
   const codes = modules.map((module) => module.code)
@@ -260,7 +252,10 @@ function AccountEditor({ grant, modules, onSave, onRemove, saving }) {
     <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h3 className="flex-1 font-semibold text-slate-900">
-          {grant.name} <span className="font-normal text-slate-500">{grant.username}</span>
+          {grant.name}{' '}
+          <span className="font-normal text-slate-500">
+            {grant.username} · {grant.role}
+          </span>
         </h3>
         <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
           <input
@@ -274,7 +269,7 @@ function AccountEditor({ grant, modules, onSave, onRemove, saving }) {
             }
             className={checkboxClass}
           />
-          Samakan dengan Admin
+          Semua fitur admin
         </label>
       </div>
       <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -310,14 +305,17 @@ function AccountEditor({ grant, modules, onSave, onRemove, saving }) {
   )
 }
 
-const loadTeachers = () => usersApi.list({ ...ALL, role: ROLES.TEACHER, is_active: true })
+const loadStaff = () =>
+  Promise.all(
+    [ROLES.ADMIN, ROLES.TEACHER].map((role) => usersApi.list({ ...ALL, role, is_active: true })),
+  ).then((pages) => pages.flatMap((page) => page.results))
 
 function AccountsPanel({ data, onSave, saving }) {
-  const teachers = useFetch(loadTeachers)
+  const staff = useFetch(loadStaff)
   const [added, setAdded] = useState(null)
   const [removing, setRemoving] = useState(null)
   const taken = new Set(data.accounts.map((account) => account.user))
-  const candidates = (teachers.data?.results ?? []).filter((user) => !taken.has(user.id))
+  const candidates = (staff.data ?? []).filter((user) => !taken.has(user.id))
 
   const pick = (id) => {
     const user = candidates.find((item) => item.id === Number(id))
@@ -327,6 +325,7 @@ function AccountsPanel({ data, onSave, saving }) {
             user: user.id,
             name: user.full_name,
             username: user.username,
+            role: user.role_display,
             modules: [],
             is_full: false,
             isNew: true,
@@ -340,11 +339,11 @@ function AccountsPanel({ data, onSave, saving }) {
     <div className="space-y-4">
       <div className="max-w-md">
         <SelectField
-          label="Beri akses ke akun guru"
+          label="Beri akses ke satu akun"
           options={toOptions(
             candidates,
-            (user) => `${user.full_name} (${user.username})`,
-            teachers.loading ? 'Memuat...' : 'Pilih akun guru...',
+            (user) => `${user.full_name} (${user.username}, ${user.role_display})`,
+            staff.loading ? 'Memuat...' : 'Pilih akun...',
           )}
           value={added?.user ?? ''}
           onChange={(event) => pick(event.target.value)}
@@ -372,14 +371,14 @@ function AccountsPanel({ data, onSave, saving }) {
       ))}
       {!added && data.accounts.length === 0 && (
         <EmptyState title="Belum ada akun dengan akses khusus">
-          Pilih akun guru di atas, lalu centang fiturnya.
+          Pilih akun guru atau admin di atas, lalu centang fiturnya.
         </EmptyState>
       )}
       <DeleteDialog
         item={removing}
         title="Cabut hak akses"
         message={(row) =>
-          `Akses khusus ${row.name} dicabut sekarang juga. Akun gurunya tetap ada, begitu juga akses dari jabatannya.`
+          `Akses khusus ${row.name} dicabut sekarang juga. Akunnya tetap ada, begitu juga akses dari jabatannya.`
         }
         onDelete={(row) => accessApi.save({ user: row.user, modules: [] })}
         onDeleted={() => {
@@ -449,14 +448,15 @@ export default function AccessPage() {
     <div>
       <PageHeader
         title="Hak Akses"
-        description={`Fitur admin yang boleh dipakai pimpinan dan guru di ${school.name}.`}
+        description={`Fitur yang boleh dipakai admin, pimpinan, dan guru di ${school.name}.`}
       />
       <Alert className="mb-4">
         <span className="flex gap-2">
           <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
           <span>
             Guru yang diberi akses mendapat tombol <strong>Guru | Admin</strong> di bar atas, tanpa
-            akun atau password baru. Akses dari jabatan dan dari akunnya digabung.
+            akun baru. Admin hanya melihat fitur yang dicentang di kolom Admin. Hak dari jabatan dan
+            dari akun digabung.
           </span>
         </span>
       </Alert>

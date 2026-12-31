@@ -119,6 +119,73 @@ class AccessTests(APITestCase):
         self.assertTrue(self.teacher.is_admin_role)
         self.assertEqual(User.objects.get(pk=self.teacher.pk).role, Role.TEACHER)
 
+    # --- Admin yang dibatasi ---
+
+    def test_admin_has_everything_until_restricted(self):
+        self.assertEqual(modules_for(self.admin, self.school), CODES)
+        admin_column = self.save(user=self.teacher.pk, modules=[]).data["positions"][0]
+        self.assertEqual((admin_column["code"], admin_column["is_full"]), ("admin", True))
+        self.assertEqual(
+            self.call("get", f"payments/?classroom={self.mine.pk}", user=self.admin).status_code, 200
+        )
+
+    def test_restricted_admin_only_opens_ticked_modules(self):
+        self.save(position="admin", modules=["kelas"])
+        get = lambda path: self.call("get", path, user=self.admin).status_code  # noqa: E731
+        for path in (
+            "payments/",
+            "school-settings/",
+            "dashboard/statistics/",
+            "learning-media/",
+            "gradebook/1/",
+        ):
+            self.assertEqual(get(path), 403, path)
+        for path in (
+            "classrooms/ users/ dashboard/ dashboard/live/ announcements/ school-settings/effective/ access/me/ "
+            "auth/me/ schools/ exam-committee/access/ monitoring/letterhead/ chat/conversations/ tasks/"
+        ).split():
+            self.assertEqual(get(path), 200, path)
+        self.assertEqual(self.call("delete", f"users/{self.student.pk}/", user=self.admin).status_code, 403)
+        self.assertEqual(
+            self.call("delete", f"classrooms/{self.foreign.pk}/", user=self.admin).status_code, 204
+        )
+
+    def test_admin_without_any_module(self):
+        self.save(position="admin", modules=[])
+        self.assertEqual(modules_for(self.admin, self.school), [])
+        self.assertEqual(self.call("get", "dashboard/", user=self.admin).status_code, 200)
+        self.assertEqual(self.call("get", "users/", user=self.admin).status_code, 403)
+        self.save(position="admin", is_full=True)
+        self.assertEqual(self.call("get", "users/", user=self.admin).status_code, 200)
+
+    def test_admin_account_adds_to_admin_column(self):
+        self.save(position="admin", modules=["kelas"])
+        self.save(user=self.admin.pk, modules=["pembayaran"])
+        self.assertEqual(modules_for(self.admin, self.school), ["kelas", "pembayaran"])
+        self.assertEqual(
+            self.call("get", f"payments/?classroom={self.mine.pk}", user=self.admin).status_code, 200
+        )
+
+    def test_restriction_is_per_school_and_not_for_super_admin(self):
+        self.admin.schools.add(self.other_school)
+        self.save(position="admin", modules=[])
+        self.assertEqual(
+            self.call("get", "users/", user=self.admin, school=self.other_school).status_code, 200
+        )
+        self.assertEqual(self.call("get", "users/", user=self.boss).status_code, 200)
+
+    def test_restricted_admin_cannot_raise_own_access(self):
+        self.save(position="admin", modules=["pengguna", "pengaturan"])
+        other = self.make("admin2", Role.ADMIN)
+        self.save(user=other.pk, is_full=True)
+        call = lambda *args, **kw: self.call(*args, user=self.admin, **kw).status_code  # noqa: E731
+        self.assertEqual(call("post", f"users/{other.pk}/reset-password/", data={}), 404)
+        self.assertEqual(call("patch", f"users/{self.colleague.pk}/", data={"role": "admin"}), 400)
+        leader = {"user": self.colleague.pk, "position": "kepala_sekolah"}
+        self.assertEqual(call("post", "monitoring/leaders/", data=leader), 403)
+        self.assertEqual(call("put", "access/", data={"position": "admin", "is_full": True}), 403)
+        self.assertEqual(call("post", f"users/{self.student.pk}/reset-password/", data={}), 200)
+
     # --- Tidak bisa menaikkan hak sendiri ---
 
     def test_cannot_create_or_promote_admin(self):
@@ -191,7 +258,7 @@ class AccessTests(APITestCase):
         self.assertEqual(AccessGrant.objects.count(), 1)
         self.assertEqual(
             list(AccessChange.objects.values_list("description", flat=True)),
-            ["Dicabut", "Laporan Nilai", "Sama dengan Admin", "Mata Pelajaran, Rapor & Buku Induk"],
+            ["Dicabut", "Laporan Nilai", "Semua fitur admin", "Mata Pelajaran, Rapor & Buku Induk"],
         )
 
     def test_invalid_targets(self):
