@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { accessApi } from '../api/access'
 import { authApi } from '../api/auth'
 import {
   impersonatorStore,
+  modeStore,
   refreshAccessToken,
   schoolStore,
   TENANT,
@@ -10,6 +12,7 @@ import {
 } from '../api/client'
 import { schoolsApi } from '../api/schools'
 import { ROLES } from '../utils/constants'
+import { effectiveUser } from '../utils/access'
 import { pickSchool } from '../utils/schools'
 import { AuthContext } from './auth-context'
 import { isInvalidSession } from '../utils/retry'
@@ -24,13 +27,23 @@ async function loadSchools(user) {
   })
   if (school) schoolStore.set(school.id)
   else schoolStore.clear()
-  return { schools, school }
+  const access = await loadAccess(user, school)
+  // Tanpa hak akses tampilan kembali ke Mode Guru, jadi header X-Mode juga tidak boleh ikut terkirim.
+  if (!access?.modules.length) modeStore.set(null)
+  return { schools, school, access }
+}
+
+// Fitur admin yang dipinjamkan ke guru ini di sekolah aktif (Hak Akses). Gagal dimuat = tanpa Mode Admin.
+function loadAccess(user, school) {
+  if (user.role !== ROLES.TEACHER || !school) return Promise.resolve(null)
+  return accessApi.mine().catch(() => null)
 }
 
 export default function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
+  const [account, setUser] = useState(null)
   // Sekolah yang boleh dibuka user dan sekolah yang sedang dibuka (dikirim lewat header X-School).
-  const [schoolState, setSchoolState] = useState({ schools: [], school: null })
+  const [schoolState, setSchoolState] = useState({ schools: [], school: null, access: null })
+  const [mode, setMode] = useState(modeStore.get)
   // Hanya perlu memulihkan sesi jika ada refresh token tersimpan dari kunjungan sebelumnya.
   const [initializing, setInitializing] = useState(() => Boolean(tokenStore.getRefresh()))
 
@@ -54,13 +67,23 @@ export default function AuthProvider({ children }) {
       .finally(() => setInitializing(false))
   }, [])
 
-  const login = useCallback(async (username, password) => {
-    const data = await authApi.login(username, password)
-    tokenStore.set(data)
-    setSchoolState(await loadSchools(data.user))
-    setUser(data.user)
-    return data.user
+  // Mode Guru (null) / Mode Admin ('admin'). Halaman dimuat ulang oleh DashboardLayout (key = mode).
+  const selectMode = useCallback((next) => {
+    modeStore.set(next)
+    setMode(next)
   }, [])
+
+  const login = useCallback(
+    async (username, password) => {
+      const data = await authApi.login(username, password)
+      selectMode(null)
+      tokenStore.set(data)
+      setSchoolState(await loadSchools(data.user))
+      setUser(data.user)
+      return data.user
+    },
+    [selectMode],
+  )
 
   // Batalkan refresh token yang sedang dipakai di server (sekali jalan, kegagalan diabaikan).
   const endCurrentSession = async () => {
@@ -73,23 +96,28 @@ export default function AuthProvider({ children }) {
     tokenStore.clear()
   }
 
-  const clearSession = () => {
+  const clearSession = useCallback(() => {
     impersonatorStore.clear()
     schoolStore.clear()
-    setSchoolState({ schools: [], school: null })
+    selectMode(null)
+    setSchoolState({ schools: [], school: null, access: null })
     setUser(null)
-  }
+  }, [selectMode])
 
   // Admin yayasan masuk ke akun lain. Sesinya sendiri disimpan dulu agar bisa kembali.
-  const impersonate = useCallback(async (userId) => {
-    const data = await authApi.impersonate(userId)
-    impersonatorStore.set({ refresh: tokenStore.getRefresh(), school: schoolStore.get() })
-    tokenStore.set(data)
-    schoolStore.clear()
-    setSchoolState(await loadSchools(data.user))
-    setUser(data.user)
-    return data.user
-  }, [])
+  const impersonate = useCallback(
+    async (userId) => {
+      const data = await authApi.impersonate(userId)
+      impersonatorStore.set({ refresh: tokenStore.getRefresh(), school: schoolStore.get() })
+      tokenStore.set(data)
+      schoolStore.clear()
+      selectMode(null)
+      setSchoolState(await loadSchools(data.user))
+      setUser(data.user)
+      return data.user
+    },
+    [selectMode],
+  )
 
   // Kembali ke akun admin yayasan: token akun yang dimasuki dibatalkan, sesi admin dipulihkan.
   // Jika sesi admin sudah kedaluwarsa, pengguna diarahkan ke halaman login (user = null).
@@ -97,6 +125,7 @@ export default function AuthProvider({ children }) {
     const saved = impersonatorStore.get()
     await endCurrentSession()
     impersonatorStore.clear()
+    selectMode(null)
     if (!saved?.refresh) {
       clearSession()
       return null
@@ -115,26 +144,42 @@ export default function AuthProvider({ children }) {
       clearSession()
       return null
     }
-  }, [])
+  }, [clearSession, selectMode])
 
   // Keluar saat sedang masuk ke akun lain = keluar dari kedua sesi (akun itu & admin yayasan).
   const logout = useCallback(async () => {
     if (impersonatorStore.get()) await stopImpersonating()
     await endCurrentSession()
     clearSession()
-  }, [stopImpersonating])
+  }, [clearSession, stopImpersonating])
 
   // Pindah sekolah: request berikutnya memakai sekolah baru. Halaman dimuat ulang oleh
   // DashboardLayout (key = id sekolah) agar tidak ada data sekolah lama yang tertinggal.
   // `null` = admin yayasan kembali ke mode yayasan (tanpa header X-School).
-  const selectSchool = useCallback((school) => {
-    if (school) schoolStore.set(school.id)
-    else schoolStore.clear()
-    setSchoolState((state) => ({ ...state, school }))
-  }, [])
+  const selectSchool = useCallback(
+    (school) => {
+      if (school) schoolStore.set(school.id)
+      else schoolStore.clear()
+      // Hak Akses berbeda per sekolah: kembali ke Mode Guru, lalu muat hak di sekolah yang baru.
+      selectMode(null)
+      setSchoolState((state) => ({ ...state, school, access: null }))
+      loadAccess(account, school).then((access) =>
+        setSchoolState((state) => (state.school?.id === school?.id ? { ...state, access } : state)),
+      )
+    },
+    [account, selectMode],
+  )
 
   // Muat ulang daftar sekolah (mis. setelah identitas sekolah diubah atau sekolah baru dibuat).
-  const reloadSchools = useCallback(async () => setSchoolState(await loadSchools(user)), [user])
+  const reloadSchools = useCallback(
+    async () => setSchoolState(await loadSchools(account)),
+    [account],
+  )
+
+  const user = useMemo(
+    () => effectiveUser(account, schoolState.access, mode),
+    [account, schoolState.access, mode],
+  )
 
   const value = useMemo(
     () => ({
@@ -148,6 +193,7 @@ export default function AuthProvider({ children }) {
       school: schoolState.school,
       selectSchool,
       reloadSchools,
+      selectMode,
       updateUser: setUser, // setelah data akun sendiri diubah di Profil
     }),
     [
@@ -160,6 +206,7 @@ export default function AuthProvider({ children }) {
       schoolState,
       selectSchool,
       reloadSchools,
+      selectMode,
     ],
   )
 

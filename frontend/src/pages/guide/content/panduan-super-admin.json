@@ -41,6 +41,11 @@
       "number": 8,
       "title": "Akun Super Admin Anda",
       "html": "<p>Nama, username, dan email bisa diubah di <strong>Profil Saya</strong>, tombol <strong>Ubah</strong>. Ganti password lewat menu di kanan atas. Jangan membagikan akun ini kepada sekolah, karena akun ini membuka data semua sekolah.</p>"
+    },
+    {
+      "number": 9,
+      "title": "Memberi akses admin ke pimpinan dan guru",
+      "html": "<p>Guru bisa memakai fitur admin tanpa akun kedua. Buka sekolahnya, lalu <strong>Pengaturan &gt; Hak Akses</strong>.</p>\n<ol>\n<li>Tab <strong>Per Jabatan</strong>: centang fitur untuk Kepala Sekolah, Waka, jabatan lain, atau semua guru, lalu tekan <strong>Simpan</strong>. Pemegang jabatan diatur di bagian <strong>Akses Pimpinan</strong> di bawah tabel.</li>\n<li>Tab <strong>Per Akun Guru</strong>: pilih satu guru, centang fiturnya, lalu tekan <strong>Simpan</strong>. Pilih <strong>Samakan dengan Admin</strong> untuk memberi semuanya.</li>\n<li>Minta guru memuat ulang halaman. Di bar atas muncul tombol <strong>Guru | Admin</strong>.</li>\n</ol>\n<p>Hak dari jabatan dan dari akun digabung. Untuk menariknya kembali, hapus centangnya atau tekan <strong>Cabut</strong>; hak itu langsung tidak berlaku.</p>\n<blockquote>\n<p>Guru di Mode Admin tidak bisa membuat akun admin, memberi jabatan, atau mengubah akun admin dan akun lain yang punya hak akses. Daftar Sekolah, saklar fitur, dan Masuk sebagai Pengguna tetap khusus Super Admin.</p>\n</blockquote>"
     }
   ]
 }

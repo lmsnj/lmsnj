@@ -13,6 +13,7 @@ import useChatNotifications from '../hooks/useChatNotifications'
 import useFetch from '../hooks/useFetch'
 import { SettingsContext } from '../context/settings-context'
 import { ROLES } from '../utils/constants'
+import { filterNavByModules } from '../utils/access'
 import { filterNavByFeatures } from '../utils/settings'
 import ImpersonationBanner from './ImpersonationBanner'
 import { navigationFor } from './navigation'
@@ -85,14 +86,17 @@ export default function DashboardLayout() {
     user: user.id,
     path: location.pathname,
   })
-  const nav = filterNavByFeatures(navigationFor(user.role, school), features, access)
+  const nav = filterNavByModules(
+    filterNavByFeatures(navigationFor(user.role, school), features, access),
+    user.modules,
+  )
   // Pesan obrolan baru: badge menu, isi lonceng, dan pemberitahuan melayang. Di Ruang Obrolan
   // sendiri pemberitahuan melayang tidak perlu (daftar percakapan sudah terlihat).
   const chat = useChatNotifications({ showToasts: location.pathname !== '/obrolan' })
 
-  // key = user + sekolah aktif: saat pindah sekolah (atau Super Admin masuk ke akun lain) semua
+  // key = user + sekolah aktif: saat pindah sekolah, ganti mode, atau Super Admin masuk ke akun lain, semua
   // isi halaman dipasang ulang sehingga data dimuat ulang (tidak ada data lama yang tertinggal).
-  const layoutKey = `${user.id}-${school?.id ?? 'none'}`
+  const layoutKey = `${user.id}-${user.role}-${school?.id ?? 'none'}`
   const settingsValue = {
     values: settings.data?.values ?? {},
     features: features ?? {},

@@ -84,6 +84,10 @@ class UserWriteSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if role == Role.FOUNDATION and not (request and request.user.is_foundation):
             raise serializers.ValidationError({"role": "Hanya Super Admin yang dapat memberi peran ini."})
+        if role == Role.ADMIN and request and request.user.base_role:
+            raise serializers.ValidationError(
+                {"role": "Peran Admin hanya dapat diberikan oleh admin sekolah."}
+            )
         if role != Role.STUDENT:
             attrs["nis"] = None
             attrs["classroom"] = None

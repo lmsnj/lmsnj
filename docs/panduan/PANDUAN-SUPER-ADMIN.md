@@ -123,3 +123,15 @@ Penggunanya tidak bisa masuk, tetapi datanya tetap ada dan bisa diaktifkan lagi.
 ## 8. Akun Super Admin Anda
 
 Nama, username, dan email bisa diubah di **Profil Saya**, tombol **Ubah**. Ganti password lewat menu di kanan atas. Jangan membagikan akun ini kepada sekolah, karena akun ini membuka data semua sekolah.
+
+## 9. Memberi akses admin ke pimpinan dan guru
+
+Guru bisa memakai fitur admin tanpa akun kedua. Buka sekolahnya, lalu **Pengaturan > Hak Akses**.
+
+1. Tab **Per Jabatan**: centang fitur untuk Kepala Sekolah, Waka, jabatan lain, atau semua guru, lalu tekan **Simpan**. Pemegang jabatan diatur di bagian **Akses Pimpinan** di bawah tabel.
+2. Tab **Per Akun Guru**: pilih satu guru, centang fiturnya, lalu tekan **Simpan**. Pilih **Samakan dengan Admin** untuk memberi semuanya.
+3. Minta guru memuat ulang halaman. Di bar atas muncul tombol **Guru | Admin**.
+
+Hak dari jabatan dan dari akun digabung. Untuk menariknya kembali, hapus centangnya atau tekan **Cabut**; hak itu langsung tidak berlaku.
+
+> Guru di Mode Admin tidak bisa membuat akun admin, memberi jabatan, atau mengubah akun admin dan akun lain yang punya hak akses. Daftar Sekolah, saklar fitur, dan Masuk sebagai Pengguna tetap khusus Super Admin.

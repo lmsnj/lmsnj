@@ -66,9 +66,10 @@ export default function ProfilePage() {
   const { user, updateUser } = useAuth()
   const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState('')
-  const canEdit = isAdminRole(user.role) && !user.impersonator
+  const canEdit = isAdminRole(user.role) && !user.acting && !user.impersonator
   // Nomor WA untuk surat resmi (fitur Monitoring); tidak tampil saat "masuk sebagai".
-  const showWhatsapp = useFeature('monitoring') && user.role === ROLES.TEACHER && !user.impersonator
+  const showWhatsapp =
+    useFeature('monitoring') && user.base_role === ROLES.TEACHER && !user.impersonator
   // Menu "Ganti Password" di header membuka /profil#ganti-password.
   useScrollToHash()
   const [form, setForm] = useState(EMPTY_FORM)
@@ -80,9 +81,9 @@ export default function ProfilePage() {
     ['Nama lengkap', user.full_name],
     ['Username', user.username],
     ['Email', user.email || '-'],
-    ['Peran', ROLE_LABELS[user.role]],
+    ['Peran', ROLE_LABELS[user.base_role]],
     user.role === ROLES.STUDENT && ['NIS', user.nis || '-'],
-    user.role === ROLES.TEACHER && ['NIP', user.nip || '-'],
+    user.base_role === ROLES.TEACHER && ['NIP', user.nip || '-'],
   ].filter(Boolean)
 
   const handleChange = (event) => setForm({ ...form, [event.target.name]: event.target.value })

@@ -12,9 +12,13 @@ import { ROLE_LABELS, ROLES } from '../../utils/constants'
 
 // Peran Admin Yayasan hanya bisa diberikan oleh admin yayasan.
 function roleOptions(currentUser) {
-  return Object.values(ROLES)
-    .filter((value) => value !== ROLES.FOUNDATION || currentUser.role === ROLES.FOUNDATION)
-    .map((value) => ({ value, label: ROLE_LABELS[value] }))
+  return (
+    Object.values(ROLES)
+      .filter((value) => value !== ROLES.FOUNDATION || currentUser.role === ROLES.FOUNDATION)
+      // Guru di Mode Admin tidak boleh membuat admin (ditolak juga oleh backend).
+      .filter((value) => value !== ROLES.ADMIN || !currentUser.acting)
+      .map((value) => ({ value, label: ROLE_LABELS[value] }))
+  )
 }
 
 function initialForm(user) {

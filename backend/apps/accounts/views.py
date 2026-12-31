@@ -3,7 +3,7 @@ from django.http import HttpResponse
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
@@ -11,6 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from apps.academics.models import Classroom
+from apps.access.services import privileged_users
 from apps.common.excel import import_response, is_dry_run, template_response
 from apps.common.files import validate_upload
 from apps.common.mixins import ProtectedDeleteMixin
@@ -209,7 +210,11 @@ class UserViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         members = Q(schools=active_school(self.request))
         if self.request.user.is_foundation:
             members |= Q(role=Role.FOUNDATION)
-        return User.objects.filter(members).distinct().select_related("classroom").prefetch_related("schools")
+        users = User.objects.filter(members).distinct()
+        # Guru ber-Mode Admin hanya melihat, tidak mengubah, akun yang haknya bisa lebih tinggi darinya.
+        if self.request.user.base_role and self.request.method not in SAFE_METHODS:
+            users = users.exclude(pk=self.request.user.pk).exclude(pk__in=privileged_users().values("pk"))
+        return users.select_related("classroom").prefetch_related("schools")
 
     def get_serializer_class(self):
         if self.action in ("create", "update", "partial_update"):
@@ -257,6 +262,8 @@ class UserViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             raise ValidationError({"username": "Siswa hanya boleh terdaftar di satu sekolah."})
         if user.role == Role.FOUNDATION:
             raise ValidationError({"username": "Super Admin sudah bisa membuka semua sekolah."})
+        if request.user.base_role and privileged_users().filter(pk=user.pk).exists():
+            raise ValidationError({"username": "Akun ini hanya dapat didaftarkan oleh admin sekolah."})
         if user.schools.filter(pk=school.pk).exists():
             raise ValidationError({"username": f"{user.full_name} sudah terdaftar di sekolah ini."})
         user.schools.add(school)
@@ -353,6 +360,10 @@ class UserViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
             # Beri nama field agar frontend tahu error ini milik isian file.
             raise ValidationError({"file": error.detail})
         results = validate_rows(read_rows(file), require_school(request))
+        if request.user.base_role:
+            for row in results:
+                if row["role"] == Role.ADMIN:
+                    row["errors"].append("Akun admin hanya dapat dibuat oleh admin sekolah.")
         invalid = [r for r in results if r["errors"]]
         summary = {"total": len(results), "valid": len(results) - len(invalid), "invalid": len(invalid)}
         preview = [

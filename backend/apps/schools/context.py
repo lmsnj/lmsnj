@@ -40,30 +40,37 @@ def school_from_code(request):
 
 
 def active_school(request):
-    """Sekolah aktif, urut prioritas:
+    """Sekolah yang sedang dibuka pengguna (aturan: resolve_school)."""
+    if not hasattr(request, "_active_school"):
+        resolve_school(request, request.user)
+    return request._active_school
+
+
+def resolve_school(request, user):
+    """Sekolah aktif `user`, disimpan di request. Dipisah dari active_school karena saat autentikasi
+    (Mode Admin, apps/access) `request.user` belum tersedia. Urut prioritas:
     1. header X-School-Code (subdomain sekolah): selalu sekolah itu, user wajib anggota (Super Admin
        boleh). Header X-School diabaikan, jadi di subdomain sekolah tidak bisa pindah sekolah.
     2. header X-School (id): dipakai di alamat Super Admin / tanpa subdomain.
     3. tanpa header: sekolah pertama milik user (urut nama), kecuali Super Admin: tanpa header
        berarti "mode Super Admin" (belum membuka sekolah) -> None.
     Mengembalikan None juga jika user belum terdaftar di sekolah mana pun."""
-    if not hasattr(request, "_active_school"):
-        schools = schools_for(request.user)
-        by_code = school_from_code(request)
-        school_id = request.headers.get(SCHOOL_HEADER, "").strip()
-        if by_code is not None:
-            school = schools.filter(pk=by_code.pk).first()
-            if school is None and request.user.is_authenticated:
-                raise PermissionDenied(f"Akun Anda tidak terdaftar di {by_code.name}.")
-        elif school_id:
-            school = schools.filter(pk=school_id).first() if school_id.isdigit() else None
-            if school is None:
-                raise PermissionDenied("Anda tidak terdaftar di sekolah ini.")
-        elif request.user.is_authenticated and request.user.is_foundation:
-            school = None
-        else:
-            school = schools.first()
-        request._active_school = school
+    schools = schools_for(user)
+    by_code = school_from_code(request)
+    school_id = request.headers.get(SCHOOL_HEADER, "").strip()
+    if by_code is not None:
+        school = schools.filter(pk=by_code.pk).first()
+        if school is None and user.is_authenticated:
+            raise PermissionDenied(f"Akun Anda tidak terdaftar di {by_code.name}.")
+    elif school_id:
+        school = schools.filter(pk=school_id).first() if school_id.isdigit() else None
+        if school is None:
+            raise PermissionDenied("Anda tidak terdaftar di sekolah ini.")
+    elif user.is_authenticated and user.is_foundation:
+        school = None
+    else:
+        school = schools.first()
+    request._active_school = school
     return request._active_school
 
 

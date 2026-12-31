@@ -35,6 +35,7 @@ import {
   Trophy,
   UserCheck,
   UserX,
+  KeyRound,
   UserRound,
   Wallet,
   Users,
@@ -170,6 +171,14 @@ const IMPERSONATE = {
   icon: LogIn,
   to: '/admin/masuk-sebagai',
   info: 'Melihat aplikasi dari akun pengguna lain',
+}
+
+// Ceklis fitur per jabatan & per akun guru (pages/admin/AccessPage.jsx); berlaku untuk sekolah yang dibuka.
+const ACCESS = {
+  label: 'Hak Akses',
+  icon: KeyRound,
+  to: '/admin/hak-akses',
+  info: 'Pilih fitur admin untuk pimpinan dan guru',
 }
 
 // Menu admin dipakai juga oleh Super Admin di sekolah yang sedang dibuka (`foundation`).
@@ -319,7 +328,7 @@ const adminNavigation = (foundation = false) => ({
           to: '/admin/pengaturan-pembelajaran',
           info: 'Aturan nilai, kuis, dan saklar fitur',
         },
-        ...(foundation ? [SCHOOL_LIST, IMPERSONATE] : []),
+        ...(foundation ? [ACCESS, SCHOOL_LIST, IMPERSONATE] : []),
       ],
     },
   ],

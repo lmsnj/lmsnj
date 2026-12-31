@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { FullPageSpinner } from '../components/Spinner'
 import useAuth from '../hooks/useAuth'
 import HomeSwitch from '../components/home/HomeSwitch'
 import DashboardLayout from '../layouts/DashboardLayout'
 import LoginPage from '../pages/auth/LoginPage'
 import { ADMIN_ROLES, ROLE_HOME, ROLES } from '../utils/constants'
+import { canOpen } from '../utils/access'
 import ProtectedRoute from './ProtectedRoute'
 
 // Setiap halaman dimuat saat pertama kali dibuka (code splitting), agar unduhan awal kecil
@@ -21,6 +22,8 @@ const LearningSettingsPage = lazy(() => import('../pages/admin/LearningSettingsP
 const GuidePage = lazy(() => import('../pages/guide/GuidePage'))
 const BookReaderPage = lazy(() => import('../pages/guide/BookReaderPage'))
 const SchoolsPage = lazy(() => import('../pages/admin/SchoolsPage'))
+const AccessPage = lazy(() => import('../pages/admin/AccessPage'))
+const GrantedHome = lazy(() => import('../pages/admin/GrantedHome'))
 const ImpersonatePage = lazy(() => import('../pages/admin/ImpersonatePage'))
 const ClassroomDetailPage = lazy(() => import('../pages/admin/ClassroomDetailPage'))
 const ClassroomsPage = lazy(() => import('../pages/admin/ClassroomsPage'))
@@ -105,6 +108,8 @@ const StudentTasksPage = lazy(() => import('../pages/siswa/StudentTasksPage'))
 // (dan admin yayasan yang sedang membuka sebuah sekolah) melihat Beranda sekolah itu.
 function AdminHome() {
   const { user, school } = useAuth()
+  // Mode Admin sebagian: angka & pintasan Beranda admin menuju halaman yang belum tentu boleh dibuka.
+  if (user.modules) return <GrantedHome />
   return user.role === ROLES.FOUNDATION && !school ? (
     <FoundationDashboard />
   ) : (
@@ -117,6 +122,13 @@ function SchoolRoute() {
   const { user, school } = useAuth()
   if (user.role === ROLES.FOUNDATION && !school) return <Navigate to="/admin" replace />
   return <Outlet />
+}
+
+// Mode Admin: halaman yang tidak dicentang di Hak Akses dialihkan ke Beranda (backend tetap memeriksa).
+function GrantedRoute() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  return canOpen(pathname, user.modules) ? <Outlet /> : <Navigate to="/admin" replace />
 }
 
 function HomeRedirect() {
@@ -193,123 +205,128 @@ export default function AppRoutes() {
           {/* Buku panduan digital: semua peran, bukunya disaring di guides.js. */}
           <Route path="buku-panduan/:id" element={<BookReaderPage />} />
           <Route element={<DashboardLayout />}>
-            <Route path="admin" element={<ProtectedRoute roles={ADMIN_ROLES} />}>
-              <Route index element={<AdminHome />} />
-              <Route path="identitas" element={<BrandingPage />} />
-              <Route path="panduan" element={<GuidePage />} />
-              {/* Mode Super Admin = Pustaka Media global; di sekolah = media sekolah itu. */}
-              <Route path="media-interaktif" element={<MediaLibraryPage />} />
-              <Route path="media-interaktif/:id" element={<MediaStudioPage />} />
-              <Route element={<SchoolRoute />}>
-                <Route path="pengguna" element={<UsersPage />} />
-                <Route path="kelas" element={<ClassroomsPage />} />
-                <Route path="kelas/:id" element={<ClassroomDetailPage />} />
-                <Route path="mapel" element={<SubjectsPage />} />
-                <Route path="pengampu" element={<AssignmentsPage />} />
-                <Route path="jadwal" element={<TimetablePage />} />
-                <Route path="laporan" element={<ReportPage />} />
-                <Route path="statistik" element={<StatisticsPage />} />
-                <Route path="presensi" element={<AttendanceReportPage />} />
-                <Route path="pembayaran" element={<PaymentsPage />} />
-                <Route path="ujian" element={<ExamsPage />} />
-                <Route path="ujian/:id" element={<ExamEventPage />} />
+            <Route element={<GrantedRoute />}>
+              <Route path="admin" element={<ProtectedRoute roles={ADMIN_ROLES} />}>
+                <Route index element={<AdminHome />} />
+                <Route path="identitas" element={<BrandingPage />} />
+                <Route path="panduan" element={<GuidePage />} />
+                {/* Mode Super Admin = Pustaka Media global; di sekolah = media sekolah itu. */}
+                <Route path="media-interaktif" element={<MediaLibraryPage />} />
+                <Route path="media-interaktif/:id" element={<MediaStudioPage />} />
+                <Route element={<SchoolRoute />}>
+                  <Route path="pengguna" element={<UsersPage />} />
+                  <Route path="kelas" element={<ClassroomsPage />} />
+                  <Route path="kelas/:id" element={<ClassroomDetailPage />} />
+                  <Route path="mapel" element={<SubjectsPage />} />
+                  <Route path="pengampu" element={<AssignmentsPage />} />
+                  <Route path="jadwal" element={<TimetablePage />} />
+                  <Route path="laporan" element={<ReportPage />} />
+                  <Route path="statistik" element={<StatisticsPage />} />
+                  <Route path="presensi" element={<AttendanceReportPage />} />
+                  <Route path="pembayaran" element={<PaymentsPage />} />
+                  <Route path="ujian" element={<ExamsPage />} />
+                  <Route path="ujian/:id" element={<ExamEventPage />} />
+                  <Route path="jadwal-ujian" element={<ExamSchedulePage />} />
+                  <Route path="rekap-soal" element={<QuestionRecapPage />} />
+                  <Route path="rekap-peserta-ujian" element={<ExamParticipationPage />} />
+                  <Route path="bank-soal" element={<QuestionBankPage />} />
+                  <Route path="bank-soal/:id" element={<QuestionBankDetailPage />} />
+                  <Route path="pengawasan" element={<ProctoringPage base="/admin/pengawasan" />} />
+                  <Route
+                    path="pengawasan/:id"
+                    element={<ProctoringPage base="/admin/pengawasan" />}
+                  />
+                  <Route path="tahun-ajaran" element={<PromotionPage />} />
+                  <Route path="pengaturan-pembelajaran" element={<LearningSettingsPage />} />
+                  <Route path="media/:id" element={<MediaPlayerPage />} />
+                  <Route path="media/:id/laporan" element={<MediaReportPage />} />
+                </Route>
+                <Route element={<ProtectedRoute roles={[ROLES.FOUNDATION]} />}>
+                  <Route path="sekolah" element={<SchoolsPage />} />
+                  <Route path="masuk-sebagai" element={<ImpersonatePage />} />
+                  <Route element={<SchoolRoute />}>
+                    <Route path="hak-akses" element={<AccessPage />} />
+                  </Route>
+                </Route>
+              </Route>
+
+              <Route path="guru" element={<ProtectedRoute roles={[ROLES.TEACHER]} />}>
+                <Route path="panduan" element={<GuidePage />} />
+                <Route
+                  index
+                  element={
+                    <HomeSwitch classic={<TeacherDashboard />} interactive={<TeacherLive />} />
+                  }
+                />
+                <Route path="kelas" element={<MyClassesPage />} />
+                <Route path="kelas/:id" element={<TeacherClassPage />} />
+                <Route path="kelas/:id/penilaian" element={<DirectGradingPage />} />
+                <Route path="kelas/:id/presentasi" element={<ClassPresentationPage />} />
+                <Route path="kelas/:id/kuis-qr" element={<QrQuizPage />} />
+                <Route path="materi" element={<TeacherMaterialsPage />} />
+                <Route path="tugas" element={<TeacherTasksPage />} />
+                <Route path="tugas/:id" element={<TeacherTaskPage />} />
+                <Route path="asesmen" element={<TeacherAssessmentsPage />} />
+                <Route path="panduan-sas" element={<SasGuidePage />} />
+                <Route path="asesmen/:id" element={<AssessmentEditorPage />} />
+                <Route path="pengawasan" element={<ProctoringPage base="/guru/pengawasan" />} />
                 <Route path="jadwal-ujian" element={<ExamSchedulePage />} />
                 <Route path="rekap-soal" element={<QuestionRecapPage />} />
                 <Route path="rekap-peserta-ujian" element={<ExamParticipationPage />} />
                 <Route path="bank-soal" element={<QuestionBankPage />} />
                 <Route path="bank-soal/:id" element={<QuestionBankDetailPage />} />
-                <Route path="pengawasan" element={<ProctoringPage base="/admin/pengawasan" />} />
-                <Route
-                  path="pengawasan/:id"
-                  element={<ProctoringPage base="/admin/pengawasan" />}
-                />
-                <Route path="tahun-ajaran" element={<PromotionPage />} />
-                <Route path="pengaturan-pembelajaran" element={<LearningSettingsPage />} />
+                <Route path="pengawasan/:id" element={<ProctoringPage base="/guru/pengawasan" />} />
                 <Route path="media/:id" element={<MediaPlayerPage />} />
                 <Route path="media/:id/laporan" element={<MediaReportPage />} />
+                <Route path="media-interaktif" element={<MediaLibraryPage />} />
+                <Route path="media-interaktif/:id" element={<MediaStudioPage />} />
+                <Route path="jadwal" element={<TimetablePage />} />
+                <Route path="sesi" element={<SessionsPage />} />
+                <Route path="laporan" element={<ReportPage />} />
+                <Route path="presensi" element={<AttendanceReportPage />} />
+                <Route path="ujian" element={<ExamsPage />} />
+                <Route path="ujian/:id" element={<ExamEventPage />} />
               </Route>
-              <Route element={<ProtectedRoute roles={[ROLES.FOUNDATION]} />}>
-                <Route path="sekolah" element={<SchoolsPage />} />
-                <Route path="masuk-sebagai" element={<ImpersonatePage />} />
+
+              <Route path="siswa" element={<ProtectedRoute roles={[ROLES.STUDENT]} />}>
+                <Route path="panduan" element={<GuidePage />} />
+                <Route
+                  index
+                  element={
+                    <HomeSwitch classic={<StudentDashboard />} interactive={<StudentLive />} />
+                  }
+                />
+                <Route path="mapel" element={<MySubjectsPage />} />
+                <Route path="mapel/:id" element={<StudentSubjectPage />} />
+                <Route path="materi" element={<StudentMaterialsPage />} />
+                <Route path="media" element={<StudentMediaPage />} />
+                <Route path="tugas" element={<StudentTasksPage />} />
+                <Route path="tugas/:id" element={<StudentTaskPage />} />
+                <Route path="nilai" element={<StudentGradesPage />} />
+                <Route path="asesmen" element={<StudentAssessmentsPage />} />
+                <Route path="asesmen/:id" element={<StudentAssessmentPage />} />
+                <Route path="media/:id" element={<MediaPlayerPage />} />
+                <Route path="jadwal" element={<TimetablePage />} />
+                <Route path="sesi" element={<SessionsPage />} />
+                <Route path="presensi" element={<StudentAttendancePage />} />
+                <Route path="rapor" element={<MyReportsPage />} />
               </Route>
-            </Route>
 
-            <Route path="guru" element={<ProtectedRoute roles={[ROLES.TEACHER]} />}>
-              <Route path="panduan" element={<GuidePage />} />
-              <Route
-                index
-                element={
-                  <HomeSwitch classic={<TeacherDashboard />} interactive={<TeacherLive />} />
-                }
-              />
-              <Route path="kelas" element={<MyClassesPage />} />
-              <Route path="kelas/:id" element={<TeacherClassPage />} />
-              <Route path="kelas/:id/penilaian" element={<DirectGradingPage />} />
-              <Route path="kelas/:id/presentasi" element={<ClassPresentationPage />} />
-              <Route path="kelas/:id/kuis-qr" element={<QrQuizPage />} />
-              <Route path="materi" element={<TeacherMaterialsPage />} />
-              <Route path="tugas" element={<TeacherTasksPage />} />
-              <Route path="tugas/:id" element={<TeacherTaskPage />} />
-              <Route path="asesmen" element={<TeacherAssessmentsPage />} />
-              <Route path="panduan-sas" element={<SasGuidePage />} />
-              <Route path="asesmen/:id" element={<AssessmentEditorPage />} />
-              <Route path="pengawasan" element={<ProctoringPage base="/guru/pengawasan" />} />
-              <Route path="jadwal-ujian" element={<ExamSchedulePage />} />
-              <Route path="rekap-soal" element={<QuestionRecapPage />} />
-              <Route path="rekap-peserta-ujian" element={<ExamParticipationPage />} />
-              <Route path="bank-soal" element={<QuestionBankPage />} />
-              <Route path="bank-soal/:id" element={<QuestionBankDetailPage />} />
-              <Route path="pengawasan/:id" element={<ProctoringPage base="/guru/pengawasan" />} />
-              <Route path="media/:id" element={<MediaPlayerPage />} />
-              <Route path="media/:id/laporan" element={<MediaReportPage />} />
-              <Route path="media-interaktif" element={<MediaLibraryPage />} />
-              <Route path="media-interaktif/:id" element={<MediaStudioPage />} />
-              <Route path="jadwal" element={<TimetablePage />} />
-              <Route path="sesi" element={<SessionsPage />} />
-              <Route path="laporan" element={<ReportPage />} />
-              <Route path="presensi" element={<AttendanceReportPage />} />
-              <Route path="ujian" element={<ExamsPage />} />
-              <Route path="ujian/:id" element={<ExamEventPage />} />
-            </Route>
-
-            <Route path="siswa" element={<ProtectedRoute roles={[ROLES.STUDENT]} />}>
-              <Route path="panduan" element={<GuidePage />} />
-              <Route
-                index
-                element={
-                  <HomeSwitch classic={<StudentDashboard />} interactive={<StudentLive />} />
-                }
-              />
-              <Route path="mapel" element={<MySubjectsPage />} />
-              <Route path="mapel/:id" element={<StudentSubjectPage />} />
-              <Route path="materi" element={<StudentMaterialsPage />} />
-              <Route path="media" element={<StudentMediaPage />} />
-              <Route path="tugas" element={<StudentTasksPage />} />
-              <Route path="tugas/:id" element={<StudentTaskPage />} />
-              <Route path="nilai" element={<StudentGradesPage />} />
-              <Route path="asesmen" element={<StudentAssessmentsPage />} />
-              <Route path="asesmen/:id" element={<StudentAssessmentPage />} />
-              <Route path="media/:id" element={<MediaPlayerPage />} />
-              <Route path="jadwal" element={<TimetablePage />} />
-              <Route path="sesi" element={<SessionsPage />} />
-              <Route path="presensi" element={<StudentAttendancePage />} />
-              <Route path="rapor" element={<MyReportsPage />} />
-            </Route>
-
-            <Route path="profil" element={<ProfilePage />} />
-            {/* Halaman bersama semua peran (isi & hak akses menyesuaikan peran). */}
-            <Route element={<SchoolRoute />}>
-              <Route path="pengumuman" element={<AnnouncementsPage />} />
-            </Route>
-            <Route path="obrolan" element={<ChatPage />} />
-            {/* Monitoring guru: pimpinan (akun admin/guru berjabatan); hak akses dicek backend. */}
-            <Route element={<ProtectedRoute roles={[...ADMIN_ROLES, ROLES.TEACHER]} />}>
+              <Route path="profil" element={<ProfilePage />} />
+              {/* Halaman bersama semua peran (isi & hak akses menyesuaikan peran). */}
               <Route element={<SchoolRoute />}>
-                <Route path="monitoring" element={<MonitoringPage />} />
-                <Route path="surat" element={<MyLettersPage />} />
-                {/* Rapor & Buku Induk: admin & guru; fitur `rapor` + hak akses dicek backend. */}
-                <Route path="rapor" element={<RaporPage />} />
-                <Route path="buku-induk" element={<BukuIndukPage />} />
+                <Route path="pengumuman" element={<AnnouncementsPage />} />
+              </Route>
+              <Route path="obrolan" element={<ChatPage />} />
+              {/* Monitoring guru: pimpinan (akun admin/guru berjabatan); hak akses dicek backend. */}
+              <Route element={<ProtectedRoute roles={[...ADMIN_ROLES, ROLES.TEACHER]} />}>
+                <Route element={<SchoolRoute />}>
+                  <Route path="monitoring" element={<MonitoringPage />} />
+                  <Route path="surat" element={<MyLettersPage />} />
+                  {/* Rapor & Buku Induk: admin & guru; fitur `rapor` + hak akses dicek backend. */}
+                  <Route path="rapor" element={<RaporPage />} />
+                  <Route path="buku-induk" element={<BukuIndukPage />} />
+                </Route>
               </Route>
             </Route>
           </Route>

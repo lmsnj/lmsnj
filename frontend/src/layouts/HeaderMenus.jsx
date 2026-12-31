@@ -13,6 +13,7 @@ import { dashboardApi } from '../api/dashboard'
 import Dropdown, { DropdownItem } from '../components/Dropdown'
 import useAuth from '../hooks/useAuth'
 import useFetch from '../hooks/useFetch'
+import { canOpen } from '../utils/access'
 import { previewText } from '../utils/chatNotices'
 import { ROLE_LABELS, ROLES } from '../utils/constants'
 
@@ -26,7 +27,7 @@ const ADMIN_NOTICES = [
 ]
 
 // Pemberitahuan diambil dari data dashboard yang sudah ada (bukan angka buatan).
-function buildNotices(role, data) {
+function buildNotices({ role, modules }, data) {
   if (!data) return { count: 0, items: [] }
   if (role === ROLES.TEACHER) {
     return {
@@ -50,14 +51,14 @@ function buildNotices(role, data) {
       })),
     }
   }
-  const items = ADMIN_NOTICES.filter(([key]) => data.attention[key] > 0).map(
-    ([key, label, to]) => ({
-      key,
-      text: `${data.attention[key]} ${label}`,
-      meta: 'Perlu ditindaklanjuti',
-      to,
-    }),
-  )
+  const items = ADMIN_NOTICES.filter(
+    ([key, , to]) => data.attention?.[key] > 0 && canOpen(to, modules),
+  ).map(([key, label, to]) => ({
+    key,
+    text: `${data.attention[key]} ${label}`,
+    meta: 'Perlu ditindaklanjuti',
+    to,
+  }))
   return { count: items.length, items }
 }
 
@@ -74,7 +75,7 @@ function chatNotices(conversations) {
 export function NotificationBell({ chat = [] }) {
   const { user } = useAuth()
   const dashboard = useFetch(dashboardApi.get)
-  const notices = buildNotices(user.role, dashboard.data)
+  const notices = buildNotices(user, dashboard.data)
   const count = chat.length + notices.count
   const items = [...chatNotices(chat), ...notices.items]
 
@@ -191,7 +192,7 @@ export function UserMenu() {
               {user.full_name}
             </span>
             <span className="block text-xs text-slate-500 ringan:text-white/80">
-              {ROLE_LABELS[user.role]}
+              {user.acting ? 'Guru · Mode Admin' : ROLE_LABELS[user.role]}
             </span>
           </span>
           <ChevronDown
@@ -205,7 +206,9 @@ export function UserMenu() {
         <>
           <div className="border-b border-slate-100 px-4 py-2 md:hidden">
             <p className="truncate font-semibold text-slate-900">{user.full_name}</p>
-            <p className="text-xs text-slate-500">{ROLE_LABELS[user.role]}</p>
+            <p className="text-xs text-slate-500">
+              {user.acting ? 'Guru · Mode Admin' : ROLE_LABELS[user.role]}
+            </p>
           </div>
           <DropdownItem as={Link} to="/profil" icon={UserRound} onClick={close}>
             Profil

@@ -9,6 +9,7 @@ import { ROLE_HOME } from '../utils/constants'
 import { activeMenu, countMenu, groupBadge, searchMenu } from '../utils/menu'
 import { MENU_COLORS } from '../utils/menuColors'
 import { LanguageMenu, NotificationBell, UserMenu } from './HeaderMenus'
+import ModeSwitcher from './ModeSwitcher'
 import SchoolSwitcher from './SchoolSwitcher'
 
 /**
@@ -329,6 +330,7 @@ export default function SidebarLayout({ nav, badges, chat, banner, notice, child
             )}
           </button>
           <SchoolSwitcher />
+          <ModeSwitcher />
           <CurrentPage nav={nav} />
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <NotificationBell chat={chat} />

@@ -66,6 +66,25 @@ class User(AbstractUser):
     def get_short_name(self):
         return self.full_name
 
+    # Peran asli selama guru memakai Mode Admin (apps/access); None = tidak sedang memakainya.
+    base_role = None
+
+    def act_as_admin(self):
+        """Mode Admin: berlaku hanya di objek ini (satu permintaan), tidak pernah tersimpan."""
+        self.base_role = self.role
+        self.role = Role.ADMIN
+
+    def save(self, *args, **kwargs):
+        # Peran pinjaman tidak boleh ikut tertulis ke database.
+        borrowed = self.role if self.base_role else None
+        if borrowed:
+            self.role = self.base_role
+        try:
+            super().save(*args, **kwargs)
+        finally:
+            if borrowed:
+                self.role = borrowed
+
     @property
     def is_admin_role(self):
         """Admin sekolah atau admin yayasan (yang di sekolah mana pun bertindak sebagai admin)."""

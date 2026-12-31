@@ -5,6 +5,7 @@ import { isInvalidSession, isRetryableStatus, MAX_RETRIES, retryDelay } from '..
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api'
 const REFRESH_KEY = 'lms_refresh_token'
 const SCHOOL_KEY = 'lms_school'
+const MODE_KEY = 'lms_mode'
 const IMPERSONATOR_KEY = 'lms_impersonator'
 
 // Alamat yang sedang dibuka: subdomain sekolah, alamat Super Admin, atau mode lama (lihat utils/tenant.js).
@@ -35,6 +36,18 @@ export const schoolStore = {
   get: () => localStorage.getItem(SCHOOL_KEY),
   set: (id) => localStorage.setItem(SCHOOL_KEY, String(id)),
   clear: () => localStorage.removeItem(SCHOOL_KEY),
+}
+
+// Mode Admin guru yang diberi Hak Akses ('admin' atau null), dikirim lewat header X-Mode. Nilai yang dipakai
+// disimpan per tab (memori) agar tab yang masih di Mode Guru tidak ikut berubah; localStorage = untuk tab baru.
+let currentMode = localStorage.getItem(MODE_KEY)
+export const modeStore = {
+  get: () => currentMode,
+  set(mode) {
+    currentMode = mode
+    if (mode) localStorage.setItem(MODE_KEY, mode)
+    else localStorage.removeItem(MODE_KEY)
+  },
 }
 
 // Sesi admin yayasan yang disimpan sementara selama ia "masuk sebagai" pengguna lain:
@@ -69,6 +82,7 @@ api.interceptors.request.use((config) => {
     const school = schoolStore.get()
     if (school) config.headers['X-School'] = school
   }
+  if (modeStore.get()) config.headers['X-Mode'] = modeStore.get()
   return config
 })
 

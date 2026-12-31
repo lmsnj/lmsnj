@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     "apps.qr_quiz",
     "apps.monitoring",
     "apps.rapor",
+    "apps.access",
 ]
 
 MIDDLEWARE = [
@@ -220,7 +221,8 @@ MAILERS = {
 # Django REST Framework
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # JWT biasa + Mode Admin untuk guru yang diberi Hak Akses (header X-Mode).
+        "apps.access.authentication.ModeJWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -268,7 +270,7 @@ CORS_ALLOWED_ORIGIN_REGEXES = env_list("CORS_ALLOWED_ORIGIN_REGEXES")
 EMBED_BLOCKED_DOMAINS = env_list("EMBED_BLOCKED_DOMAINS")
 # Header X-School = sekolah aktif yang dipilih pengguna; X-School-Code = kode sekolah dari
 # subdomain (lihat apps/schools/context.py dan domains.py).
-CORS_ALLOW_HEADERS = (*default_headers, "x-school", "x-school-code")
+CORS_ALLOW_HEADERS = (*default_headers, "x-school", "x-school-code", "x-mode")
 # Diperlukan agar form login halaman /admin/ Django berfungsi di domain produksi.
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 

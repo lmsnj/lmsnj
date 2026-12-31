@@ -170,6 +170,14 @@ Pola yang wajib dipakai ulang:
   admin disimpan di `impersonatorStore` (`api/client.js`) lalu dipulihkan saat kembali (token akun yang
   dimasuki di-blacklist). Pita kuning `layouts/ImpersonationBanner.jsx` + item "Kembali ke ..." di menu akun.
   Keluar saat menyamar = keluar dari kedua sesi. `DashboardLayout` diberi `key` = user + sekolah.
+- **Hak Akses & Mode Admin** (`apps/access`, halaman Super Admin `/admin/hak-akses` = `AccessPage`): fitur admin dipinjamkan ke guru
+  lewat ceklis per sekolah. `AccessGrant` = satu jabatan (`LeadershipAccess` atau "Semua Guru") ATAU satu akun guru; `modules` = kode dari
+  `modules.py`, `is_full` = sama dengan admin (ikut fitur baru); hak guru = gabungan semuanya (`services.modules_for`). Akun tetap guru:
+  tombol Guru | Admin (`ModeSwitcher`) mengirim header `X-Mode: admin`; `authentication.ModeJWTAuthentication` mengubah peran DI MEMORI
+  menjadi admin (`User.act_as_admin`, `base_role`; tidak pernah tersimpan) HANYA untuk alamat fitur yang dicentang, selain itu tetap hak
+  guru. Fitur admin baru = tambah `Module` + `PAGE_MODULES` di `utils/access.js` (kode sama, ada test). Guru ber-Mode Admin tidak bisa
+  membuat admin, memberi jabatan, atau mengubah akun admin/pemegang hak akses (`privileged_users`). Frontend: `user.role` = peran efektif,
+  `user.base_role` = asli, `user.acting`, `user.modules` (null = tidak dibatasi). Monitoring & obrolan selalu memakai peran asli.
 - **Kartu akun** (cetak & WhatsApp; `apps/accounts/cards.py`, `components/AccountList.jsx`,
   `hooks/useAccountCards.js`, `utils/accountCards.js`): password tersimpan sebagai hash, jadi password LAMA
   tidak pernah bisa ditampilkan — kartu hanya berisi password jika password dibuat ulang. `POST
@@ -1090,6 +1098,7 @@ Default: backend di `http://localhost:8000`, frontend di `http://localhost:5173`
 | GET/POST | `/api/timetable/import-template/`, `/api/timetable/import/` (multipart `file`, `dry_run`) | Admin: impor jadwal dari Excel (semua atau tidak sama sekali) |
 | POST   | `/api/sessions/from-timetable/` (`date_from`, `date_to`, `dry_run`) | Guru: buat sesi dari jadwal mengajarnya |
 | GET/POST | `/api/academic-years/promotion/` (GET: pratinjau `from_year`, `to_year`; POST: jalankan, + `hold_back`, `graduate`, `copy_homeroom`, `copy_assignments`, `recreate_first_grade`) | Admin |
+| GET/PUT | `/api/access/` (PUT `position` ATAU `user`, `modules`, `is_full`; kosong = dicabut), GET `/api/access/me/` | Super Admin (sekolah aktif): ceklis Hak Akses + riwayat; `me`: login, fitur admin milik sendiri |
 | GET/PATCH | `/api/branding/` (multipart `school_name`, `slogan`, `app_name`, `logo`, `remove_logo`) | GET publik (halaman login), PATCH admin yayasan. Isinya identitas yayasan/aplikasi |
 | GET    | `/api/branding/logo/` | Publik; alamat diberi `?v=` (cache lama aman) |
 | GET/PATCH | `/api/assessment-attempts/{id}/`, `.../grade/` | Guru pengampu (grade), admin (lihat) |
